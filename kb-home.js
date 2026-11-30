@@ -23,5 +23,12 @@
       el.style.setProperty('--d', Math.min(n, 6) * .12 + 's'); el.classList.add('kh-rv'); io.observe(el);
     });
   }
+  /* pausa las animaciones infinitas de las secciones que quedan fuera de pantalla (más fluidez y menos batería en móvil); al acercarse se reanudan solas */
+  function pauser() {
+    var io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('kh-off', !e.isIntersecting); }); }, { rootMargin: '200px 0px 200px 0px' });
+    function arm() { [].forEach.call(document.querySelectorAll('main>section,main>footer,footer.foot,footer'), function (s) { if (!s._khp) { s._khp = 1; io2.observe(s); } }); }
+    arm(); setTimeout(arm, 1500);
+  }
+  if (document.readyState !== 'loading') pauser(); else document.addEventListener('DOMContentLoaded', pauser);
   if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
