@@ -23,10 +23,23 @@
       el.style.setProperty('--d', Math.min(n, 6) * .12 + 's'); el.classList.add('kh-rv'); io.observe(el);
     });
   }
+  /* Safari/iOS: tras la entrada, los botones del hero podían quedarse sin pintar hasta el primer scroll. Al terminar la animación (y por si acaso, un par de veces más) se fuerza un repintado y se garantiza que sean visibles */
+  function settle() {
+    var c = document.querySelector('.kh-cta'); if (!c) return;
+    function fix() {
+      if (document.documentElement.classList.contains('kh-hold')) return;
+      if (c.getAnimations && c.getAnimations().some(function (a) { return a.playState === 'running'; })) return;
+      c.style.transform = 'translateZ(0)';
+      requestAnimationFrame(function () { requestAnimationFrame(function () { c.style.transform = ''; }); });
+      if (parseFloat(getComputedStyle(c).opacity) < 1) c.style.opacity = '1';
+    }
+    c.addEventListener('animationend', fix); setTimeout(fix, 4500); setTimeout(fix, 6500);
+  }
+  if (document.readyState !== 'loading') settle(); else document.addEventListener('DOMContentLoaded', settle);
   /* pausa las animaciones infinitas de las secciones que quedan fuera de pantalla (más fluidez y menos batería en móvil); al acercarse se reanudan solas */
   function pauser() {
     var io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('kh-off', !e.isIntersecting); }); }, { rootMargin: '200px 0px 200px 0px' });
-    function arm() { [].forEach.call(document.querySelectorAll('main>section,main>footer,footer.foot,footer'), function (s) { if (!s._khp) { s._khp = 1; io2.observe(s); } }); }
+    function arm() { [].forEach.call(document.querySelectorAll('main>section:not(#hero-section),main>footer,footer.foot,footer'), function (s) { if (!s._khp) { s._khp = 1; io2.observe(s); } }); }
     arm(); setTimeout(arm, 1500);
   }
   if (document.readyState !== 'loading') pauser(); else document.addEventListener('DOMContentLoaded', pauser);

@@ -79,7 +79,8 @@ html.kb-scrolling{scroll-behavior:auto!important}
 
 /* entrada de la portada: espera a que cargue la tipografía y entra todo igual (fundido + desenfoque suave), escalonado por bloques */
 html.kh-hold .kh-kick,html.kh-hold .kh-h1,html.kh-hold .kh-lead,html.kh-hold .kh-cta{opacity:0}
-html:not(.kh-hold) .kh-kick,html:not(.kh-hold) .kh-lead,html:not(.kh-hold) .kh-cta{animation:khUp 1s cubic-bezier(.22,.8,.3,1) both}
+/* «backwards», no «both»: al terminar la animación el elemento vuelve a su estilo normal (visible). Con «both» Safari/iOS podía dejar los botones sin pintar hasta el primer scroll */
+html:not(.kh-hold) .kh-kick,html:not(.kh-hold) .kh-lead,html:not(.kh-hold) .kh-cta{animation:khUp 1s cubic-bezier(.22,.8,.3,1) backwards}
 html:not(.kh-hold) .kh-lead{animation-delay:.6s}
 html:not(.kh-hold) .kh-cta{animation-delay:.8s}
 /* el titular lo anima palabra a palabra fx.js (siempre activo, también con «reducir animaciones») */
@@ -95,3 +96,6 @@ html.fx-enter main{animation:none!important}
 /* rendimiento (móvil): lo que no está en pantalla no se anima, y el banner fijo no desenfoca el fondo (su fondo ya es 95 % opaco, no se nota) */
 .kh-off,.kh-off *,.kh-off *::before,.kh-off *::after{animation-play-state:paused!important}
 #app-banner .glass-card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* táctil (iPhone): sin el destello de hover no hace falta recortar ni tener el pseudo-elemento animado dentro del botón; era lo que Safari repintaba mal */
+@media(hover:none){.kh-btn{overflow:visible}.kh-btn.pri::after{display:none}}
