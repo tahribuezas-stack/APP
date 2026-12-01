@@ -1681,6 +1681,7 @@
 
     async fetchCloudDirectMessages() {
       if (!isStrictlyAuthenticatedUser()) return [];
+      if (!(await getAccessToken())) return [];   // sin sesión real no se pregunta al servidor (antes daba errores 401 cada pocos segundos)
       try {
         const rawHandle = (localStorage.getItem('kinet_social_handle') || localStorage.getItem('kinet_username') || '').trim();
         if (!rawHandle || rawHandle.includes('invitado')) return [];
@@ -1803,6 +1804,29 @@
   };
 
   KinetBackend.authError = kinetAuthError;
+
+  // Sesión caducada: la app te daba por dentro (datos guardados en el navegador) pero el servidor ya no te reconocía,
+  // así que nada se guardaba en la nube. Ahora se avisa una vez por visita con un botón para volver a entrar.
+  (function sessionWatch() {
+    const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (/^(index|login|restablecer|legal|condiciones|privacidad|offline|soporte|tutorial|movil)\.html$/.test(page) || location.pathname.indexOf('/blog/') >= 0 || location.pathname.indexOf('/juegos/') >= 0 || location.pathname.indexOf('/herramientas/') >= 0) return;
+    setTimeout(async function () {
+      try {
+        if (!isStrictlyAuthenticatedUser()) return;
+        if (sessionStorage.getItem('kx_sess_warned')) return;
+        if (await getAccessToken()) return;
+        sessionStorage.setItem('kx_sess_warned', '1');
+        const d = document.createElement('div');
+        d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (innerWidth < 768 ? 88 : 16) + 'px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:100003;width:min(92vw,460px);box-sizing:border-box;display:flex;gap:10px;align-items:center;background:#0F1215;border:1px solid #00FF66;border-radius:14px;padding:10px 12px;color:#E2E8F0;font:500 13px/1.35 Inter,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
+        d.innerHTML = '<span style="flex:1">Tu sesión ha caducado. Vuelve a entrar para que tus cambios se guarden en la nube.</span>' +
+          '<a href="login.html" style="flex:none;background:#00FF66;color:#04060A;font-weight:800;border-radius:10px;padding:8px 12px;text-decoration:none">Entrar</a>' +
+          '<button type="button" aria-label="Cerrar aviso" style="flex:none;background:none;border:0;color:#94A3B8;font-size:18px;cursor:pointer;padding:2px 4px">×</button>';
+        d.querySelector('button').onclick = function () { d.remove(); };
+        (document.body || document.documentElement).appendChild(d);
+      } catch (e) {}
+    }, 3000);
+  })();
   window.KinetBackend = KinetBackend;
   // Ayuda visual junto al campo @usuario (cada 30 días y único)
   window.KinetHandleUI = {
