@@ -86,14 +86,14 @@
   var KZ = { cx: [.17, .5, .83], cy: [.28, .72] };
   /* palos: el balón (radio .12 m) toca poste/larguero; si el centro está dentro puede colarse tras el rebote */
   function wood(u, v) {
-    var pl = Math.abs(u) <= .026, pr = Math.abs(u - 1) <= .026, bar = Math.abs(v - 1) <= .075 && u > -.026 && u < 1.026;
+    var pl = u >= -.03 && u <= .012, pr = u >= .988 && u <= 1.03, bar = v >= .988 && v <= 1.075 && u > -.03 && u < 1.03;
     if (!(pl || pr || bar)) return null;
     var inside = u > .004 && u < .996 && v < .985; return { why: pl || pr ? 'poste' : 'larguero', side: pl ? -1 : pr ? 1 : 0, goIn: inside && hash(u * 57.3 + v * 31.7) < .5 };
   }
   function penalty(u, v, p, kz, sk) {
     var ku = KZ.cx[kz.c], kv = KZ.cy[kz.r], out = 'gol', why = '', wd = null;
     var sc = u < .333 ? 0 : u < .667 ? 1 : 2, sr = v < .5 ? 0 : 1;
-    if (u < -.026 || u > 1.026 || v > 1.075) out = 'fuera';
+    if (u < -.03 || u > 1.03 || v > 1.075) out = 'fuera';
     else {
       var rho = (p > .8 ? .85 : p < .3 ? 1.5 : 1) * (sk || 1), du = (u - ku) / (.19 * rho), dv = (v - kv) / (.6 * rho);
       if (du * du + dv * dv < 1) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
@@ -337,11 +337,11 @@
     function castFut() {
       var s0 = stages[0], s1 = stages[1], Gq = GL(), p = S.vals[2], ux = (S.vals[0] - s0.inner[0]) / (s0.inner[1] - s0.inner[0]), vy = (S.vals[1] - s1.inner[0]) / (s1.inner[1] - s1.inner[0]);
       var zs = stages[2].zone, q = p < zs[0] ? p / zs[0] : p <= zs[1] ? 1 : Math.max(0, 1 - (p - zs[1]) / (1 - zs[1])), sg = (1 - q) * .18;
-      var u = ux + gauss() * sg, v = vy + gauss() * sg * .7; if (p > .93) v += (p - .93) * 3; if (p < .3) v -= .12;
+      var u = ux + gauss() * sg, v = vy + gauss() * sg * .7; if (ux >= 0 && ux <= 1) u = clamp(u, .02, .98); if (vy >= 0 && vy <= 1) v = clamp(v, .02, .97); if (p > .93) v += (p - .93) * 3; if (p < .3) v -= .12;
       var pRead = clamp(.18 + (rating - 70) / 220, .1, .42), ku, kv;
       if (Math.random() < pRead) { ku = clamp(u + gauss() * .05, .1, .9); kv = clamp(v + gauss() * .06, .15, .85); } else { var cs = [.18, .5, .82], pr = Math.random(); ku = cs[pr < .38 ? 0 : pr < .62 ? 1 : 2]; kv = Math.random() < .65 ? .28 : .7; }
       var rho = (.14 + (rating - 75) / 520) * (p > .78 ? .9 : 1) * (p < .3 ? 1.6 : 1); if (Math.abs(u - .5) > .38 && v > .72) rho *= .62;
-      var out = 'gol', why = '', wd = null; if (u < -.026 || u > 1.026 || v > 1.075) out = 'fuera'; else if (Math.hypot((u - ku) * 1, (v - kv) * 1.25) < rho) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
+      var out = 'gol', why = '', wd = null; if (u < -.03 || u > 1.03 || v > 1.075) out = 'fuera'; else if (Math.hypot((u - ku) * 1, (v - kv) * 1.25) < rho) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
       S.perfect = out === 'gol' && !why && q > .9 && (u < .16 || u > .84) && v > .45;
       var vis = out === 'parada' ? { u: lerp(ku, u, .85), v: lerp(kv, v, .85) } : { u: ku, v: kv };
       S.fly = { u: u, v: v, e: 0, t0: S.t, T: lerp(.62, .34, clamp(p, 0, 1)) + .12, tmax: 1 }; S.keeper = { x: Gq.x + vis.u * Gq.w, y: Gq.y + Gq.h - vis.v * Gq.h, t0: S.t + .06 };
@@ -354,7 +354,7 @@
       else if (sp === 'tenis') { var q0 = stages[0], pT = S.vals[1], zT = stages[1].zone, qT = pT < zT[0] ? pT / zT[0] : pT <= zT[1] ? 1 : Math.max(0, 1 - (pT - zT[1]) / (1 - zT[1])); aim = { u: (S.vals[0] - q0.inner[0]) / (q0.inner[1] - q0.inner[0]) + gauss() * (1 - qT) * .14, v: 0, p: pT, b: o.btype | 0 }; }
       else {
         var s0 = stages[0], s1 = stages[1], p = S.vals[stages.length - 1], ux = (S.vals[0] - s0.inner[0]) / (s0.inner[1] - s0.inner[0]), vy = (S.vals[1] - s1.inner[0]) / (s1.inner[1] - s1.inner[0]), zs = stages[stages.length - 1].zone;
-        var q = p < zs[0] ? p / zs[0] : p <= zs[1] ? 1 : Math.max(0, 1 - (p - zs[1]) / (1 - zs[1])), sg = (1 - q) * .18, u = ux + gauss() * sg, v = vy + gauss() * sg * .7; if (p > .93) v += (p - .93) * 3; if (p < .3) v -= .12;
+        var q = p < zs[0] ? p / zs[0] : p <= zs[1] ? 1 : Math.max(0, 1 - (p - zs[1]) / (1 - zs[1])), sg = (1 - q) * .18, u = ux + gauss() * sg, v = vy + gauss() * sg * .7; if (ux >= 0 && ux <= 1) u = clamp(u, .02, .98); if (vy >= 0 && vy <= 1) v = clamp(v, .02, .97); if (p > .93) v += (p - .93) * 3; if (p < .3) v -= .12;
         aim = { u: u, v: v, p: p, e: FK ? (S.vals[2] - .5) * 2 : 0 };
       }
       Object.keys(aim).forEach(function (k) { aim[k] = +aim[k].toFixed(3); });
@@ -494,13 +494,13 @@
     /* ═════════ bucle y desenlace ═════════ */
     function cast() { S.ph = 'cast'; }
     function settle() {
-      if (S.ph === 'res') return; S.ph = 'res'; S.rt = S.t; var r = S.res, txt, c2; S.cheer = r.out === 'fuera' ? .4 : 1; S.fx = { t: S.t, mag: r.out === 'gol' ? (r.perfect ? 1.7 : 1.1) : r.out === 'parada' ? 1.3 : .4, c: r.out === 'gol' ? rgb : r.out === 'parada' ? '251,191,36' : '' };
+      if (S.ph === 'res') return; S.ph = 'res'; S.rt = S.t; var r = S.res, txt, c2; S.cheer = o.fav === false ? .12 : r.out === 'fuera' ? .4 : 1; S.fx = { t: S.t, mag: r.out === 'gol' ? (r.perfect ? 1.7 : 1.1) : r.out === 'parada' ? 1.3 : .4, c: r.out === 'gol' ? rgb : r.out === 'parada' ? '251,191,36' : '' };
       if (sp === 'futbol') txt = r.out === 'gol' ? (r.why === 'poste-dentro' ? '¡POSTE Y DENTRO!' : r.perfect ? (FK ? '¡GOLAZO!' : '¡ESCUADRA!') : '¡GOL!') : r.out === 'parada' ? '¡PARADA!' : r.why === 'barrera' ? '¡BARRERA!' : r.why === 'poste' ? '¡AL POSTE!' : r.why === 'larguero' ? '¡AL LARGUERO!' : '¡FUERA!';
       else if (sp === 'baloncesto') txt = r.out === 'gol' ? (r.swish ? '¡LIMPIA!' : btype.pts === 3 ? '¡TRIPLE!' : '¡CANASTA!') : r.out === 'parada' ? '¡TAPÓN!' : r.why === 'aro' ? '¡AL ARO!' : r.why === 'tablero' ? '¡TABLERO!' : '¡FALLO!';
       else txt = mode === 'reveal' ? (r.out === 'gol' ? (r.b === 2 ? '¡DEJADA!' : r.perfect ? '¡ACE!' : '¡PUNTAZO!') : r.out === 'parada' ? (r.b === 2 ? '¡LLEGA A LA DEJADA!' : '¡BUEN RESTO!') : r.why === 'red' ? '¡A LA RED!' : '¡FALTA!') : r.ace ? '¡ACE!' : r.out === 'gol' ? '¡SAQUE DENTRO!' : r.why === 'red' ? '¡A LA RED!' : '¡FALTA!';
-      c2 = (mode === 'shoot' || mode === 'reveal') ? (r.out === 'gol' ? col : '#fbbf24') : (r.out === 'gol' ? '#fb7185' : col); say(txt, c2); if (r.out === 'gol' && (mode === 'shoot' || mode === 'reveal')) { KG.sfx.ok(); } else if (mode === 'save' && r.out === 'parada') KG.sfx.ok(); else KG.sfx.bad();
-      if (mode !== 'pick') { if ((mode === 'shoot' || mode === 'reveal') && r.out === 'gol') celebrate(r.perfect ? 3 : 2, rgb2hex()); else if (mode === 'save' && r.out === 'parada') celebrate(2, rgb2hex()); else if (mode === 'reveal' && r.out === 'parada') celebrate(1, rgb2hex()); }
-      if (r.perfect || (mode === 'save' && r.out === 'parada') || (mode === 'reveal' && r.out !== 'fuera')) { var bb = pop.getBoundingClientRect(); KG.burst(bb.left + bb.width / 2, bb.top + 10, col, 22); }
+      c2 = (mode === 'shoot' || mode === 'reveal') ? (r.out === 'gol' ? col : '#fbbf24') : (r.out === 'gol' ? '#fb7185' : col); say(txt, c2); if (r.out === 'gol' && (mode === 'shoot' || mode === 'reveal') && o.fav !== false) { KG.sfx.ok(); } else if (mode === 'save' && r.out === 'parada') KG.sfx.ok(); else KG.sfx.bad();
+      if (mode !== 'pick' && o.fav !== false) { if ((mode === 'shoot' || mode === 'reveal') && r.out === 'gol') celebrate(r.perfect ? 3 : 2, rgb2hex()); else if (mode === 'save' && r.out === 'parada') celebrate(2, rgb2hex()); else if (mode === 'reveal' && r.out === 'parada') celebrate(1, rgb2hex()); }
+      if (o.fav !== false && (r.perfect || (mode === 'save' && r.out === 'parada') || (mode === 'reveal' && r.out !== 'fuera'))) { var bb = pop.getBoundingClientRect(); KG.burst(bb.left + bb.width / 2, bb.top + 10, col, 22); }
       setTimeout(function () { if (done0) return; done0 = true; root.classList.add('out'); setTimeout(function () { var cb = o.done; stop(); if (cb) cb(r); }, 220); }, mode === 'reveal' ? 1900 : 1250);
     }
     function syncK() { if (S.keeper && S.fly) S.keeper.t0 = S.fly.t0 + S.fly.T * (S.fly.tmax || 1) - .56 * .4; }
