@@ -20,7 +20,7 @@
 
   <!-- SDK Oficial de Supabase + Motor Central KINET Backend -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="kinet-backend.js?v=47"></script>
+  <script src="kinet-backend.js?v=48"></script>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -151,7 +151,7 @@
       <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center space-x-3 mt-6">
         <i data-lucide="shield-check" class="w-4 h-4 text-kinet-neon shrink-0"></i>
         <div>
-          <p class="text-[10px] font-bold text-slate-200">Protocolo OAuth 2.0, SMS OTP & Multi-Rol</p>
+          <p class="text-[10px] font-bold text-slate-200">Acceso con Google, contraseña o código por email</p>
           <p class="text-[8px] text-slate-400 font-mono" id="backend-status-label">Acceso privado y encriptado para cada usuario.</p>
         </div>
       </div>
@@ -213,36 +213,41 @@
             
             <div class="flex space-x-3 text-[11px] font-mono border-b border-slate-800 pb-2">
               <button type="button" onclick="setLoginMethod('pass')" id="lmethod-pass" class="text-kinet-neon font-bold border-b-2 border-kinet-neon pb-2 -mb-2">Con Contraseña</button>
-              <button type="button" onclick="setLoginMethod('otp')" id="lmethod-otp" class="text-slate-400 hover:text-white pb-2 -mb-2">Con Código SMS / Email</button>
+              <button type="button" onclick="setLoginMethod('otp')" id="lmethod-otp" class="text-slate-400 hover:text-white pb-2 -mb-2">Con código por email</button>
             </div>
 
             <form onsubmit="handleLoginSubmit(event)" class="space-y-2.5 pt-1">
               <div>
-                <label id="login-identifier-label" class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Email, @Usuario o Teléfono Móvil</label>
-                <input type="text" id="login-email-input" required placeholder="usuario@kinet.com o +34 600..." class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
+                <label id="login-identifier-label" class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Email o @usuario</label>
+                <input type="text" id="login-email-input" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tu@correo.com o @usuario" class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
               </div>
 
               <!-- MODO A: CONTRASEÑA CON BOTÓN MOSTRAR/OCULTAR (👁️) -->
               <div id="login-pass-field">
                 <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Contraseña</label>
                 <div class="relative">
-                  <input type="password" id="login-pass-input" required placeholder="••••••••••••" class="w-full bg-[#12161C] border border-slate-800 rounded-xl pl-4 pr-10 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
+                  <input type="password" id="login-pass-input" required autocomplete="current-password" placeholder="••••••••••••" class="w-full bg-[#12161C] border border-slate-800 rounded-xl pl-4 pr-10 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
                   <button type="button" class="pass-eye-btn" onclick="togglePasswordVisibility('login-pass-input', this)" title="Mostrar / Ocultar contraseña">
                     <i data-lucide="eye" class="w-4 h-4"></i>
                   </button>
                 </div>
               </div>
 
-              <!-- MODO B: CÓDIGO OTP DE 6 DÍGITOS POR SMS O EMAIL -->
+              <!-- MODO B: CÓDIGO DE UN SOLO USO POR EMAIL -->
               <div id="login-otp-field" class="hidden space-y-2">
                 <div class="flex justify-between items-center">
-                  <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Código recibido (6 dígitos)</label>
+                  <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider">Código del email</label>
                   <button type="button" id="btn-send-otp-code" onclick="requestOtpCodeSmsOrEmail()" class="text-[10px] bg-kinet-neon/15 border border-kinet-neon/50 text-kinet-neon px-2.5 py-0.5 rounded-md hover:bg-kinet-neon hover:text-black transition font-mono font-bold">
-                    📲 Enviar Código
+                    Enviar código
                   </button>
                 </div>
-                <input type="text" id="login-otp-code-input" maxlength="6" placeholder="• • • • • •" class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-4 py-2 text-sm text-center tracking-[0.5em] font-mono font-bold text-kinet-neon focus:outline-none focus:border-kinet-neon transition">
-                <p id="otp-helper-status" class="text-[10px] text-slate-400 font-mono">Introduce arriba tu móvil (+34...) o email y pulsa "Enviar Código".</p>
+                <input type="text" id="login-otp-code-input" maxlength="8" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" placeholder="• • • • • •" class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-4 py-2 text-sm text-center tracking-[0.5em] font-mono font-bold text-kinet-neon focus:outline-none focus:border-kinet-neon transition">
+                <p id="otp-helper-status" class="text-[10px] text-slate-400 font-mono">Escribe arriba tu email y pulsa «Enviar código». Si no llega en 2 minutos, mira en spam.</p>
+              </div>
+
+              <div id="auth-help" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/5 p-2.5 text-[11px] text-amber-200 leading-snug" role="alert">
+                <p id="auth-help-text"></p>
+                <button type="button" id="auth-help-btn" class="hidden mt-2 text-[11px] font-bold text-black bg-amber-400 hover:bg-amber-300 rounded-lg px-3 py-1.5 transition"></button>
               </div>
 
               <div class="flex justify-between items-center text-[11px]">
@@ -254,6 +259,17 @@
                 INICIAR SESIÓN
               </button>
             </form>
+          </div>
+
+          <!-- ================= TRAS REGISTRARSE: CONFIRMA TU CORREO ================= -->
+          <div id="container-confirm" class="hidden space-y-3 text-center py-2">
+            <div class="mx-auto w-12 h-12 rounded-full bg-kinet-neon/10 border border-kinet-neon/40 flex items-center justify-center"><i data-lucide="mail-check" class="w-6 h-6 text-kinet-neon"></i></div>
+            <h3 class="font-display font-bold text-sm text-white">Revisa tu correo</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Te hemos enviado un enlace a <strong id="confirm-email" class="text-kinet-neon"></strong>. Ábrelo para activar tu cuenta y entrarás directamente.</p>
+            <p class="text-[11px] text-amber-200 bg-amber-500/5 border border-amber-500/30 rounded-xl p-2.5">¿No lo ves? Espera un par de minutos y mira en <strong>spam</strong> o «promociones». El enlace caduca en 1 hora.</p>
+            <button type="button" id="btn-resend-confirm" class="w-full py-2.5 rounded-xl bg-kinet-neon text-black font-display font-bold text-xs uppercase hover:bg-emerald-400 transition">Reenviar correo</button>
+            <button type="button" onclick="backToLoginFromConfirm()" class="w-full py-2 rounded-xl border border-slate-700 text-slate-300 text-xs hover:text-white transition">Ya lo he confirmado: iniciar sesión</button>
+            <p id="confirm-status" class="text-[11px] text-slate-400 min-h-[16px]"></p>
           </div>
 
           <!-- ================= FORMULARIO 2: CREAR CUENTA NUEVA ================= -->
@@ -289,18 +305,18 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
                   <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Correo Electrónico</label>
-                  <input type="email" id="reg-email" required placeholder="correo@ejemplo.com" class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
+                  <input type="email" id="reg-email" required autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="correo@ejemplo.com" class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
                 </div>
                 <div>
-                  <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Móvil / SMS (Opcional)</label>
-                  <input type="tel" id="reg-phone" placeholder="+34 600..." class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
+                  <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Móvil (opcional)</label>
+                  <input type="tel" id="reg-phone" autocomplete="tel" placeholder="+34 600..." class="w-full bg-[#12161C] border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
                 </div>
               </div>
 
               <div>
-                <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Contraseña Segura (Mín. 6 caracteres)</label>
+                <label class="text-[10px] font-mono text-slate-400 uppercase tracking-wider block mb-1">Contraseña (mínimo 8 caracteres)</label>
                 <div class="relative">
-                  <input type="password" id="reg-password" minlength="6" required placeholder="••••••••••••" class="w-full bg-[#12161C] border border-slate-800 rounded-xl pl-4 pr-10 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
+                  <input type="password" id="reg-password" minlength="8" required autocomplete="new-password" placeholder="••••••••••••" class="w-full bg-[#12161C] border border-slate-800 rounded-xl pl-4 pr-10 py-2 text-xs text-white focus:outline-none focus:border-kinet-neon transition">
                   <button type="button" class="pass-eye-btn" onclick="togglePasswordVisibility('reg-password', this)" title="Mostrar / Ocultar contraseña">
                     <i data-lucide="eye" class="w-4 h-4"></i>
                   </button>
@@ -372,6 +388,7 @@
         <button type="submit" id="btn-submit-recovery" class="w-full py-3 rounded-xl bg-kinet-neon text-black font-display font-bold text-xs uppercase hover:bg-emerald-400 transition">
           ENVIAR ENLACE DE RECUPERACIÓN
         </button>
+        <p id="recovery-status" class="text-[11px] text-slate-400 min-h-[16px]" role="status"></p>
       </form>
     </div>
   </div>
@@ -383,7 +400,8 @@
   </div>
 
   <script>
-    lucide.createIcons();
+    // Si el CDN de iconos falla, el acceso tiene que seguir funcionando
+    try { if (window.lucide) lucide.createIcons(); } catch (e) {}
 
     let currentLoginMethod = 'pass';
     let otpCooldownTimer = null;
@@ -416,7 +434,7 @@
       btnEl.innerHTML = isPass
         ? '<i data-lucide="eye-off" class="w-4 h-4 text-kinet-neon"></i>'
         : '<i data-lucide="eye" class="w-4 h-4"></i>';
-      lucide.createIcons();
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
 
     function animateAuthStageHeight(callback) {
@@ -479,7 +497,7 @@
           otpField.classList.add('hidden');
           mPass.className = "text-kinet-neon font-bold border-b-2 border-kinet-neon pb-2 -mb-2";
           mOtp.className = "text-slate-400 hover:text-white pb-2 -mb-2";
-          if (idLabel) idLabel.textContent = 'Email, @Usuario o Teléfono Móvil';
+          if (idLabel) idLabel.textContent = 'Email o @usuario';
           if (submitBtn) submitBtn.textContent = 'INICIAR SESIÓN';
         } else {
           passField.classList.add('hidden');
@@ -487,7 +505,7 @@
           otpField.classList.remove('hidden');
           mOtp.className = "text-kinet-neon font-bold border-b-2 border-kinet-neon pb-2 -mb-2";
           mPass.className = "text-slate-400 hover:text-white pb-2 -mb-2";
-          if (idLabel) idLabel.textContent = 'Teléfono Móvil (+34...) o Correo para recibir el Código';
+          if (idLabel) idLabel.textContent = 'Tu email (te enviaremos el código)';
           if (submitBtn) submitBtn.textContent = 'VERIFICAR CÓDIGO Y ENTRAR';
         }
       });
@@ -533,7 +551,8 @@
     async function finishGoogleLogin(session) {
       if (googleHandled || !session || !session.user) return;
       googleHandled = true;
-      showNotification('Entrando con Google…');
+      const fromConfirm = /confirmado=1/.test(location.search);
+      showNotification(/confirmado=1/.test(location.search) ? 'Correo confirmado. Entrando…' : 'Entrando…');
       const gUser = session.user;
       const email = (gUser.email || '').toLowerCase();
       const meta = gUser.user_metadata || {};
@@ -546,7 +565,7 @@
       try {
         await window.KinetBackend.loginUser({ email, password: '' });
         try { history.replaceState(null, '', location.pathname); } catch (e) {}
-        window.location.replace(getNextDestination());
+        window.location.replace(fromConfirm ? 'fase1.html' : getNextDestination());
       } catch (e) {
         // Solo se crea la cuenta si de verdad no existe; cualquier otro fallo (red, servidor) se avisa y se puede reintentar
         if (/No hemos encontrado/i.test(String(e && e.message))) {
@@ -570,7 +589,13 @@
         const hash = window.location.hash || '', search = window.location.search || '';
         const returning = hash.includes('access_token=') || search.includes('code=');
         const errMsg = (hash + '&' + search).match(/error_description=([^&]+)/);
-        if (errMsg) { showNotification('Google no pudo completar el acceso: ' + decodeURIComponent(errMsg[1].replace(/\+/g, ' ')) + '.'); return; }
+        if (errMsg) {
+          const d = decodeURIComponent(errMsg[1].replace(/\+/g, ' '));
+          if (/expired|invalid/i.test(d)) showAuthHelp('El enlace del correo ha caducado o ya se usó. Inicia sesión con tu contraseña; si tu correo aún no está confirmado, te ofreceremos reenviarlo.');
+          else showNotification('No se pudo completar el acceso: ' + d + '.');
+          try { history.replaceState(null, '', location.pathname); } catch (e) {}
+          return;
+        }
         if (!returning) return;
         const sb = await kinetGetSb(5000);
         if (!sb) { showNotification('No se pudo conectar con el servidor. Recarga la página.'); return; }
@@ -580,57 +605,86 @@
       } catch (e) { showNotification('No se pudo completar el acceso con Google. Pulsa el botón otra vez.'); }
     }
 
+    // ---------- utilidades de acceso ----------
+    function authErr(e) { try { return window.KinetBackend && KinetBackend.authError ? KinetBackend.authError(e) : (e instanceof Error ? e : new Error(String(e))); } catch (x) { return new Error('Algo ha fallado. Vuelve a intentarlo.'); } }
+    function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim()); }
+    // Cuenta atrás en un botón: evita reenvíos seguidos (Supabase bloquea más de 1 correo por minuto)
+    function cooldownBtn(btn, secs, labelAfter) {
+      if (!btn) return; clearInterval(btn._cd); btn.disabled = true; let s = secs;
+      const tick = () => { if (s <= 0) { clearInterval(btn._cd); btn.disabled = false; btn.textContent = labelAfter; return; } btn.textContent = 'Reenviar en ' + s + ' s'; s--; };
+      tick(); btn._cd = setInterval(tick, 1000);
+    }
+    function hideAuthHelp() { const b = document.getElementById('auth-help'); if (b) b.classList.add('hidden'); }
+    function showAuthHelp(text, btnLabel, onClick) {
+      const box = document.getElementById('auth-help'), tx = document.getElementById('auth-help-text'), b = document.getElementById('auth-help-btn');
+      if (!box) { showNotification(text); return; }
+      tx.textContent = text; box.classList.remove('hidden'); clearInterval(b._cd);
+      if (btnLabel && onClick) { b.textContent = btnLabel; b.classList.remove('hidden'); b.disabled = false; b.onclick = () => onClick(b); } else b.classList.add('hidden');
+    }
+    async function resendConfirmation(email, btn, statusEl) {
+      const sb = await kinetGetSb(3000);
+      if (!sb) { showNotification('No se pudo conectar con el servidor. Recarga la página.'); return; }
+      if (btn) btn.disabled = true;
+      try {
+        const { error } = await sb.auth.resend({ type: 'signup', email: email, options: { emailRedirectTo: location.origin + '/login.html?confirmado=1' } });
+        if (error) throw error;
+        const ok = 'Correo reenviado a ' + email + '. Mira también en spam.';
+        if (statusEl) statusEl.textContent = ok; else showNotification(ok);
+        cooldownBtn(btn, 60, 'Reenviar correo');
+      } catch (e) {
+        const er = authErr(e); if (statusEl) statusEl.textContent = er.message; else showNotification(er.message);
+        if (btn) { if (er.code === 'rate') cooldownBtn(btn, 60, 'Reenviar correo'); else btn.disabled = false; }
+      }
+    }
+    function showConfirmScreen(email) {
+      animateAuthStageHeight(() => {
+        document.getElementById('container-login').classList.add('hidden');
+        document.getElementById('container-register').classList.add('hidden');
+        document.getElementById('container-confirm').classList.remove('hidden');
+        document.getElementById('confirm-email').textContent = email;
+        const b = document.getElementById('btn-resend-confirm');
+        b.onclick = () => resendConfirmation(email, b, document.getElementById('confirm-status'));
+        cooldownBtn(b, 60, 'Reenviar correo');
+      });
+      try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+    }
+    function backToLoginFromConfirm() {
+      const em = document.getElementById('confirm-email').textContent;
+      document.getElementById('container-confirm').classList.add('hidden');
+      switchMainTab('login'); setLoginMethod('pass');
+      if (em) document.getElementById('login-email-input').value = em;
+    }
+
     async function requestOtpCodeSmsOrEmail() {
       const targetInput = document.getElementById('login-email-input');
       const helperEl = document.getElementById('otp-helper-status');
       const sendBtn = document.getElementById('btn-send-otp-code');
-      const rawVal = (targetInput?.value || '').trim();
-
-      if (!rawVal) {
-        showNotification('Escribe primero arriba tu número de móvil (+34...) o tu correo electrónico.');
+      const rawVal = (targetInput?.value || '').trim().toLowerCase();
+      hideAuthHelp();
+      if (!isEmail(rawVal)) {
+        showNotification(rawVal.startsWith('@') ? 'El código se envía por email: escribe arriba tu correo, no tu @usuario.' : 'Escribe primero arriba tu correo electrónico.');
         targetInput?.focus();
         return;
       }
-
       sendBtn.disabled = true;
-      sendBtn.textContent = 'Enviando...';
-
-      const isPhone = /^\+?[0-9\s-]{8,15}$/.test(rawVal);
+      sendBtn.textContent = 'Enviando…';
       try {
-        const sb = window.KinetBackend && window.KinetBackend.getClient ? window.KinetBackend.getClient() : null;
-        if (sb && sb.auth) {
-          if (isPhone) {
-            const cleanPhone = rawVal.replace(/\s+/g, '');
-            const formattedPhone = cleanPhone.startsWith('+') ? cleanPhone : `+34${cleanPhone}`;
-            const { error } = await sb.auth.signInWithOtp({ phone: formattedPhone });
-            if (error) throw error;
-            if (helperEl) helperEl.textContent = `✓ SMS enviado a ${formattedPhone}. Introduce los 6 dígitos.`;
-          } else {
-            const { error } = await sb.auth.signInWithOtp({ email: rawVal.toLowerCase() });
-            if (error) throw error;
-            if (helperEl) helperEl.textContent = `✓ Código de 6 dígitos enviado a ${rawVal}. Revisa tu bandeja de entrada.`;
-          }
-          showNotification('✓ Código de verificación enviado');
-        }
+        const sb = await kinetGetSb(3000);
+        if (!sb) throw new Error('Failed to fetch');
+        // shouldCreateUser:false → el código solo sirve para cuentas que ya existen (las nuevas pasan por el registro con edad y consentimientos)
+        const { error } = await sb.auth.signInWithOtp({ email: rawVal, options: { shouldCreateUser: false } });
+        if (error) throw error;
+        if (helperEl) helperEl.textContent = '✓ Código enviado a ' + rawVal + '. Si no llega en 2 minutos, mira en spam.';
+        showNotification('Código enviado. Revisa tu correo.');
+        setTimeout(() => document.getElementById('login-otp-code-input')?.focus(), 50);
+        cooldownBtn(sendBtn, 60, 'Reenviar código');
       } catch (err) {
-        showNotification('No se pudo enviar el código: ' + (err.message || 'Verifica el correo o teléfono introducido'));
-        sendBtn.disabled = false;
-        sendBtn.textContent = '📲 Enviar Código';
-        return;
+        const er = authErr(err);
+        if (er.code === 'no_account') showAuthHelp('No hay ninguna cuenta con ' + rawVal + '. Créala gratis en «Crear cuenta» o entra con Google.', 'Crear cuenta', () => { hideAuthHelp(); switchMainTab('register'); const r = document.getElementById('reg-email'); if (r) r.value = rawVal; });
+        else showNotification('No se pudo enviar el código: ' + er.message);
+        if (er.code === 'rate') cooldownBtn(sendBtn, 60, 'Reenviar código');
+        else { sendBtn.disabled = false; sendBtn.textContent = 'Enviar código'; }
       }
-
-      let sec = 45;
-      clearInterval(otpCooldownTimer);
-      otpCooldownTimer = setInterval(() => {
-        sec--;
-        if (sec <= 0) {
-          clearInterval(otpCooldownTimer);
-          sendBtn.disabled = false;
-          sendBtn.textContent = '📲 Reenviar Código';
-        } else {
-          sendBtn.textContent = `Reenviar (${sec}s)`;
-        }
-      }, 1000);
     }
 
     function autoSuggestHandleFromName() {
@@ -650,15 +704,20 @@
       }
     }
 
+    let handleCheckTimer = null;
     function checkUsername(val) {
       const status = document.getElementById('username-status');
-      const clean = val.replace(/^@/, '');
-      if (clean.length >= 3) {
-        status.classList.remove('hidden');
-        status.textContent = "✓ @" + clean + " disponible";
-      } else {
-        status.classList.add('hidden');
-      }
+      const clean = val.replace(/^@/, '').trim();
+      clearTimeout(handleCheckTimer);
+      if (clean.length < 3) { status.classList.add('hidden'); return; }
+      status.classList.remove('hidden'); status.className = 'text-[9px] text-slate-400 mt-0.5 font-mono'; status.textContent = 'Comprobando @' + clean + '…';
+      handleCheckTimer = setTimeout(async () => {
+        try {
+          const r = window.KinetBackend && KinetBackend.requestHandleChange ? await KinetBackend.requestHandleChange(clean, { checkOnly: true }) : { ok: true };
+          if (r && r.ok === false && r.reason !== 'cooldown') { status.className = 'text-[9px] text-red-400 mt-0.5 font-mono'; status.textContent = r.message || 'Ese @usuario no está disponible.'; }
+          else { status.className = 'text-[9px] text-kinet-neon mt-0.5 font-mono'; status.textContent = '✓ @' + clean + ' disponible'; }
+        } catch (e) { status.className = 'text-[9px] text-slate-400 mt-0.5 font-mono'; status.textContent = 'Tu usuario será @' + clean; }
+      }, 450);
     }
 
     function saveUnifiedIdentity(fullName, handleStr, emailStr, isGuest, birthDateOpt) {
@@ -693,31 +752,27 @@
 
       if (currentLoginMethod === 'otp') {
         const codeEntered = (document.getElementById('login-otp-code-input')?.value || '').trim();
-        if (!codeEntered || codeEntered.length < 6) {
-          showNotification('Introduce el código de 6 dígitos recibido.');
+        if (!codeEntered || codeEntered.replace(/\D/g, '').length < 6) {
+          showNotification('Introduce el código que te hemos enviado por email.');
           return;
         }
         btn.textContent = 'VERIFICANDO CÓDIGO...';
         btn.disabled = true;
 
         try {
-          const isPhone = /^\+?[0-9\s-]{8,15}$/.test(identifier);
-          const sb = window.KinetBackend && window.KinetBackend.getClient ? window.KinetBackend.getClient() : null;
-          if (sb && sb.auth) {
-            const verifyParams = isPhone
-              ? { phone: identifier.startsWith('+') ? identifier.replace(/\s+/g, '') : `+34${identifier.replace(/\s+/g, '')}`, token: codeEntered, type: 'sms' }
-              : { email: identifier.toLowerCase(), token: codeEntered, type: 'email' };
-            const { error } = await sb.auth.verifyOtp(verifyParams);
-            if (error) throw error;
-            if (window.KinetBackend) {
-              await window.KinetBackend.loginUser({ email: identifier, password: '' });
-            }
+          if (!isEmail(identifier)) throw new Error('Escribe arriba el mismo correo al que te enviamos el código.');
+          const sb = await kinetGetSb(3000);
+          if (!sb) throw new Error('Failed to fetch');
+          const { error } = await sb.auth.verifyOtp({ email: identifier.toLowerCase(), token: codeEntered.replace(/\D/g, ''), type: 'email' });
+          if (error) throw error;
+          if (window.KinetBackend) {
+            await window.KinetBackend.loginUser({ email: identifier, password: '' });
           }
           localStorage.removeItem('kinet_is_guest');
           localStorage.setItem('kinet_logged_in', 'true');
           cambiarPagina(null, getNextDestination());
         } catch (err) {
-          showNotification('Código inválido o expirado.');
+          showNotification(/correo al que/.test(err && err.message) ? err.message : authErr(err).message);
           btn.textContent = 'VERIFICAR CÓDIGO Y ENTRAR';
           btn.disabled = false;
         }
@@ -725,7 +780,8 @@
       }
 
       const password = document.getElementById('login-pass-input').value;
-      btn.textContent = 'VERIFICANDO CREDENCIALES...';
+      hideAuthHelp();
+      btn.textContent = 'ENTRANDO...';
       btn.disabled = true;
 
       try {
@@ -738,7 +794,14 @@
         }
         cambiarPagina(null, getNextDestination());
       } catch (err) {
-        showNotification('Error de acceso: ' + (err.message || 'Verifica tu correo y contraseña'));
+        if (err && err.code === 'unconfirmed') {
+          const em = err.email || identifier;
+          showAuthHelp(err.message, 'Reenviar correo de confirmación', (b) => resendConfirmation(em, b, document.getElementById('auth-help-text')));
+        } else if (err && err.code === 'credentials') {
+          showAuthHelp(err.message + ' Si no la recuerdas, puedes crear una nueva.', 'Recuperar contraseña', () => openRecoveryModal());
+        } else {
+          showNotification('No se pudo entrar: ' + ((err && err.message) || 'revisa tu correo y contraseña.'));
+        }
         btn.textContent = 'INICIAR SESIÓN';
         btn.disabled = false;
       }
@@ -772,6 +835,8 @@
       const isMinor = age !== null && age < 18;
       if (age === null || age < 0 || age > 110) { showNotification('Revisa tu fecha de nacimiento.'); return; }
       if (age < 14) { showNotification('Para crear una cuenta necesitas tener 14 años o más. Pide a tu familia que te acompañe cuando los cumplas.'); return; }
+      if (!isEmail(email)) { showNotification('Revisa tu correo electrónico.'); document.getElementById('reg-email').focus(); return; }
+      if ((password || '').length < 8) { showNotification('La contraseña necesita al menos 8 caracteres.'); document.getElementById('reg-password').focus(); return; }
       const need = [['reg-terms', 'Debes aceptar las Condiciones de uso y la Política de privacidad.'], ['reg-ai', 'Debes aceptar el aviso sobre el uso de la IA y de tus datos de salud.'], ['reg-age', 'Debes confirmar que tienes 14 años o más.']];
       for (const [id, msg] of need) { if (!document.getElementById(id).checked) { showNotification(msg); document.getElementById(id).focus(); return; } }
       let guardian = null;
@@ -787,14 +852,26 @@
 
       try {
         localStorage.removeItem('kinet_is_guest');
+        let res = null;
         if (window.KinetBackend) {
-          await window.KinetBackend.registerUser({ firstName, lastName, handle, email, phone, password, birthDate, consents });
+          res = await window.KinetBackend.registerUser({ firstName, lastName, handle, email, phone, password, birthDate, consents });
         } else {
           saveUnifiedIdentity(`${firstName} ${lastName}`.trim(), '@' + handle, email, false, birthDate);
         }
+        if (res && res.needsConfirm) {
+          btn.textContent = 'CREAR CUENTA'; btn.disabled = false;
+          showConfirmScreen(res.email || email.toLowerCase());
+          return;
+        }
         cambiarPagina(null, 'fase1.html');
       } catch (err) {
-        showNotification('Error al crear cuenta: ' + (err.message || 'Revisa los datos'));
+        if (err && err.code === 'exists') {
+          switchMainTab('login'); setLoginMethod('pass');
+          document.getElementById('login-email-input').value = email;
+          showAuthHelp(err.message, 'Recuperar contraseña', () => openRecoveryModal());
+        } else {
+          showNotification('No se pudo crear la cuenta: ' + ((err && err.message) || 'revisa los datos.'));
+        }
         btn.textContent = 'CREAR CUENTA';
         btn.disabled = false;
       }
@@ -827,30 +904,24 @@
 
     async function handleRecoverySubmit(e) {
       e.preventDefault();
-      const email = document.getElementById('recovery-email-input').value.trim();
+      const email = document.getElementById('recovery-email-input').value.trim().toLowerCase();
       const btn = document.getElementById('btn-submit-recovery');
-      if (!email || !email.includes('@')) {
-        showNotification('Introduce un correo electrónico válido.');
-        return;
-      }
-      btn.textContent = 'ENVIANDO ENLACE SEGURO...';
+      const st = document.getElementById('recovery-status');
+      if (!isEmail(email)) { showNotification('Introduce un correo electrónico válido.'); return; }
+      btn.textContent = 'ENVIANDO…';
       btn.disabled = true;
-
       try {
-        const sb = window.KinetBackend && window.KinetBackend.getClient ? window.KinetBackend.getClient() : null;
-        if (sb && sb.auth) {
-          await sb.auth.resetPasswordForEmail(email, {
-            redirectTo: window.location.origin + '/despacho.html'
-          });
-        }
-        closeRecoveryModal();
-        showNotification(`✓ Enlace de recuperación enviado a ${email}`);
+        const sb = await kinetGetSb(3000);
+        if (!sb) throw new Error('Failed to fetch');
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/restablecer.html' });
+        if (error) throw error;
+        // Por privacidad no se dice si el correo tiene cuenta o no
+        if (st) { st.className = 'text-[11px] text-kinet-neon'; st.textContent = 'Si ' + email + ' tiene cuenta, te acabamos de enviar un enlace (caduca en 1 hora). Si no llega en 2 minutos, mira en spam.'; }
+        cooldownBtn(btn, 60, 'REENVIAR ENLACE');
       } catch (err) {
-        closeRecoveryModal();
-        showNotification(`✓ Si ${email} está registrado, recibirás el enlace en unos segundos.`);
-      } finally {
-        btn.textContent = 'ENVIAR ENLACE DE RECUPERACIÓN';
-        btn.disabled = false;
+        const er = authErr(err);
+        if (st) { st.className = 'text-[11px] text-red-400'; st.textContent = er.message; }
+        if (er.code === 'rate') cooldownBtn(btn, 60, 'REENVIAR ENLACE'); else { btn.disabled = false; btn.textContent = 'ENVIAR ENLACE DE RECUPERACIÓN'; }
       }
     }
 
@@ -883,6 +954,7 @@
       const urlParams = new URLSearchParams(window.location.search);
       const bd = document.getElementById('reg-birthdate');
       if (bd) { bd.max = new Date().toISOString().slice(0, 10); bd.addEventListener('change', refreshGuardianBox); bd.addEventListener('input', refreshGuardianBox); }
+      if (urlParams.get('pw') === 'ok') { showNotification('Contraseña cambiada. Entra con la nueva.'); try { history.replaceState(null, '', location.pathname); } catch (e) {} }
       if (urlParams.get('mode') === 'register') { try { switchMainTab('register'); if (urlParams.get('reason') === 'checkout') showNotification('Crea tu cuenta para poder contratar un plan.'); if (urlParams.get('reason') === 'social') showNotification('Crea tu cuenta gratis para entrar en la Red KINET: perfil, publicaciones y mensajes.'); } catch (e) {} }
       if (urlParams.get('logout') === 'true') {
         clearExistingSessionHere();
