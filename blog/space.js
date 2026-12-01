@@ -4,7 +4,8 @@
    - KBSpace.burst(color, ms): pulso de velocidad dentro de la misma página (lo usa la órbita al elegir un tema). */
 (function () {
   'use strict';
-  var RM = false, LOW = false;
+  var RM = document.documentElement.classList.contains('kx-low'), LOW = false;
+  document.addEventListener('kx-low', function () { RM = true; });   /* gama baja (kb-nav.js / kinet-fx.js): estrellas quietas */
   /* animaciones siempre activas (ver nota en nav.js) */
   try { LOW = (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2; } catch (e) {}
   var H = document.documentElement;
