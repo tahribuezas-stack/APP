@@ -45,3 +45,17 @@
   if (document.readyState !== 'loading') pauser(); else document.addEventListener('DOMContentLoaded', pauser);
   if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
+
+/* línea de progreso de lectura (igual que en el blog) */
+(function () {
+  'use strict';
+  function boot() {
+    if (document.getElementById('kh-prog')) return;
+    var pr = document.createElement('div'); pr.id = 'kh-prog'; pr.setAttribute('aria-hidden', 'true'); document.body.appendChild(pr);
+    var tk = false;
+    function prog() { var h = document.documentElement, m = h.scrollHeight - innerHeight; pr.style.transform = 'scaleX(' + (m > 0 ? Math.max(0, Math.min(1, (window.scrollY || h.scrollTop) / m)) : 0) + ')'; tk = false; }
+    addEventListener('scroll', function () { if (!tk) { tk = true; requestAnimationFrame(prog); } }, { passive: true });
+    addEventListener('resize', prog); prog(); setTimeout(prog, 1500);
+  }
+  if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
