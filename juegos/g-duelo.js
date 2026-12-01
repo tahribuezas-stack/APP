@@ -1,15 +1,16 @@
-/* KINET OS · Juego 9 · Duelo del míster online.
+/* KINET OS · Juego 9 · Duelo de penaltis online (cara a cara, en tiempo real).
    Sala con código para jugar con amigos. No hay registro ni base de datos: los mensajes viajan por un canal de tiempo real
    (Supabase Realtime · broadcast) y desaparecen al instante. En este navegador no se guarda nada. */
 (function () {
   'use strict';
   var stage = KG.$('#kg-stage');
+  var tabs = KG.$('#kg-sports'); if (tabs) tabs.style.display = 'none'; /* el duelo es solo de fútbol */
   var WS = 'wss://bhqgsbtkwdxdxlvlcaes.supabase.co/realtime/v1/websocket?apikey=sb_publishable_GrgL4iukPUJJyh91BdgfIQ_P0NQd6Nj&vsn=1.0.0';
   var KEY = 'sb_publishable_GrgL4iukPUJJyh91BdgfIQ_P0NQd6Nj';
   var ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', L2S = { F: 'futbol', B: 'baloncesto', T: 'tenis', R: 'running' }, S2L = { futbol: 'F', baloncesto: 'B', tenis: 'T', running: 'R' };
-  var ROUNDS = 8, ANS = 15000, MAXP = 6, HI = 3000, GONE = 10500, NEXT = 7000;
+  var ANS = 30000, PICK = 10, MAXP = 6, HI = 3000, GONE = 10500, NEXT = 6500, BOT = 'bot0bot0', EMO = ['👏', '🔥', '😱', '😂', '💪', '🥅'];
   var PAL = ['#00FF88', '#22D3EE', '#FACC15', '#FB923C', '#F472B6', '#A78BFA'];
-  var MSGS = { hi: 1, go: 1, an: 1, rs: 1, en: 1, lb: 1 };
+  var MSGS = { hi: 1, go: 1, an: 1, sh: 1, rs: 1, en: 1, lb: 1, em: 1 };
 
   var me = { id: rid(), n: '' }, R = null, net = null, tick = 0, hiT = 0, goneT = 0, nextT = 0, endT = 0, solo = false;
 
@@ -17,7 +18,7 @@
   function clean(s) { return String(s == null ? '' : s).replace(/<[^>]*>/g, '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); }
   function num(v, a, b) { v = +v; if (!isFinite(v)) return a; return v < a ? a : v > b ? b : Math.round(v); }
   function newCode(sp) { var s = S2L[sp] + '-', i; for (i = 0; i < 4; i++) s += ALPHA[Math.floor(Math.random() * ALPHA.length)]; return s; }
-  function normCode(v) { v = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 5 || !L2S[v[0]]) return null; for (var i = 1; i < 5; i++) if (ALPHA.indexOf(v[i]) < 0) return null; return v[0] + '-' + v.slice(1); }
+  function normCode(v) { v = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (v.length !== 5 || v[0] !== 'F') return null; for (var i = 1; i < 5; i++) if (ALPHA.indexOf(v[i]) < 0) return null; return v[0] + '-' + v.slice(1); }
   function rng(seed) { return KG.rng(seed); }
   function shuf(arr, r) { var a = arr.slice(), i, j, t; for (i = a.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function root(html) { stage.innerHTML = '<div class="cr du">' + html + '</div>'; }
@@ -48,13 +49,13 @@
 
   /* ───────── escenas ───────── */
   function lobby(msg) {
-    clearTimers(); if (net) { net.close(); net = null; } R = null; solo = false;
+    clearTimers(); if (window.KGT) KGT.stop(); if (net) { net.close(); net = null; } R = null; solo = false; if (KG.sport !== 'futbol') KG.setSport('futbol', true);
     var sp = KG.sport, url = (function () { try { return new URLSearchParams(location.search).get('sala'); } catch (e) { return null; } })(), pre = normCode(url) || '';
-    root('<div class="cr-intro"><small class="kg-mono">Online · hasta ' + MAXP + ' jugadores · sin registro</small><h2>Duelo del <em>míster</em></h2>' +
-      '<p>Crea una sala, pasa el código a tus amigos y responded a la <b>misma jugada táctica</b> a la vez. Gana quien decida mejor y más rápido. <b>No se guarda nada</b>: la sala desaparece cuando salís.</p>' +
+    root('<div class="cr-intro"><small class="kg-mono">Online · hasta ' + MAXP + ' jugadores · sin registro</small><h2>Duelo de <em>penaltis</em></h2>' +
+      '<p>Crea una sala y pasa el código a tus amigos. En cada penalti uno <b>dispara con tres barras</b> (dirección, altura y potencia) y otro <b>elige hacia dónde lanzarse</b>, a la vez y sin verse. Lees al rival o te lee él: <b>3 puntos</b> por gol y por parada. Con reacciones en directo. <b>No se guarda nada</b>: la sala desaparece cuando salís.</p>' +
       (msg ? '<p class="du-msg">' + KG.esc(msg) + '</p>' : '') +
       '<label class="cr-name"><span class="kg-mono">Tu apodo</span><input id="du-nm" maxlength="14" placeholder="Míster" autocomplete="off"></label>' +
-      '<div class="du-two"><div class="du-box"><b>Crear sala</b><small>' + KG.sports[sp].n + ' · el código incluye el deporte</small><button class="kg-btn pri" id="du-new" type="button">Crear sala</button></div>' +
+      '<div class="du-two"><div class="du-box"><b>Crear sala</b><small>Penaltis de fútbol · hasta ' + MAXP + ' jugadores</small><button class="kg-btn pri" id="du-new" type="button">Crear sala</button></div>' +
       '<div class="du-box"><b>Unirme con código</b><input id="du-cd" maxlength="7" placeholder="F-K7M2" autocomplete="off" value="' + KG.esc(pre) + '"><button class="kg-btn" id="du-jn" type="button">Unirme</button></div></div>' +
       '<p class="cr-fine">Los mensajes viajan por un canal de tiempo real y no se almacenan. Quien tenga el código y tu apodo en pantalla verá tu apodo durante la partida; nada más.</p></div>');
     KG.$('#du-new').addEventListener('click', function () { me.n = clean(KG.$('#du-nm').value) || 'Míster'; create(); });
@@ -70,7 +71,7 @@
     KG.$('#du-bk').addEventListener('click', function () { lobby(); });
   }
   function newRoom(code, host) {
-    R = { code: code, sport: L2S[code[0]], host: host, hostId: host ? me.id : null, hostSeen: Date.now(), state: 'l', players: {}, phase: 'wait', round: -1, seed: 0, N: ROUNDS, ans: {}, tot: {}, joined: Date.now(), full: false };
+    R = { code: code, sport: L2S[code[0]], host: host, hostId: host ? me.id : null, hostSeen: Date.now(), state: 'l', players: {}, phase: 'wait', round: -1, seed: 0, N: 6, ans: {}, tot: {}, joined: Date.now(), full: false };
     R.players[me.id] = { n: me.n, seen: Date.now(), score: 0 };
     KG.setSport(R.sport, true);
   }
@@ -94,7 +95,7 @@
   function beat() { if (!R) return; var m = { t: 'hi', n: me.n, h: R.host ? 1 : 0, s: R.state }; if (R.host) m.ids = Object.keys(R.players).slice(0, MAXP); say(m); }
   function sweep() {
     if (!R) return; var now = Date.now(), id, ch = false;
-    for (id in R.players) if (id !== me.id && now - R.players[id].seen > GONE) { delete R.players[id]; ch = true; delete R.ans[id]; }
+    for (id in R.players) if (id !== me.id && !R.players[id].bot && now - R.players[id].seen > GONE) { delete R.players[id]; ch = true; delete R.ans[id]; }
     if (!R.host && R.hostId && now - R.hostSeen > GONE) { return fail(R.code, 'El anfitrión ha salido y la sala se ha cerrado.', false); }
     if (ch) { if (R.phase === 'wait') paintList(); if (R.host && R.phase === 'play') maybeFinish(); }
   }
@@ -115,15 +116,15 @@
       return;
     }
     if (!p) return; p.seen = now;
-    if (m.t === 'an') {
-      if (!R.host || R.phase !== 'play' || num(m.r, -1, 99) !== R.round || R.ans[m.id]) return;
-      R.ans[m.id] = { k: num(m.k, 0, 2), ms: num(m.ms, 0, ANS) }; maybeFinish(); return;
-    }
+    if (m.t === 'em') { float(num(m.e, 0, 5)); return; }
+    if (m.t === 'an') { if (!R.host || R.phase !== 'play' || num(m.r, -1, 99) !== R.round || !R.cur || m.id !== R.cur.k || R.kz != null) return; R.kz = num(m.z, 0, 5); maybeFinish(); return; }
+    if (m.t === 'sh') { if (!R.host || R.phase !== 'play' || num(m.r, -1, 99) !== R.round || !R.cur || m.id !== R.cur.s || R.shot) return; R.shot = { u: num(m.u, -300, 1300) / 1000, v: num(m.v, -300, 1300) / 1000, p: num(m.p, 0, 1000) / 1000 }; maybeFinish(); return; }
     if (m.id !== R.hostId) return; /* solo el anfitrión manda rondas, resultados y finales */
     R.hostSeen = now;
-    if (m.t === 'go') { if (R.phase === 'wait' || R.phase === 'reveal') startRound(num(m.r, 0, ROUNDS - 1), num(m.seed, 1, 4294967295), num(m.N, 3, ROUNDS)); }
-    else if (m.t === 'rs') { if ((R.phase === 'play' || R.phase === 'late') && num(m.r, -1, 99) === R.round) { var res = [], tot = {}, i, a; a = Array.isArray(m.p) ? m.p.slice(0, MAXP) : []; for (i = 0; i < a.length; i++) { var q = a[i]; if (Array.isArray(q) && typeof q[0] === 'string' && /^[a-z0-9]{8}$/.test(q[0])) res.push({ id: q[0], k: num(q[1], -1, 2), ms: num(q[2], 0, ANS), pts: num(q[3], 0, 400), tot: num(q[4], 0, 5000) }); } reveal(res); } }
-    else if (m.t === 'en') { if (R.phase === 'reveal' || R.phase === 'play' || R.phase === 'late') podium(); }
+    var okId = function (x) { return typeof x === 'string' && /^[a-z0-9]{8}$/.test(x); };
+    if (m.t === 'go') { if (okId(m.s) && okId(m.k) && m.s !== m.k && num(m.r, 0, 60) !== R.round) startRound(num(m.r, 0, 60), num(m.N, 2, 60), m.s, m.k); }
+    else if (m.t === 'rs') { if ((R.phase === 'play' || R.phase === 'late') && num(m.r, -1, 99) === R.round && okId(m.s) && okId(m.k) && Array.isArray(m.sc)) { var sc = {}; m.sc.slice(0, MAXP + 1).forEach(function (q) { if (Array.isArray(q) && okId(q[0])) sc[q[0]] = num(q[1], 0, 999); }); showResult({ r: R.round, s: m.s, k: m.k, u: num(m.u, -300, 1300) / 1000, v: num(m.v, -300, 1300) / 1000, p: num(m.p, 0, 1000) / 1000, z: num(m.z, 0, 5), sc: sc }); } }
+    else if (m.t === 'en') { if (R.phase === 'reveal' || R.phase === 'play' || R.phase === 'late' || R.phase === 'rank') podium(); }
     else if (m.t === 'lb') { R.phase = 'wait'; R.state = 'l'; R.round = -1; var id2; for (id2 in R.players) R.players[id2].score = 0; wait(); }
   }
 
@@ -142,7 +143,7 @@
       '<p>' + (solo ? 'Estás en modo solitario (sin conexión).' : 'Pasa este código a tus amigos o comparte el enlace. Todos juegan en <b>' + KG.sports[R.sport].n + '</b>.') + '</p>' +
       (solo ? '' : '<div class="du-two"><button class="kg-btn" id="du-cp" type="button">Copiar código</button><button class="kg-btn" id="du-sh" type="button">Compartir enlace</button></div>') +
       '<div class="du-pl"><small class="kg-mono">Jugadores · <b id="du-cnt"></b></small><ul id="du-pl"></ul></div>' +
-      (R.host ? '<button class="kg-btn pri" id="du-st" type="button">Empezar partida</button><p class="cr-fine">' + ROUNDS + ' jugadas · ' + (ANS / 1000) + ' s por jugada · puntos por acertar y por rapidez.</p>' : '<p class="du-msg">Esperando a que el anfitrión empiece…</p>') +
+      (R.host ? '<button class="kg-btn pri" id="du-st" type="button">Empezar partida</button><p class="cr-fine">' + (Object.keys(R.players).length <= 2 ? 6 : Object.keys(R.players).length * 2) + ' penaltis · todos disparan y todos defienden · 3 puntos por gol y por parada.</p>' : '<p class="du-msg">Esperando a que el anfitrión empiece…</p>') +
       '<button class="kg-btn" id="du-lv" type="button">Salir de la sala</button></div>');
     paintList();
     var cp = KG.$('#du-cp'); if (cp) cp.addEventListener('click', function () { try { navigator.clipboard.writeText(R.code).then(function () { KG.toast('Código copiado'); }, function () { KG.toast(R.code); }); } catch (e) { KG.toast(R.code); } });
@@ -151,70 +152,87 @@
     var st = KG.$('#du-st'); if (st) st.addEventListener('click', hostStart);
   }
 
-  /* ───────── partida ───────── */
+  /* ───────── partida: penalti cara a cara ───────── */
+  function nm(id) { return ((R && R.players[id]) || { n: '?' }).n; }
+  function roles(r) { var o = R.order, n = o.length, si = r % n, ki = (si + 1 + Math.floor(r / n)) % n; if (ki === si) ki = (ki + 1) % n; return { s: o[si], k: o[ki] }; }
   function hostStart() {
-    if (!R || !R.host) return; var id, seed = (Math.random() * 4294967295 >>> 0) || 7; R.state = 'p'; R.seed = seed; R.N = ROUNDS; for (id in R.players) R.players[id].score = 0; R.tot = {};
-    say({ t: 'go', r: 0, seed: seed, N: R.N }); beat(); startRound(0, seed, R.N);
+    if (!R || !R.host) return; var id, ids = Object.keys(R.players).filter(function (x) { return !R.players[x].bot; });
+    if (ids.length < 2) { R.players[BOT] = { n: 'Míster Bot', seen: Date.now(), score: 0, bot: true }; ids.push(BOT); }
+    R.order = ids.sort(); R.N = R.order.length <= 2 ? 6 : R.order.length * 2; R.state = 'p'; for (id in R.players) R.players[id].score = 0; R.st = {};
+    var ro = roles(0); say({ t: 'go', r: 0, N: R.N, s: ro.s, k: ro.k }); beat(); startRound(0, R.N, ro.s, ro.k);
   }
-  function scenario(r) {
-    var pool = KGC.A[R.sport].concat(KGC.D[R.sport]), ord = shuf(pool.map(function (x, i) { return i; }), rng(R.seed)), d = pool[ord[r % pool.length]], op = shuf([0, 1, 2], rng(R.seed + 7919 * (r + 1)));
-    return { d: d, ord: op, atk: KGC.A[R.sport].indexOf(d) >= 0 };
+  function head() { var sc = R.players[me.id] ? R.players[me.id].score : 0; return '<div class="du-top"><span class="kg-mono">Penalti ' + (R.round + 1) + ' de ' + R.N + '</span><span class="du-tm">' + sc + ' pts</span></div>'; }
+  function versus(extra) {
+    var s = R.cur.s, k = R.cur.k; return '<div class="du-vs"><div class="du-side sh">' + chip(s) + '<b>' + KG.esc(nm(s)) + (s === me.id ? ' · tú' : '') + '</b><small class="kg-mono">DISPARA</small></div><div class="du-x">VS</div><div class="du-side gk">' + chip(k) + '<b>' + KG.esc(nm(k)) + (k === me.id ? ' · tú' : '') + '</b><small class="kg-mono">DEFIENDE</small></div></div>' + (extra || '');
   }
-  function startRound(r, seed, N) {
-    R.phase = 'play'; R.state = 'p'; R.round = r; R.seed = seed; R.N = N; R.ans = {}; R.mine = null; R.sc = scenario(r); R.t0 = performance.now(); clearTimeout(nextT); clearInterval(tick); clearTimeout(endT);
-    var sc = R.sc, d = sc.d, letters = 'ABC';
-    root('<div class="du-top"><span class="kg-mono">Jugada ' + (r + 1) + ' de ' + N + '</span><span class="du-tm" id="du-tm">' + (ANS / 1000) + '</span></div><div class="du-bar"><i id="du-br"></i></div>' +
-      '<div class="cr-mm ' + (sc.atk ? 'att' : 'def') + '"><small class="kg-mono">' + (sc.atk ? 'Tu equipo ataca' : 'El rival ataca') + '</small><h3>' + KG.esc(d[0]) + '</h3><div class="cr-opts">' +
-      sc.ord.map(function (oi, k) { return '<button type="button" class="cr-o" data-k="' + k + '"><i>' + letters[k] + '</i><span>' + KG.esc(d[1][oi]) + '</span></button>'; }).join('') + '</div><p class="du-wait" id="du-w"></p></div><div class="du-who" id="du-wh"></div>');
-    KG.$$('.cr-o').forEach(function (b) { b.addEventListener('click', function () { answer(+b.dataset.k); }); });
-    tick = setInterval(function () {
-      var el = performance.now() - R.t0, left = Math.max(0, ANS - el), br = KG.$('#du-br'), tm = KG.$('#du-tm'); if (br) br.style.width = (left / ANS * 100) + '%'; if (tm) tm.textContent = Math.ceil(left / 1000);
-      if (left <= 0) { clearInterval(tick); lock(); var w = KG.$('#du-w'); if (w && R.mine == null) w.textContent = 'Tiempo agotado. Esperando resultados…'; if (R.host) endT = setTimeout(finishRound, 900); else endT = setTimeout(function () { if (R && R.phase === 'play' && !R.host) { R.phase = 'late'; } }, 6000); }
-    }, 100);
-    paintWho();
+  function emBar() { return '<div class="du-em">' + EMO.map(function (e, i) { return '<button type="button" data-e="' + i + '" aria-label="Reacción ' + e + '">' + e + '</button>'; }).join('') + '</div>'; }
+  function bindEm() { KG.$$('.du-em button').forEach(function (b) { b.addEventListener('click', function () { var e = +b.dataset.e; say({ t: 'em', e: e }); float(e); }); }); }
+  function float(e) {
+    var el = KG.el('span', 'du-fl', EMO[e] || '👏'); el.style.left = (10 + Math.random() * 80) + '%'; el.style.setProperty('--dx', (Math.random() * 60 - 30) + 'px'); document.body.appendChild(el); setTimeout(function () { el.remove(); }, 2200);
   }
-  function lock() { KG.$$('.cr-o').forEach(function (b) { b.disabled = true; }); }
-  function paintWho() { var el = KG.$('#du-wh'); if (!el || !R) return; el.innerHTML = Object.keys(R.players).sort().map(function (id) { return '<span class="du-pp' + (R.ans[id] || (id === me.id && R.mine != null) ? ' ok' : '') + '">' + chip(id) + '</span>'; }).join(''); }
-  function answer(k) {
-    if (!R || R.phase !== 'play' || R.mine != null) return; var ms = Math.min(ANS, Math.round(performance.now() - R.t0)); R.mine = { k: k, ms: ms }; KG.beep(520, .05, 'triangle', .05);
-    KG.$$('.cr-o').forEach(function (b, i) { b.disabled = true; b.classList.toggle('pick', i === k); }); var w = KG.$('#du-w'); if (w) w.textContent = 'Respuesta enviada. Esperando a los demás…';
-    if (R.host) { R.ans[me.id] = { k: k, ms: ms }; maybeFinish(); } else say({ t: 'an', r: R.round, k: k, ms: ms }); paintWho();
+  function startRound(r, N, s, k) {
+    if (window.KGT) KGT.stop(); clearTimeout(nextT); clearTimeout(endT); R.phase = 'play'; R.state = 'p'; R.round = r; R.N = N; R.cur = { s: s, k: k }; R.shot = null; R.kz = null; if (r === 0) R.st = {};
+    if (s === me.id) shooterUI(); else if (k === me.id) keeperUI(); else specUI();
+    if (R.host) { endT = setTimeout(finishRound, ANS); botTurn(); }
   }
-  function maybeFinish() { if (!R || !R.host || R.phase !== 'play') { return; } paintWho(); var ids = Object.keys(R.players), i; for (i = 0; i < ids.length; i++) if (!R.ans[ids[i]]) return; clearTimeout(endT); setTimeout(finishRound, 400); }
+  function waitScreen(txt) { root(head() + versus('<p class="du-wait big">' + KG.esc(txt) + '</p>' + emBar())); bindEm(); }
+  function shooterUI() {
+    waitScreen('¡Te toca disparar! Prepara las tres barras…'); var rd = R.round;
+    KGT.shot({ host: document.body, fs: true, sport: 'futbol', mode: 'shoot', defer: true, rating: 75, label: 'Penalti ' + (rd + 1) + ' · contra ' + nm(R.cur.k), done: function (res) {
+      if (!R || R.round !== rd || R.phase !== 'play' || !res || !res.aim) return; var a = res.aim; R.sentShot = true;
+      if (R.host) { R.shot = { u: a.u, v: a.v, p: a.p }; maybeFinish(); } else say({ t: 'sh', r: rd, u: Math.round(a.u * 1000), v: Math.round(a.v * 1000), p: Math.round(a.p * 1000) });
+      waitScreen('Disparo enviado. ' + nm(R.cur.k) + ' está decidiendo hacia dónde lanzarse…');
+    } });
+  }
+  function keeperUI() {
+    waitScreen('Vas a defender. Elige bien tu lado…'); var rd = R.round;
+    KGT.shot({ host: document.body, fs: true, sport: 'futbol', mode: 'pick', time: PICK, title: 'Defiendes a ' + nm(R.cur.s), label: 'Penalti ' + (rd + 1), done: function (z) {
+      if (!R || R.round !== rd || R.phase !== 'play' || !z) return; var zi = z.c + 3 * z.r;
+      if (R.host) { R.kz = zi; maybeFinish(); } else say({ t: 'an', r: rd, z: zi });
+      waitScreen('Te lanzas a tu zona. Esperando el disparo de ' + nm(R.cur.s) + '…');
+    } });
+  }
+  function specUI() { waitScreen(nm(R.cur.s) + ' va a lanzar el penalti y ' + nm(R.cur.k) + ' tiene que adivinar. ¡Anima con una reacción!'); }
+  function botTurn() {
+    if (!R.host || !R.cur) return; var rd = R.round, c = R.cur;
+    if (c.s === BOT) setTimeout(function () { if (R && R.round === rd && R.phase === 'play' && !R.shot) { var cs = [.1, .5, .9], u = cs[Math.floor(Math.random() * 3)] + (Math.random() - .5) * .14, v = (Math.random() < .55 ? .25 : .72) + (Math.random() - .5) * .16; R.shot = { u: u, v: v, p: .6 + Math.random() * .3 }; maybeFinish(); } }, 1800 + Math.random() * 1800);
+    if (c.k === BOT) setTimeout(function () { if (R && R.round === rd && R.phase === 'play' && R.kz == null) { R.kz = Math.floor(Math.random() * 6); maybeFinish(); } }, 1200 + Math.random() * 1600);
+  }
+  function maybeFinish() { if (!R || !R.host || R.phase !== 'play') return; if (R.shot && R.kz != null) { clearTimeout(endT); setTimeout(finishRound, 350); } }
   function finishRound() {
-    if (!R || !R.host || R.phase !== 'play') return; clearInterval(tick); clearTimeout(endT); var ids = Object.keys(R.players), out = [], sc = R.sc;
-    ids.forEach(function (id) {
-      var a = R.ans[id], pts = 0, k = -1, ms = ANS, q;
-      if (a) { k = a.k; ms = a.ms; q = sc.ord[k] === 0 ? 2 : sc.ord[k] === 1 ? 1 : 0; pts = q === 2 ? 100 + Math.round((1 - ms / ANS) * 60) : q === 1 ? 35 : 0; }
-      R.players[id].score += pts; out.push({ id: id, k: k, ms: ms, pts: pts, tot: R.players[id].score });
-    });
-    say({ t: 'rs', r: R.round, p: out.map(function (o) { return [o.id, o.k, o.ms, o.pts, o.tot]; }) }); reveal(out);
+    if (!R || !R.host || R.phase !== 'play') return; clearTimeout(endT); var c = R.cur, sh = R.shot || { u: .5, v: .22, p: .25 }, z = R.kz != null ? R.kz : Math.floor(Math.random() * 6), res = KGT.penalty(sh.u, sh.v, sh.p, { c: z % 3, r: Math.floor(z / 3) });
+    var ps = res.out === 'gol' ? 3 + (res.perfect ? 1 : 0) : 0, pk = res.out === 'parada' ? 3 + (res.exact ? 1 : 0) : 0; if (R.players[c.s]) R.players[c.s].score += ps; if (R.players[c.k]) R.players[c.k].score += pk;
+    var sc = {}, arr = []; Object.keys(R.players).forEach(function (id) { sc[id] = R.players[id].score; arr.push([id, sc[id]]); });
+    var d = { r: R.round, s: c.s, k: c.k, u: +sh.u.toFixed(3), v: +sh.v.toFixed(3), p: +sh.p.toFixed(3), z: z, sc: sc };
+    say({ t: 'rs', r: d.r, s: d.s, k: d.k, u: Math.round(d.u * 1000), v: Math.round(d.v * 1000), p: Math.round(d.p * 1000), z: z, sc: arr }); showResult(d);
   }
-  function reveal(res) {
-    clearInterval(tick); clearTimeout(endT); R.phase = 'reveal'; var sc = R.sc, d = sc.d, by = {}, i, letters = 'ABC', last = R.round >= R.N - 1;
-    res.forEach(function (o) { by[o.id] = o; if (!R.players[o.id]) R.players[o.id] = { n: 'Míster', seen: Date.now(), score: 0 }; R.players[o.id].score = o.tot; });
-    var rank = res.slice().sort(function (a, b) { return b.tot - a.tot || b.pts - a.pts; }), mine = by[me.id];
-    root('<div class="du-top"><span class="kg-mono">Jugada ' + (R.round + 1) + ' de ' + R.N + ' · resultado</span><span class="du-tm">' + (mine ? '+' + mine.pts : '') + '</span></div>' +
-      '<div class="cr-mm ' + (sc.atk ? 'att' : 'def') + '"><h3>' + KG.esc(d[0]) + '</h3><div class="cr-opts">' +
-      sc.ord.map(function (oi, k) { var cls = oi === 0 ? 'ok' : (mine && mine.k === k ? (oi === 1 ? 'mid' : 'bad') : ''); return '<div class="cr-o ' + cls + '"><i>' + letters[k] + '</i><span>' + KG.esc(d[1][oi]) + '</span><s class="du-pk">' + res.filter(function (o) { return o.k === k; }).map(function (o) { return chip(o.id); }).join('') + '</s></div>'; }).join('') + '</div>' +
-      '<div class="cr-fb good"><b>Lo mejor:</b> ' + KG.esc(d[1][0]) + '. ' + KG.esc(d[2]) + '</div></div>' +
-      '<ol class="du-rk">' + rank.map(function (o, n) { return '<li' + (o.id === me.id ? ' class="me"' : '') + '><b>' + (n + 1) + '</b>' + chip(o.id) + '<span>' + KG.esc((R.players[o.id] || {}).n || '?') + '</span><em>' + (o.k < 0 ? 'sin respuesta' : '+' + o.pts) + '</em><strong>' + o.tot + '</strong></li>'; }).join('') + '</ol>' +
-      '<p class="cr-fine" id="du-nx">' + (last ? 'Última jugada. Resultado final en unos segundos…' : 'Siguiente jugada en unos segundos…') + '</p>');
-    if (mine && mine.pts >= 100) KG.sfx.ok(); else KG.sfx.tick();
-    if (R.host) nextT = setTimeout(function () { if (!R || R.phase !== 'reveal') return; if (last) { say({ t: 'en' }); podium(); } else { var seed = R.seed; say({ t: 'go', r: R.round + 1, seed: seed, N: R.N }); startRound(R.round + 1, seed, R.N); } }, NEXT);
+  function showResult(d) {
+    if (!R) return; clearTimeout(endT); if (window.KGT) KGT.stop(); R.phase = 'reveal'; var id; for (id in d.sc) { if (!R.players[id]) R.players[id] = { n: 'Míster', seen: Date.now(), score: 0 }; R.players[id].score = d.sc[id]; }
+    var kz = { c: d.z % 3, r: Math.floor(d.z / 3) }, res = KGT.penalty(d.u, d.v, d.p, kz), st = R.st = R.st || {}; [d.s, d.k].forEach(function (x) { st[x] = st[x] || { g: 0, s: 0, e: 0 }; });
+    if (res.out === 'gol') { st[d.s].g++; if (res.perfect) st[d.s].e++; } else if (res.out === 'parada') { st[d.k].s++; if (res.exact) st[d.k].e++; }
+    KGT.shot({ host: document.body, fs: true, sport: 'futbol', mode: 'reveal', shot: { u: d.u, v: d.v, p: d.p }, kz: kz, title: 'Penalti ' + (d.r + 1), label: nm(d.s) + ' vs ' + nm(d.k), done: function () { if (R && R.phase === 'reveal' && R.round === d.r) rank(d, res); } });
+  }
+  function rank(d, res) {
+    clearTimeout(nextT); R.phase = 'rank'; var last = d.r >= R.N - 1, ids = Object.keys(R.players).sort(function (a, b) { return R.players[b].score - R.players[a].score || (a < b ? -1 : 1); });
+    var line = res.out === 'gol' ? '<b>¡GOL de ' + KG.esc(nm(d.s)) + '!</b> ' + (res.perfect ? 'Escuadra: +4' : '+3') : res.out === 'parada' ? '<b>¡PARADÓN de ' + KG.esc(nm(d.k)) + '!</b> ' + (res.exact ? 'Adivinó la zona exacta: +4' : '+3') : '<b>Fuera.</b> ' + KG.esc(nm(d.s)) + ' manda el balón a las nubes. Nadie puntúa.';
+    root(head() + '<div class="cr-fb ' + (res.out === 'fuera' ? 'bad' : 'good') + ' du-ln">' + line + '</div><ol class="du-rk">' + ids.map(function (id, n) { var p = R.players[id], mine = id === me.id; return '<li' + (mine ? ' class="me"' : '') + '><b>' + (n + 1) + '</b>' + chip(id) + '<span>' + KG.esc(p.n) + '</span><em>' + (id === d.s ? (res.out === 'gol' ? 'gol' : 'tiró') : id === d.k ? (res.out === 'parada' ? 'parada' : 'defendió') : '') + '</em><strong>' + p.score + '</strong></li>'; }).join('') + '</ol>' + emBar() +
+      '<p class="cr-fine">' + (last ? 'Último penalti. Resultado final en unos segundos…' : 'Siguiente penalti en unos segundos…') + '</p>'); bindEm();
+    if (R.host) nextT = setTimeout(function () { if (!R || R.phase !== 'rank') return; if (last) { say({ t: 'en' }); podium(); } else { var ro = roles(R.round + 1); say({ t: 'go', r: R.round + 1, N: R.N, s: ro.s, k: ro.k }); startRound(R.round + 1, R.N, ro.s, ro.k); } }, NEXT);
   }
   function podium() {
-    clearInterval(tick); clearTimeout(nextT); clearTimeout(endT); R.phase = 'end'; R.state = 'l'; var ids = Object.keys(R.players).sort(function (a, b) { return R.players[b].score - R.players[a].score || (a < b ? -1 : 1); }), win = R.players[ids[0]], mineWin = ids[0] === me.id && ids.length > 1;
-    root('<div class="cr-champ on"><small class="kg-mono">Final · ' + KG.sports[R.sport].n + '</small>' + (ids.length > 0 ? '<svg class="cr-trophy" viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 16h52v34a26 26 0 01-52 0zM34 24H14v10a20 20 0 0020 20M86 24h20v10a20 20 0 01-20 20M60 76v26M38 124h44M46 102h28v22H46z"/></svg>' : '') +
-      '<h2>' + KG.esc(win.n) + (ids.length > 1 ? ' es el <em>míster</em>' : ' · entrenamiento') + '</h2><ol class="du-rk">' + ids.map(function (id, n) { var p = R.players[id]; return '<li' + (id === me.id ? ' class="me"' : '') + '><b>' + (n + 1) + '</b>' + chip(id) + '<span>' + KG.esc(p.n) + '</span><strong>' + p.score + '</strong></li>'; }).join('') + '</ol>' +
-      '<div class="du-two">' + (R.host ? '<button class="kg-btn pri" id="du-ag" type="button">Otra partida</button>' : '<p class="du-msg">El anfitrión puede empezar otra partida.</p>') + '<button class="kg-btn" id="du-ex" type="button">Salir</button></div></div>');
+    if (window.KGT) KGT.stop(); clearInterval(tick); clearTimeout(nextT); clearTimeout(endT); R.phase = 'end'; R.state = 'l'; var ids = Object.keys(R.players).sort(function (a, b) { return R.players[b].score - R.players[a].score || (a < b ? -1 : 1); }), win = R.players[ids[0]], st = R.st || {};
+    var best = function (key) { var b = null, v = 0; ids.forEach(function (id) { var x = (st[id] || {})[key] || 0; if (x > v) { v = x; b = id; } }); return b ? { id: b, v: v } : null; }, gl = best('g'), sv = best('s');
+    root('<div class="cr-champ on"><small class="kg-mono">Final · Duelo de penaltis</small><svg class="cr-trophy" viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 16h52v34a26 26 0 01-52 0zM34 24H14v10a20 20 0 0020 20M86 24h20v10a20 20 0 01-20 20M60 76v26M38 124h44M46 102h28v22H46z"/></svg>' +
+      '<h2>' + KG.esc(win.n) + (ids.length > 1 ? ' gana el <em>duelo</em>' : ' · entrenamiento') + '</h2><ol class="du-rk">' + ids.map(function (id, n) { var p = R.players[id], x = st[id] || { g: 0, s: 0, e: 0 }; return '<li' + (id === me.id ? ' class="me"' : '') + '><b>' + (n + 1) + '</b>' + chip(id) + '<span>' + KG.esc(p.n) + '<small class="du-stt">⚽ ' + x.g + ' · 🧤 ' + x.s + ' · ⭐ ' + x.e + '</small></span><strong>' + p.score + '</strong></li>'; }).join('') + '</ol>' +
+      '<p class="cr-fine">' + (gl ? '🥇 Pichichi: ' + KG.esc(nm(gl.id)) + ' (' + gl.v + ' goles) ' : '') + (sv ? ' · 🧤 Muro: ' + KG.esc(nm(sv.id)) + ' (' + sv.v + ' paradas)' : '') + '</p>' +
+      '<div class="du-two">' + (R.host ? '<button class="kg-btn pri" id="du-ag" type="button">Otra tanda</button>' : '<p class="du-msg">El anfitrión puede empezar otra tanda.</p>') + '<button class="kg-btn" id="du-ex" type="button">Salir</button></div></div>');
     KG.sfx.win(); var rr = KG.$('.cr-champ').getBoundingClientRect(); [.25, .5, .75].forEach(function (f, i) { setTimeout(function () { KG.burst(rr.left + rr.width * f, rr.top + rr.height * .3, KG.sports[R.sport].c, 30); }, i * 220); });
-    var ag = KG.$('#du-ag'); if (ag) ag.addEventListener('click', function () { say({ t: 'lb' }); R.phase = 'wait'; R.round = -1; var id; for (id in R.players) R.players[id].score = 0; wait(); });
+    var ag = KG.$('#du-ag'); if (ag) ag.addEventListener('click', function () { say({ t: 'lb' }); R.phase = 'wait'; R.round = -1; var id; for (id in R.players) R.players[id].score = 0; delete R.players[BOT]; wait(); });
     KG.$('#du-ex').addEventListener('click', function () { lobby(); });
     if (R.host) beat();
   }
 
   window.addEventListener('pagehide', function () { clearInterval(hiT); if (net) net.close(); });
-  KG.onSport(function () { if (!R) lobby(); });
+  KG.onSport(function () { if (KG.sport !== 'futbol') { KG.setSport('futbol', true); KG.toast('El duelo online es de penaltis: solo fútbol'); } if (!R) lobby(); });
   lobby();
 })();
