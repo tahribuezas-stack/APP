@@ -4,6 +4,42 @@
    3) Reconstrucción al cambiar de pestaña o modo dentro de una página (Gestionar plantilla, Jugadas, ajustes…).
    4) Cursor propio, pulso al hacer clic, barra de avance, grano fino y botones magnéticos.
    Todo es opcional: sin JS, con "respetar reducir movimiento" activado o si algo falla, la app se ve y funciona igual que antes. */
+/* KINET OS · gama baja automática: en equipos con poca memoria o pocos núcleos, o con «ahorro de datos», se paran las
+   animaciones decorativas infinitas (brillos, pulsos, órbitas de fondo) y se pone la clase kx-low en <html>.
+   Si el hardware no lo dice (iPhone, por ejemplo), se mide la fluidez real 2 s después de cargar: si va a tirones, también
+   se activa (solo durante esta visita). Las transiciones y animaciones cortas de la interfaz se mantienen. */
+(function () {
+  'use strict';
+  if (window.KXLow) return;
+  var H = document.documentElement, active = false;
+  function calm(a) { try { var t = a.effect && a.effect.getTiming && a.effect.getTiming(); if (t && t.iterations === Infinity) a.cancel(); } catch (e) {} }
+  function sweep() { try { if (document.getAnimations) document.getAnimations().forEach(calm); } catch (e) {} }
+  function on() {
+    if (active) return; active = true; H.classList.add('kx-low');
+    sweep(); setTimeout(sweep, 1500);
+    document.addEventListener('animationstart', function (e) { try { if (e.target && e.target.getAnimations) e.target.getAnimations().forEach(calm); } catch (x) {} }, true);
+    try { document.dispatchEvent(new CustomEvent('kx-low')); } catch (e) {}
+  }
+  var hw = false;
+  try {
+    var n = navigator, c = n.connection || {};
+    hw = (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || c.saveData === true;
+  } catch (e) {}
+  var remembered = false; try { remembered = sessionStorage.getItem('kx_low') === '1'; } catch (e) {}
+  window.KXLow = { hw: !!hw, isOn: function () { return active; }, on: on };
+  if (hw || remembered) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', on); else on(); H.classList.add('kx-low'); return; }
+  function measure() {
+    if (document.hidden || active) return;
+    var t0 = 0, last = 0, cnt = 0, slow = 0;
+    function f(ts) {
+      if (!t0) { t0 = last = ts; } else { var dt = ts - last; last = ts; if (dt < 250) { cnt++; if (dt > 42) slow++; } }
+      if (ts - t0 < 2000) requestAnimationFrame(f);
+      else if (cnt > 15 && slow / cnt > 0.5) { on(); try { sessionStorage.setItem('kx_low', '1'); } catch (e) {} }
+    }
+    requestAnimationFrame(f);
+  }
+  if (document.readyState === 'complete') setTimeout(measure, 800); else addEventListener('load', function () { setTimeout(measure, 800); });
+})();
 (function () {
   'use strict';
   if (window.KinetFX) return;
@@ -14,7 +50,7 @@
   /* Por defecto las animaciones se ven SIEMPRE (muchos Windows traen "reducir movimiento" activado sin que su dueño lo sepa y eso apagaba todo).
      Quien lo necesite puede elegir en Despacho › Efectos "Respetar la preferencia de mi sistema": entonces sí se desactiva el movimiento. */
   var respectSys = false; try { respectSys = localStorage.getItem('kinet_fx_motion') === 'system'; } catch (e) {}
-  reduce = respectSys && sysReduce;
+  reduce = (respectSys && sysReduce) || !!(window.KXLow && window.KXLow.hw);   /* gama baja: modo reducido automático */
   if (reduce) document.documentElement.classList.add('kx-reduce');
   try { fine = matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) {}
   var wide = innerWidth >= 900;

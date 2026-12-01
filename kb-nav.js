@@ -76,3 +76,40 @@
     });
   })();
 })();
+
+/* KINET OS · gama baja automática: en equipos con poca memoria o pocos núcleos, o con «ahorro de datos», se paran las
+   animaciones decorativas infinitas (brillos, pulsos, órbitas de fondo) y se pone la clase kx-low en <html>.
+   Si el hardware no lo dice (iPhone, por ejemplo), se mide la fluidez real 2 s después de cargar: si va a tirones, también
+   se activa (solo durante esta visita). Las transiciones y animaciones cortas de la interfaz se mantienen. */
+(function () {
+  'use strict';
+  if (window.KXLow) return;
+  var H = document.documentElement, active = false;
+  function calm(a) { try { var t = a.effect && a.effect.getTiming && a.effect.getTiming(); if (t && t.iterations === Infinity) a.cancel(); } catch (e) {} }
+  function sweep() { try { if (document.getAnimations) document.getAnimations().forEach(calm); } catch (e) {} }
+  function on() {
+    if (active) return; active = true; H.classList.add('kx-low');
+    sweep(); setTimeout(sweep, 1500);
+    document.addEventListener('animationstart', function (e) { try { if (e.target && e.target.getAnimations) e.target.getAnimations().forEach(calm); } catch (x) {} }, true);
+    try { document.dispatchEvent(new CustomEvent('kx-low')); } catch (e) {}
+  }
+  var hw = false;
+  try {
+    var n = navigator, c = n.connection || {};
+    hw = (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || c.saveData === true;
+  } catch (e) {}
+  var remembered = false; try { remembered = sessionStorage.getItem('kx_low') === '1'; } catch (e) {}
+  window.KXLow = { hw: !!hw, isOn: function () { return active; }, on: on };
+  if (hw || remembered) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', on); else on(); H.classList.add('kx-low'); return; }
+  function measure() {
+    if (document.hidden || active) return;
+    var t0 = 0, last = 0, cnt = 0, slow = 0;
+    function f(ts) {
+      if (!t0) { t0 = last = ts; } else { var dt = ts - last; last = ts; if (dt < 250) { cnt++; if (dt > 42) slow++; } }
+      if (ts - t0 < 2000) requestAnimationFrame(f);
+      else if (cnt > 15 && slow / cnt > 0.5) { on(); try { sessionStorage.setItem('kx_low', '1'); } catch (e) {} }
+    }
+    requestAnimationFrame(f);
+  }
+  if (document.readyState === 'complete') setTimeout(measure, 800); else addEventListener('load', function () { setTimeout(measure, 800); });
+})();
