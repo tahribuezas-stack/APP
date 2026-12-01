@@ -496,81 +496,88 @@
     // =========================================================================
     // LOGIN OFICIAL DE GOOGLE (ABRE LA PANTALLA REAL DE ACCOUNTS.GOOGLE.COM DEL PROPIO USUARIO)
     // =========================================================================
+    function kinetGetSb(wait) {
+      return new Promise(function (res) {
+        var t0 = Date.now();
+        (function tick() {
+          var c = window.KinetBackend && window.KinetBackend.getClient ? window.KinetBackend.getClient() : null;
+          if (c && c.auth) return res(c);
+          if (Date.now() - t0 > (wait || 0)) return res(null);
+          setTimeout(tick, 100);
+        })();
+      });
+    }
+    var googleBusy = false;
     async function signInWithOfficialGoogleOAuth() {
+      if (googleBusy) return;
+      googleBusy = true; setTimeout(function () { googleBusy = false; }, 4000);
       try {
         localStorage.removeItem('kinet_is_guest');
-        const sb = window.KinetBackend && window.KinetBackend.getClient ? window.KinetBackend.getClient() : null;
-        if (!sb || !sb.auth) {
-          showNotification('Inicializando cliente de autenticación...');
-          return;
-        }
-
-        const redirectToUrl = window.location.origin + window.location.pathname;
-        const { data, error } = await sb.auth.signInWithOAuth({
+        const sb = await kinetGetSb(3000);
+        if (!sb) { showNotification('No se pudo conectar con el servidor. Recarga la página e inténtalo de nuevo.'); googleBusy = false; return; }
+        // Siempre vuelve a login.html (sin parámetros): esa URL está en la lista de redirecciones permitidas de Supabase
+        const redirectToUrl = window.location.origin + '/login.html';
+        const { error } = await sb.auth.signInWithOAuth({
           provider: 'google',
-          options: {
-            redirectTo: redirectToUrl,
-            queryParams: {
-              prompt: 'select_account',
-              access_type: 'offline'
-            }
-          }
+          options: { redirectTo: redirectToUrl, queryParams: { prompt: 'select_account' } }
         });
-
         if (error) throw error;
       } catch (err) {
-        showNotification('Para usar Google OAuth en vivo, activa el proveedor Google en tu panel de Supabase (Authentication -> Providers -> Google).');
+        googleBusy = false;
+        showNotification('No se pudo abrir Google. Inténtalo de nuevo en unos segundos.');
       }
     }
 
-    // Procesar el retorno cuando el usuario vuelve desde la pantalla oficial de Google (accounts.google.com)
+    // Retorno desde Google: se completa con el evento de sesión (no con una sola comprobación), así no depende de la velocidad de la red
+    var googleHandled = false;
+    async function finishGoogleLogin(session) {
+      if (googleHandled || !session || !session.user) return;
+      googleHandled = true;
+      showNotification('Entrando con Google…');
+      const gUser = session.user;
+      const email = (gUser.email || '').toLowerCase();
+      const meta = gUser.user_metadata || {};
+      const fullName = meta.full_name || meta.name || email.split('@')[0] || 'Atleta KINET';
+      const avatar = meta.avatar_url || meta.picture || null;
+      const cleanHandle = `@${fullName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16)}`;
+      localStorage.removeItem('kinet_is_guest');
+      localStorage.setItem('kinet_logged_in', 'true');
+      localStorage.setItem('kinet_user_email', email);
+      try {
+        await window.KinetBackend.loginUser({ email, password: '' });
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+        window.location.replace(getNextDestination());
+      } catch (e) {
+        // Solo se crea la cuenta si de verdad no existe; cualquier otro fallo (red, servidor) se avisa y se puede reintentar
+        if (/No hemos encontrado/i.test(String(e && e.message))) {
+          try {
+            const nameParts = fullName.split(' ');
+            await window.KinetBackend.registerUser({
+              firstName: nameParts[0] || fullName, lastName: nameParts.slice(1).join(' '), handle: cleanHandle,
+              email: email, phone: '', password: '', fromSession: true, authUserId: gUser.id
+            });
+            if (avatar) localStorage.setItem('kinet_user_avatar', avatar);
+            window.location.replace('fase1.html');
+          } catch (e2) { googleHandled = false; showNotification('No se pudo crear tu cuenta: ' + ((e2 && e2.message) || 'inténtalo de nuevo') + '.'); }
+        } else {
+          googleHandled = false;
+          showNotification('No se pudo completar el acceso con Google. Pulsa el botón otra vez.');
+        }
+      }
+    }
     async function checkOfficialGoogleOAuthCallback() {
       try {
-        const sb = window.KinetBackend && window.KinetBackend.getClient ? window.KinetBackend.getClient() : null;
-        if (!sb || !sb.auth) return;
-
-        // Solo sincronizar si viene de un retorno OAuth en la URL (access_token o code)
-        const hash = window.location.hash || '';
-        const search = window.location.search || '';
-        if (!hash.includes('access_token=') && !search.includes('code=')) return;
-
+        const hash = window.location.hash || '', search = window.location.search || '';
+        const returning = hash.includes('access_token=') || search.includes('code=');
+        const errMsg = (hash + '&' + search).match(/error_description=([^&]+)/);
+        if (errMsg) { showNotification('Google no pudo completar el acceso: ' + decodeURIComponent(errMsg[1].replace(/\+/g, ' ')) + '.'); return; }
+        if (!returning) return;
+        const sb = await kinetGetSb(5000);
+        if (!sb) { showNotification('No se pudo conectar con el servidor. Recarga la página.'); return; }
+        sb.auth.onAuthStateChange(function (ev, sess) { if (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION') finishGoogleLogin(sess); });
         const { data } = await sb.auth.getSession();
-        if (data?.session?.user) {
-          const gUser = data.session.user;
-          const email = (gUser.email || '').toLowerCase();
-          const meta = gUser.user_metadata || {};
-          const fullName = meta.full_name || meta.name || email.split('@')[0] || 'Atleta KINET';
-          const avatar = meta.avatar_url || meta.picture || null;
-          const cleanHandle = `@${fullName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16)}`;
-
-          localStorage.removeItem('kinet_is_guest');
-          localStorage.setItem('kinet_logged_in', 'true');
-          localStorage.setItem('kinet_user_email', email);
-
-          try {
-            if (window.KinetBackend) {
-              await window.KinetBackend.loginUser({ email, password: '' });
-              window.location.replace(getNextDestination());
-              return;
-            }
-          } catch (notRegisteredYet) {
-            if (window.KinetBackend) {
-              const nameParts = fullName.split(' ');
-              await window.KinetBackend.registerUser({
-                firstName: nameParts[0] || fullName,
-                lastName: nameParts.slice(1).join(' '),
-                handle: cleanHandle,
-                email: email,
-                phone: '',
-                password: '', fromSession: true, authUserId: gUser.id
-              });
-              if (avatar) localStorage.setItem('kinet_user_avatar', avatar);
-              window.location.replace('fase1.html');
-              return;
-            }
-          }
-        }
-      } catch (e) {}
+        if (data && data.session) finishGoogleLogin(data.session);
+      } catch (e) { showNotification('No se pudo completar el acceso con Google. Pulsa el botón otra vez.'); }
     }
 
     async function requestOtpCodeSmsOrEmail() {
