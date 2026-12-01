@@ -7,13 +7,13 @@
     futbol: { mode: 'Once · 4-3-3', roles: ['Portero', 'Lateral izq.', 'Central', 'Central', 'Lateral der.', 'Medio', 'Mediocentro', 'Medio', 'Extremo izq.', 'Delantero', 'Extremo der.'],
       g: ['POR', 'DEF', 'DEF', 'DEF', 'DEF', 'MED', 'MED', 'MED', 'DEL', 'DEL', 'DEL'], n: 10,
       pos: [[.5, .9], [.14, .7], [.37, .74], [.63, .74], [.86, .7], [.27, .48], [.5, .53], [.73, .48], [.16, .2], [.5, .14], [.84, .2]],
-      links: [[0, 2], [0, 3], [1, 2], [2, 3], [3, 4], [1, 5], [2, 6], [3, 6], [4, 7], [5, 6], [6, 7], [5, 8], [7, 10], [6, 9], [8, 9], [9, 10]], cost: function (r) { return 2 + (r - 60) * .5; } },
+      links: [[0, 2], [0, 3], [1, 2], [2, 3], [3, 4], [1, 5], [2, 6], [3, 6], [4, 7], [5, 6], [6, 7], [5, 8], [7, 10], [6, 9], [8, 9], [9, 10]], cost: function (r) { return 1.5 + .011 * (r - 60) * (r - 60); } },
     baloncesto: { mode: 'Quinteto', roles: ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'], g: ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'], n: 10,
       pos: [[.5, .8], [.2, .5], [.8, .5], [.3, .22], [.7, .22]],
-      links: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]], cost: function (r) { return 4 + (r - 60) * .9; } },
-    tenis: { mode: 'Dobles', roles: ['Derecha', 'Izquierda'], g: ['*', '*'], n: 10, pos: [[.3, .5], [.7, .5]], links: [[0, 1]], cost: function (r) { return 8 + (r - 60) * 1.2; } },
+      links: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]], cost: function (r) { return 3 + .021 * (r - 60) * (r - 60); } },
+    tenis: { mode: 'Dobles', roles: ['Derecha', 'Izquierda'], g: ['*', '*'], n: 10, pos: [[.3, .5], [.7, .5]], links: [[0, 1]], cost: function (r) { return 5 + (r - 60) * 1.05; } },
     running: { mode: 'Relevo 4 × 100', roles: ['1.º relevista', '2.º relevista', '3.º relevista', 'Cierre'], g: ['Relevista', 'Relevista', 'Relevista', 'Relevista'], n: 8,
-      pos: [[.16, .78], [.38, .58], [.62, .4], [.84, .22]], links: [[0, 1], [1, 2], [2, 3]], cost: function (r) { return 5 + (r - 60) * 1; } }
+      pos: [[.16, .78], [.38, .58], [.62, .4], [.84, .22]], links: [[0, 1], [1, 2], [2, 3]], cost: function (r) { return 4 + (r - 60) * .7; } }
   };
   var stage = KG.$('#kg-stage'), C, pool, pick, active, refl, chal = null;
   try { var h = location.hash.match(/r=([\d.]+)/); if (h) chal = parseFloat(h[1]); } catch (e) {}

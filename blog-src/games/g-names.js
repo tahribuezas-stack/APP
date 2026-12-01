@@ -21,7 +21,8 @@
         'Iker Casillas|España|Real Madrid|92|L', 'Gianluigi Buffon|Italia|Juventus|93|L', 'Lev Yashin|Unión Soviética|Dinamo de Moscú|93|L',
         'Peter Schmeichel|Dinamarca|Manchester United|89|L', 'Oliver Kahn|Alemania|Bayern de Múnich|91|L', 'Dino Zoff|Italia|Juventus|89|L', 'Gordon Banks|Inglaterra|Stoke City|88|L',
         'Petr Čech|Chequia|Chelsea|89|L', 'Edwin van der Sar|Países Bajos|Manchester United|89|L', 'Rogério Ceni|Brasil|São Paulo|85|L', 'Andoni Zubizarreta|España|FC Barcelona|85|L',
-        'Santiago Cañizares|España|Valencia|84|L', 'Víctor Valdés|España|FC Barcelona|86|L', 'José Luis Chilavert|Paraguay|Vélez Sarsfield|84|L', 'Fabien Barthez|Francia|Manchester United|85|L'
+        'Santiago Cañizares|España|Valencia|84|L', 'Víctor Valdés|España|FC Barcelona|86|L', 'José Luis Chilavert|Paraguay|Vélez Sarsfield|84|L', 'Fabien Barthez|Francia|Manchester United|85|L',
+        "Dominik Livaković|Croacia|Fenerbahçe|79", "Marcin Bułka|Polonia|Niza|76", "Sergio Rochet|Uruguay|Internacional|75", "Joan García|España|Espanyol|79", "Dean Henderson|Inglaterra|Crystal Palace|79", "Matz Sels|Bélgica|Nottingham Forest|78", "Stefan Ortega|Alemania|Manchester City|78", "Zion Suzuki|Japón|Parma|76", "Andriy Lunin|Ucrania|Real Madrid|80", "Alex Meret|Italia|Napoli|78", "Marco Carnesecchi|Italia|Atalanta|79", "Mile Svilar|Serbia|Roma|80", "Sam Johnstone|Inglaterra|Crystal Palace|75", "David de Gea|España|Fiorentina|81"
       ],
       DEF: [
         'Virgil van Dijk|Países Bajos|Liverpool|89', 'Rúben Dias|Portugal|Manchester City|88', 'William Saliba|Francia|Arsenal|88', 'Antonio Rüdiger|Alemania|Real Madrid|86',
@@ -81,7 +82,9 @@
         'Clarence Seedorf|Países Bajos|AC Milan|88|L', 'Lothar Matthäus|Alemania|Inter|92|L', 'Roy Keane|Irlanda|Manchester United|89|L', 'Claude Makélélé|Francia|Real Madrid|86|L',
         'Xabi Alonso|España|Real Madrid|89|L', 'Sergio Busquets|España|FC Barcelona|90|L', 'Fernando Redondo|Argentina|Real Madrid|89|L', 'Pavel Nedvěd|Chequia|Juventus|90|L',
         'Karl-Heinz Rummenigge|Alemania|Bayern de Múnich|90|L', 'Bobby Charlton|Inglaterra|Manchester United|92|L', 'Luis Figo|Portugal|Real Madrid|92|L', 'Rui Costa|Portugal|AC Milan|87|L',
-        'Hristo Stoichkov|Bulgaria|FC Barcelona|91|L', 'Gheorghe Hagi|Rumanía|Galatasaray|88|L', 'Juan Román Riquelme|Argentina|Boca Juniors|89|L', 'Ruud Gullit|Países Bajos|AC Milan|91|L'
+        'Hristo Stoichkov|Bulgaria|FC Barcelona|91|L', 'Gheorghe Hagi|Rumanía|Galatasaray|88|L', 'Juan Román Riquelme|Argentina|Boca Juniors|89|L', 'Ruud Gullit|Países Bajos|AC Milan|91|L',
+        "Joško Gvardiol|Croacia|Manchester City|86", "Luke Shaw|Inglaterra|Manchester United|80", "Levi Colwill|Inglaterra|Chelsea|81", "Pervis Estupiñán|Ecuador|Brighton|79", "Piero Hincapié|Ecuador|Bayer Leverkusen|82", "David Alaba|Austria|Real Madrid|83", "Nacho Fernández|España|Real Madrid|80", "Yuri Berchiche|España|Athletic Club|77", "Ezri Konsa|Inglaterra|Aston Villa|80", "Diogo Dalot|Portugal|Manchester United|80", "Gonçalo Inácio|Portugal|Sporting CP|82", "Wesley Fofana|Francia|Chelsea|79", "Lucas Hernández|Francia|Paris Saint-Germain|82", "Willian Pacho|Ecuador|Paris Saint-Germain|82", "Milan Škriniar|Eslovaquia|Fenerbahçe|82", "Kalidou Koulibaly|Senegal|Al-Hilal|82", "Thiago Silva|Brasil|Chelsea|88|L",
+        "Lucas Paquetá|Brasil|West Ham|82", "Teun Koopmeiners|Países Bajos|Juventus|83", "Manuel Locatelli|Italia|Juventus|79", "Stanislav Lobotka|Eslovaquia|Napoli|83", "Sergej Milinković-Savić|Serbia|Al-Hilal|82", "N'Golo Kanté|Francia|Al-Ittihad|82", "Thomas Partey|Ghana|Villarreal|80"
       ],
       DEL: [
         'Lamine Yamal|España|FC Barcelona|90', 'Kylian Mbappé|Francia|Real Madrid|93', 'Vinícius Júnior|Brasil|Real Madrid|91', 'Rodrygo|Brasil|Real Madrid|85',
@@ -116,7 +119,8 @@
         'Francesco Totti|Italia|AS Roma|91|L', 'Alessandro Del Piero|Italia|Juventus|91|L', 'Andriy Shevchenko|Ucrania|AC Milan|90|L',
         'Michael Owen|Inglaterra|Liverpool|86|L', 'Gary Lineker|Inglaterra|FC Barcelona|88|L', 'Kenny Dalglish|Escocia|Liverpool|90|L', 'Hugo Sánchez|México|Real Madrid|89|L',
         'Jairzinho|Brasil|Botafogo|90|L', 'Garrincha|Brasil|Botafogo|93|L', 'Zico|Brasil|Flamengo|92|L', 'Mario Kempes|Argentina|Valencia|88|L',
-        'Emilio Butragueño|España|Real Madrid|89|L', 'Michael Laudrup|Dinamarca|FC Barcelona|90|L', 'Juanito|España|Real Madrid|82|L', 'Paulo Futre|Portugal|Atlético de Madrid|84|L'
+        'Emilio Butragueño|España|Real Madrid|89|L', 'Michael Laudrup|Dinamarca|FC Barcelona|90|L', 'Juanito|España|Real Madrid|82|L', 'Paulo Futre|Portugal|Atlético de Madrid|84|L',
+        "Benjamin Šeško|Eslovenia|Manchester United|82", "Iago Aspas|España|Celta de Vigo|82", "Lois Openda|Bélgica|RB Leipzig|80", "Serhou Guirassy|Guinea|Borussia Dortmund|84", "Jonathan David|Canadá|Juventus|82", "Kaoru Mitoma|Japón|Brighton|80", "Samuel Eto'o|Camerún|FC Barcelona|91|L"
       ]
     },
     baloncesto: {
@@ -129,7 +133,8 @@
         'Kostas Sloukas|Grecia|Fenerbahçe|80', 'Mike James|EE. UU.|Mónaco|78', 'Thomas Heurtel|Francia|Barcelona|74', 'Nico Laprovittola|Argentina|Barcelona|74',
         'Magic Johnson|EE. UU.|Los Angeles Lakers|96|L', 'John Stockton|EE. UU.|Utah Jazz|93|L', 'Isiah Thomas|EE. UU.|Detroit Pistons|92|L', 'Steve Nash|Canadá|Phoenix Suns|92|L',
         'Jason Kidd|EE. UU.|New Jersey Nets|91|L', 'Allen Iverson|EE. UU.|Philadelphia 76ers|91|L', 'Gary Payton|EE. UU.|Seattle SuperSonics|90|L', 'Tony Parker|Francia|San Antonio Spurs|90|L',
-        'Juan Carlos Navarro|España|FC Barcelona|88|L', 'Oscar Robertson|EE. UU.|Milwaukee Bucks|94|L', 'Walt Frazier|EE. UU.|New York Knicks|90|L', 'Manu Ginóbili|Argentina|San Antonio Spurs|91|L'
+        'Juan Carlos Navarro|España|FC Barcelona|88|L', 'Oscar Robertson|EE. UU.|Milwaukee Bucks|94|L', 'Walt Frazier|EE. UU.|New York Knicks|90|L', 'Manu Ginóbili|Argentina|San Antonio Spurs|91|L',
+        "De'Aaron Fox|EE. UU.|San Antonio Spurs|85", "Mike Conley|EE. UU.|Minnesota Timberwolves|78", "Fred VanVleet|EE. UU.|Houston Rockets|82", "Dejounte Murray|EE. UU.|New Orleans Pelicans|80", "Cade Cunningham|EE. UU.|Detroit Pistons|87", "Jamal Murray|Canadá|Denver Nuggets|85", "Jrue Holiday|EE. UU.|Portland Trail Blazers|82", "Jalen Suggs|EE. UU.|Orlando Magic|78", "Immanuel Quickley|EE. UU.|Toronto Raptors|79", "Josh Giddey|Australia|Chicago Bulls|79", "Coby White|EE. UU.|Chicago Bulls|80"
       ],
       Escolta: [
         'Anthony Edwards|EE. UU.|Minnesota Timberwolves|90', 'Devin Booker|EE. UU.|Phoenix Suns|88', 'Donovan Mitchell|EE. UU.|Cleveland Cavaliers|88', 'Jaylen Brown|EE. UU.|Boston Celtics|88',
@@ -140,7 +145,8 @@
         'Michael Jordan|EE. UU.|Chicago Bulls|99|L', 'Kobe Bryant|EE. UU.|Los Angeles Lakers|96|L', 'Dwyane Wade|EE. UU.|Miami Heat|92|L', 'Clyde Drexler|EE. UU.|Portland Trail Blazers|90|L',
         'Reggie Miller|EE. UU.|Indiana Pacers|88|L', 'Ray Allen|EE. UU.|Boston Celtics|89|L', 'George Gervin|EE. UU.|San Antonio Spurs|90|L', 'Vince Carter|EE. UU.|Toronto Raptors|88|L',
         'Drazen Petrovic|Croacia|New Jersey Nets|90|L', 'Jerry West|EE. UU.|Los Angeles Lakers|94|L', 'Pete Maravich|EE. UU.|Atlanta Hawks|90|L',
-        'Predrag Danilović|Serbia|Virtus Bolonia|86|L', 'Toni Kukoč|Croacia|Chicago Bulls|88|L', 'Vassilis Spanoulis|Grecia|Olympiacos|87|L'
+        'Predrag Danilović|Serbia|Virtus Bolonia|86|L', 'Toni Kukoč|Croacia|Chicago Bulls|88|L', 'Vassilis Spanoulis|Grecia|Olympiacos|87|L',
+        "Tyrese Maxey|EE. UU.|Philadelphia 76ers|88", "Austin Reaves|EE. UU.|Los Angeles Lakers|82", "Bogdan Bogdanović|Serbia|Los Angeles Clippers|79", "Alex Caruso|EE. UU.|Oklahoma City Thunder|78", "Norman Powell|EE. UU.|Miami Heat|80"
       ],
       Alero: [
         'LeBron James|EE. UU.|Los Angeles Lakers|94', 'Kevin Durant|EE. UU.|Phoenix Suns|93', 'Jayson Tatum|EE. UU.|Boston Celtics|93', 'Kawhi Leonard|EE. UU.|Los Angeles Clippers|89',
@@ -149,7 +155,8 @@
         'Scottie Barnes|Canadá|Toronto Raptors|84', 'Jaden McDaniels|EE. UU.|Minnesota Timberwolves|78', 'Dillon Brooks|Canadá|Phoenix Suns|76', 'Willy Hernangómez|España|New Orleans Pelicans|75', 'Santi Aldama|España|Memphis Grizzlies|78', 'Dennis Schröder|Alemania|Sacramento Kings|79', 'Sasha Vezenkov|Bulgaria|Olympiacos|82',
         'Larry Bird|EE. UU.|Boston Celtics|97|L', 'Scottie Pippen|EE. UU.|Chicago Bulls|92|L', 'Julius Erving|EE. UU.|Philadelphia 76ers|93|L', 'Dominique Wilkins|EE. UU.|Atlanta Hawks|89|L',
         'Carmelo Anthony|EE. UU.|New York Knicks|88|L', 'Paul Pierce|EE. UU.|Boston Celtics|88|L', 'Dirk Nowitzki|Alemania|Dallas Mavericks|93|L', 'Rick Barry|EE. UU.|Golden State Warriors|89|L',
-        'Elgin Baylor|EE. UU.|Los Angeles Lakers|91|L', 'Tracy McGrady|EE. UU.|Orlando Magic|90|L', 'Fernando Martín|España|Real Madrid|82|L', 'Dejan Bodiroga|Serbia|Panathinaikos|90|L', 'Nikos Galis|Grecia|Aris|90|L'
+        'Elgin Baylor|EE. UU.|Los Angeles Lakers|91|L', 'Tracy McGrady|EE. UU.|Orlando Magic|90|L', 'Fernando Martín|España|Real Madrid|82|L', 'Dejan Bodiroga|Serbia|Panathinaikos|90|L', 'Nikos Galis|Grecia|Aris|90|L',
+        "Michael Porter Jr.|EE. UU.|Brooklyn Nets|81", "Keegan Murray|EE. UU.|Sacramento Kings|78", "Deni Avdija|Israel|Portland Trail Blazers|80", "Khris Middleton|EE. UU.|Washington Wizards|77", "Dyson Daniels|Australia|Atlanta Hawks|80"
       ],
       'Ala-pívot': [
         'Giannis Antetokounmpo|Grecia|Milwaukee Bucks|94', 'Anthony Davis|EE. UU.|Dallas Mavericks|88', 'Zion Williamson|EE. UU.|New Orleans Pelicans|84', 'Pascal Siakam|Camerún|Indiana Pacers|85',
@@ -157,7 +164,8 @@
         'Draymond Green|EE. UU.|Golden State Warriors|82', 'Jaren Jackson Jr.|EE. UU.|Memphis Grizzlies|85', 'Lauri Markkanen|Finlandia|Utah Jazz|85', 'Alperen Şengün|Turquía|Houston Rockets|86',
         'Domantas Sabonis|Lituania|Sacramento Kings|88', 'Jonas Valančiūnas|Lituania|Washington Wizards|80', 'Marc Gasol|España|Memphis Grizzlies|88|L', 'Pau Gasol|España|Los Angeles Lakers|91|L', 'Karl Malone|EE. UU.|Utah Jazz|93|L', 'Charles Barkley|EE. UU.|Phoenix Suns|92|L',
         'Kevin Garnett|EE. UU.|Minnesota Timberwolves|92|L', 'Tim Duncan|EE. UU.|San Antonio Spurs|95|L', 'Dennis Rodman|EE. UU.|Chicago Bulls|86|L', 'Chris Bosh|EE. UU.|Miami Heat|87|L',
-        'Kevin McHale|EE. UU.|Boston Celtics|90|L', 'Bob Pettit|EE. UU.|St. Louis Hawks|90|L', 'Detlef Schrempf|Alemania|Seattle SuperSonics|84|L', 'Felipe Reyes|España|Real Madrid|82|L', 'Antoine Rigaudeau|Francia|Kinder Bolonia|86|L'
+        'Kevin McHale|EE. UU.|Boston Celtics|90|L', 'Bob Pettit|EE. UU.|St. Louis Hawks|90|L', 'Detlef Schrempf|Alemania|Seattle SuperSonics|84|L', 'Felipe Reyes|España|Real Madrid|82|L', 'Antoine Rigaudeau|Francia|Kinder Bolonia|86|L',
+        "Aaron Gordon|EE. UU.|Denver Nuggets|82", "John Collins|EE. UU.|Los Angeles Clippers|76", "Jusuf Nurkić|Bosnia y Herzegovina|Phoenix Suns|77", "Kevin Love|EE. UU.|Miami Heat|75"
       ],
       'Pívot': [
         'Nikola Jokić|Serbia|Denver Nuggets|97', 'Joel Embiid|Camerún|Philadelphia 76ers|91', 'Victor Wembanyama|Francia|San Antonio Spurs|93', 'Rudy Gobert|Francia|Minnesota Timberwolves|84',
@@ -166,7 +174,8 @@
         'Walter Tavares|Cabo Verde|Real Madrid|85', 'Mario Hezonja|Croacia|Real Madrid|80', 'Shaquille O\'Neal|EE. UU.|Los Angeles Lakers|97|L', 'Kareem Abdul-Jabbar|EE. UU.|Los Angeles Lakers|97|L', 'Hakeem Olajuwon|Nigeria|Houston Rockets|95|L', 'Bill Russell|EE. UU.|Boston Celtics|95|L',
         'Wilt Chamberlain|EE. UU.|Philadelphia 76ers|98|L', 'Patrick Ewing|Jamaica|New York Knicks|90|L', 'David Robinson|EE. UU.|San Antonio Spurs|92|L', 'Moses Malone|EE. UU.|Houston Rockets|91|L',
         'Dikembe Mutombo|RD Congo|Atlanta Hawks|86|L', 'Yao Ming|China|Houston Rockets|88|L', 'Arvydas Sabonis|Lituania|Portland Trail Blazers|90|L', 'Bob Lanier|EE. UU.|Detroit Pistons|86|L',
-        'Dwight Howard|EE. UU.|Orlando Magic|88|L', 'Vlade Divac|Serbia|Los Angeles Lakers|85|L', 'Fernando Romay|España|Real Madrid|78|L'
+        'Dwight Howard|EE. UU.|Orlando Magic|88|L', 'Vlade Divac|Serbia|Los Angeles Lakers|85|L', 'Fernando Romay|España|Real Madrid|78|L',
+        "Isaiah Hartenstein|EE. UU.|Oklahoma City Thunder|80", "Shaquille O'Neal|EE. UU.|Los Angeles Lakers|98|L"
       ]
     },
     tenis: {
@@ -181,7 +190,8 @@
         'Stefan Edberg|Suecia|D|91|L', 'Ivan Lendl|Chequia|D|93|L', 'Andy Murray|Reino Unido|D|90|L', 'Juan Martín del Potro|Argentina|D|88|L', 'Stan Wawrinka|Suiza|D|88|L',
         'Carlos Moyà|España|D|86|L', 'Juan Carlos Ferrero|España|D|86|L', 'David Ferrer|España|D|88|L', 'Gustavo Kuerten|Brasil|D|88|L', 'Lleyton Hewitt|Australia|D|87|L',
         'Serena Williams|EE. UU.|D|98|L', 'Venus Williams|EE. UU.|D|92|L', 'Steffi Graf|Alemania|D|97|L', 'Chris Evert|EE. UU.|D|94|L', 'Arantxa Sánchez Vicario|España|D|90|L',
-        'Conchita Martínez|España|D|88|L', 'Justine Henin|Bélgica|D|91|L', 'Maria Sharapova|Rusia|D|90|L', 'Martina Hingis|Suiza|D|92|L', 'Ashleigh Barty|Australia|D|90|L'
+        'Conchita Martínez|España|D|88|L', 'Justine Henin|Bélgica|D|91|L', 'Maria Sharapova|Rusia|D|90|L', 'Martina Hingis|Suiza|D|92|L', 'Ashleigh Barty|Australia|D|90|L',
+        "Frances Tiafoe|EE. UU.|D|79", "Sebastian Korda|EE. UU.|D|78", "Arthur Fils|Francia|D|80", "Flavio Cobolli|Italia|D|77", "Karen Khachanov|Rusia|D|81", "Jiří Lehečka|Chequia|D|78", "Tomáš Macháč|Chequia|D|77", "Sebastián Báez|Argentina|D|76", "Fabio Fognini|Italia|D|74", "Dominic Thiem|Austria|D|83", "Jordan Thompson|Australia|D|74", "Alexei Popyrin|Australia|D|75", "Brandon Nakashima|EE. UU.|D|76", "Jakub Menšík|Chequia|D|80", "João Fonseca|Brasil|D|80", "Pedro Martínez|España|D|72", "Qinwen Zheng|China|D|86", "Emma Navarro|EE. UU.|D|80", "Daria Kasatkina|Rusia|D|82", "Karolína Muchová|Chequia|D|82", "Jeļena Ostapenko|Letonia|D|82", "Donna Vekić|Croacia|D|79", "Sofia Kenin|EE. UU.|D|80", "Bianca Andreescu|Canadá|D|80", "Cristina Bucșa|España|D|73", "Caroline Wozniacki|Dinamarca|D|86|L", "Kim Clijsters|Bélgica|D|91|L", "Lindsay Davenport|EE. UU.|D|90|L", "Marin Čilić|Croacia|D|82"
       ],
       Izquierda: [
         'Rafael Nadal|España|Z|96|L', 'Ben Shelton|EE. UU.|Z|83', 'Jack Draper|Reino Unido|Z|82', 'Lorenzo Musetti|Italia|D|82', 'Francisco Cerúndolo|Argentina|D|78',
@@ -192,7 +202,8 @@
         'Manuel Orantes|España|Z|85|L', 'Marcelo Ríos|Chile|Z|84|L', 'Emma Raducanu|Reino Unido|D|78', 'Sloane Stephens|EE. UU.|D|78', 'Naomi Osaka|Japón|D|84', 'Victoria Azarenka|Bielorrusia|D|82', 'Karolína Plíšková|Chequia|D|80',
         'Mirra Andreeva|Rusia|D|84', 'Jelena Ostapenko|Letonia|D|80', 'Marta Kostyuk|Ucrania|D|78', 'Danielle Collins|EE. UU.|D|78', 'Sara Sorribes|España|D|72',
         'Carla Suárez|España|D|78', 'Lucas Pouille|Francia|D|74', 'Gaël Monfils|Francia|D|82', 'Gilles Simon|Francia|D|76', 'Richard Gasquet|Francia|D|80',
-        'Marat Safin|Rusia|D|90|L', 'Andy Roddick|EE. UU.|D|88|L', 'Patrick Rafter|Australia|D|86|L', 'Mats Wilander|Suecia|D|91|L', 'Michael Chang|EE. UU.|D|84|L'
+        'Marat Safin|Rusia|D|90|L', 'Andy Roddick|EE. UU.|D|88|L', 'Patrick Rafter|Australia|D|86|L', 'Mats Wilander|Suecia|D|91|L', 'Michael Chang|EE. UU.|D|84|L',
+        "Ugo Humbert|Francia|Z|79", "Alejandro Tabilo|Chile|Z|77", "Adrian Mannarino|Francia|Z|76", "Learner Tien|EE. UU.|Z|74", "Beatriz Haddad Maia|Brasil|Z|81", "Diana Shnaider|Rusia|Z|79", "Leylah Fernandez|Canadá|Z|79", "Angelique Kerber|Alemania|Z|86"
       ]
     },
     running: {
@@ -205,7 +216,8 @@
         'Akani Simbine|Sudáfrica||86', 'Ferdinand Omanyala|Kenia||84', 'Letsile Tebogo|Botsuana||90', 'Oblique Seville|Jamaica||87', 'Kishane Thompson|Jamaica||90',
         'Andre De Grasse|Canadá||88', 'Aaron Brown|Canadá||80', 'Su Bingtian|China||85', 'Yoshihide Kiryu|Japón||80', 'Abdul Hakim Sani Brown|Japón||82',
         'Ángel David Rodríguez|España||74', 'Bruno Hortelano|España||80', 'Óscar Husillos|España||80',
-        'Ato Boldon|Trinidad y Tobago||88|L', 'Frankie Fredericks|Namibia||88|L', 'Donovan Bailey|Canadá||90|L', 'Allyson Felix|EE. UU.||94|L', 'Elaine Thompson-Herah|Jamaica||93|L', 'Sha\'Carri Richardson|EE. UU.||88', 'Marie-Josée Ta Lou|Costa de Marfil||85', 'Dina Asher-Smith|Reino Unido||86'
+        'Ato Boldon|Trinidad y Tobago||88|L', 'Frankie Fredericks|Namibia||88|L', 'Donovan Bailey|Canadá||90|L', 'Allyson Felix|EE. UU.||94|L', 'Elaine Thompson-Herah|Jamaica||93|L', 'Sha\'Carri Richardson|EE. UU.||88', 'Marie-Josée Ta Lou|Costa de Marfil||85', 'Dina Asher-Smith|Reino Unido||86',
+        "Michael Norman|EE. UU.||86", "Rai Benjamin|EE. UU.||90", "Quincy Hall|EE. UU.||84", "Wayde van Niekerk|Sudáfrica||91|L", "Isaac Makwala|Botsuana||82", "Steven Gardiner|Bahamas||88", "Kirani James|Granada||88", "Karsten Warholm|Noruega||94", "Femke Bol|Países Bajos||93", "Sydney McLaughlin-Levrone|EE. UU.||97", "Dalilah Muhammad|EE. UU.||88", "Salwa Eid Naser|Baréin||84", "Shericka Jackson|Jamaica||92", "Julien Alfred|Santa Lucía||90", "Marileidy Paulino|República Dominicana||90", "Shaunae Miller-Uibo|Bahamas||91|L", "Jasmine Camacho-Quinn|Puerto Rico||85", "Daryll Neita|Reino Unido||84", "Mujinga Kambundji|Suiza||84", "Gina Lückenkemper|Alemania||82", "Aleia Hobbs|EE. UU.||84", "Melissa Jefferson-Wooden|EE. UU.||90", "Tamari Davis|EE. UU.||83", "Ewa Swoboda|Polonia||82", "Zaynab Dosso|Italia||82", "Jereem Richards|Trinidad y Tobago||84", "Alexander Ogando|República Dominicana||85", "Andrew Hudson|Jamaica||82", "Erriyon Knighton|EE. UU.||88", "Gout Gout|Australia||82", "Mike Rodgers|EE. UU.||84", "Churandy Martina|Países Bajos||82", "Jesse Owens|EE. UU.||95|L", "Valeriy Borzov|Ucrania||90|L", "Bob Hayes|EE. UU.||90|L", "Pietro Mennea|Italia||90|L", "Florence Griffith-Joyner|EE. UU.||97|L", "Merlene Ottey|Jamaica||92|L", "Gail Devers|EE. UU.||90|L", "Wilma Rudolph|EE. UU.||92|L", "Evelyn Ashford|EE. UU.||91|L", "Irena Szewińska|Polonia||93|L"
       ]
     }
   };

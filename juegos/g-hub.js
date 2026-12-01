@@ -1,6 +1,8 @@
 /* KINET OS · Sala de juegos: carrusel lateral (arrastrable, con muelle). Sin registro. */
 (function () {
   'use strict';
+  /* El hub siempre arranca en Fútbol (verde KINET): el color de un juego anterior no debe colarse al volver con el botón atrás (bfcache o recarga). */
+  try { if (!new URLSearchParams(location.search).get('d') && KG.sport !== 'futbol') KG.setSport('futbol', true); } catch (e) {}
   var data = JSON.parse(KG.$('#kh-data').textContent), N = data.length, ring = KG.$('#kh-ring'), info = KG.$('#kh-info'), dots = KG.$('#kh-dots'), stage = KG.$('#kh-stage'), play = KG.$('#khgo'), list = KG.$('#kh-list');
   var S = 'stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"';
   var ART = {
@@ -87,3 +89,4 @@
   measure(); addEventListener('resize', measure); if ('ResizeObserver' in window) new ResizeObserver(measure).observe(stage);
   paint(); requestAnimationFrame(frame);   /* entra deslizándose desde la izquierda */
 })();
+window.addEventListener('pageshow', function (e) { if (e.persisted && KG.sport !== 'futbol') KG.setSport('futbol'); });

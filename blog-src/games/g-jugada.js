@@ -1,4 +1,4 @@
-/* KINET OS · Juego 6 · Adivina la jugada (sala de vídeo táctica) · 5 niveles con jugadas de varias decisiones. Sin registro.
+/* KINET OS · Juego 6 · Adivina la jugada (sala de vídeo táctica) · 5 niveles (5 jugadas acertadas para subir) con jugadas generadas al azar. Sin registro.
    actor: [id, equipo, x0, y0, x1, y1]  ·  opción: {t, to:[x,y]|'id', ok, why, stop:'id', cont:1 (la jugada sigue aunque el destino sea un punto)}
    next: decisiones siguientes de la misma jugada → {mv:{id:[x,y]}, o:[opciones]} (los actores parten de donde se congelaron). */
 (function () {
@@ -143,6 +143,132 @@
             { t: 'Pararte a andar para recuperar', to: [44, 50], ok: 0, stop: 'A2', why: 'Andar tras 40 km te arruina el ritmo y te será casi imposible volver a arrancar.' }] }] }
     ]
   };
+
+  /* ───── generadores: jugadas nuevas en cada partida (posiciones y rivales al azar; la respuesta correcta se calcula) ───── */
+  var rn = function (a, b) { return a + Math.random() * (b - a); }, pk = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  var dst = function (p, q) { return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+  function segD(p, a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0; return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy)); }
+  var cl = function (v, a, b) { return Math.max(a, Math.min(b, v)); }, r1 = function (v) { return Math.round(v * 10) / 10; };
+  var zone = function (y) { return y < 30 ? 'por arriba' : y > 70 ? 'por abajo' : 'por el centro'; };
+  var PC = {
+    futbol: { y0: 14, y1: 86, goal: [100, 50], unit: 1.05, fam: [
+      { n: 'Contraataque', hx: [34, 46], tx: [58, 84] }, { n: 'Ataque posicional', hx: [44, 58], tx: [60, 86] },
+      { n: 'Salida de balón bajo presión', hx: [26, 36], tx: [30, 60] }, { n: 'Llegada por banda', hx: [56, 68], tx: [62, 88], edge: 1 }, { n: 'Jugada a balón parado rápida', hx: [52, 64], tx: [64, 88] }] },
+    baloncesto: { y0: 14, y1: 86, goal: [92.5, 50], unit: .28, fam: [
+      { n: 'Contraataque', hx: [46, 58], tx: [66, 88] }, { n: 'Ataque en media pista', hx: [58, 72], tx: [66, 90] },
+      { n: 'Pase de salida tras la ayuda', hx: [70, 82], tx: [62, 90], edge: 1 }, { n: 'Bloqueo y lectura', hx: [56, 68], tx: [66, 90] }] }
+  };
+  function genPass(sp, tier) {
+    var c = PC[sp], f = pk(c.fam), fut = sp === 'futbol', tries = 0, mode = Math.random(), md = tier >= 1 && mode < .22 ? 'shoot' : tier >= 1 && mode < .42 ? 'carry' : 'pass';
+    var n = tier < 1 ? 2 : tier < 3 ? 3 : 4, i, j; if (md !== 'pass') n = 2;
+    while (tries++ < 120) {
+      var H = [rn(f.hx[0], f.hx[1]), f.edge ? pk([rn(12, 24), rn(76, 88)]) : rn(30, 70)], T = [], D = [], why = [];
+      if (md === 'shoot') H = [fut ? rn(76, 84) : rn(70, 76), rn(38, 62)];
+      if (md === 'carry') H = [fut ? rn(32, 44) : rn(44, 56), rn(36, 64)];
+      for (i = 0; i < n; i++) T.push([rn(f.tx[0], f.tx[1]), rn(c.y0, c.y1)]);
+      var sep = true; for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) if (dst(T[i], T[j]) < 15) sep = false;
+      if (!sep) continue;
+      var fr = md === 'pass' ? Math.floor(Math.random() * n) : -1;
+      for (i = 0; i < n; i++) {
+        if (i === fr) continue;
+        var kind = md === 'pass' && tier > 1 && Math.random() < .5 ? 'lane' : 'mark';
+        if (kind === 'mark') { var an = rn(0, 6.28); D.push({ p: [T[i][0] + Math.cos(an) * 4.5 + 1.5, T[i][1] + Math.sin(an) * 4.5], to: i, kind: 'mark' }); }
+        else { var tt = rn(.45, .65); D.push({ p: [H[0] + (T[i][0] - H[0]) * tt, H[1] + (T[i][1] - H[1]) * tt + rn(-1.2, 1.2)], to: i, kind: 'lane' }); }
+      }
+      if (md === 'shoot') { /* línea de tiro limpia: sin rival cerca del tiro */ }
+      if (md === 'carry') { D.push({ p: [H[0] + rn(22, 30), cl(H[1] + pk([-1, 1]) * rn(22, 34), 8, 92)], to: -1, kind: 'far' }); }
+      if (tier >= 2 && md !== 'carry') D.push({ p: [rn(f.tx[0], f.tx[1] + 6), rn(c.y0, c.y1)], to: -1, kind: 'extra' });
+      var ok = true;
+      D.forEach(function (d) { if (d.p[1] < 5 || d.p[1] > 95 || d.p[0] > 98 || dst(d.p, H) < 9) ok = false; });
+      if (md === 'pass') D.forEach(function (d) { if (dst(d.p, T[fr]) < 17 || segD(d.p, H, T[fr]) < 8) ok = false; });
+      if (md === 'shoot') { D.forEach(function (d) { if (segD(d.p, H, c.goal) < 9) ok = false; }); T.forEach(function (t, k) { if (segD(t, H, c.goal) < 6) ok = false; }); }
+      if (md === 'carry') { var fw = [H[0] + 14, H[1]]; D.forEach(function (d) { if (segD(d.p, H, fw) < 18) ok = false; }); T.forEach(function (t, k) { if (dst(t, fw) < 10) ok = false; }); }
+      if (md === 'pass') { /* los demás compañeros no pueden estar libres */ }
+      if (!ok) continue;
+      return build(H, T, D, fr, md);
+    }
+    return null;
+    function build(H, T, D, fr, md) {
+      var a = [], o = [], dr = function () { return rn(4, 9); }, ids = ['A1'];
+      a.push(['A1', 'a', r1(H[0] - 5), r1(H[1]), r1(H[0]), r1(H[1])]);
+      T.forEach(function (t, k) { var d = dr(); a.push(['A' + (k + 2), 'a', r1(cl(t[0] - d, 2, 98)), r1(cl(t[1] - rn(-5, 5), 4, 96)), r1(t[0]), r1(t[1])]); });
+      D.forEach(function (d, k) { var d0 = dr() * .7, tg = d.to >= 0 ? a[d.to + 1] : null; a.push(['B' + (k + 1), 'b', r1(cl(d.p[0] + (tg ? tg[2] - tg[4] : d0 * .5), 2, 98)), r1(cl(d.p[1] + (tg ? tg[3] - tg[5] : 0), 4, 96)), r1(d.p[0]), r1(d.p[1])]); });
+      var near = function (p) { var b = 0, bd = 1e9; D.forEach(function (d, k) { var q = dst(d.p, p); if (q < bd) { bd = q; b = k; } }); return { id: 'B' + (b + 1), d: bd }; };
+      var u = c.unit;
+      T.forEach(function (t, k) {
+        var dd = D.filter(function (d) { return d.to === k; })[0], idx = dd ? D.indexOf(dd) : -1, isOk = md === 'pass' && k === fr, nb = near(t), line = (fut ? 'Pase ' : 'Pase ') + 'a A' + (k + 2) + ' ' + zone(t[1]);
+        if (isOk) o.push({ t: line + ', que está libre', to: 'A' + (k + 2), ok: 1, why: 'A' + (k + 2) + ' está libre: ' + nb.id + ', el rival más cercano, queda ' + (Math.round(nb.d * u) > 18 ? 'a más de 18 m' : 'a unos ' + Math.max(3, Math.round(nb.d * u)) + ' m') + ' y no hay ningún rival en la línea de pase. Es la opción con ventaja.' });
+        else o.push({ t: line, to: 'A' + (k + 2), ok: 0, stop: dd ? 'B' + (idx + 1) : nb.id, why: dd && dd.kind === 'lane' ? 'B' + (idx + 1) + ' se coloca en la línea de pase hacia A' + (k + 2) + ' y la corta: el balón no llega.' : (dd ? 'B' + (idx + 1) + ' está pegado a A' + (k + 2) + ': el pase llega con un defensor encima y se pierde.' : 'A' + (k + 2) + ' parece disponible, pero ' + nb.id + ' llega a tiempo de cerrar ese pase.') });
+      });
+      var sh = near(c.goal), shd = Math.round((c.goal[0] - H[0]) * u * (fut ? 1 : 1));
+      if (md === 'shoot') o.push({ t: fut ? 'Disparo a puerta' : 'Tiro desde aquí', to: c.goal, ok: 1, why: 'Tienes la línea de tiro limpia y tus compañeros están marcados. Con espacio y ángulo, lo mejor es finalizar tú.' });
+      else if (n < 4 || md === 'carry') o.push({ t: fut ? 'Disparo desde ' + (shd < 8 ? 'el área' : 'lejos') : 'Tiro con la defensa encima', to: c.goal, ok: 0, stop: sh.id, why: md === 'carry' ? 'Disparar tan pronto, con espacio por delante, es tirar la ventaja. Conduciendo ganas metros y obligas a decidir a la defensa.' : fut ? 'Disparar desde ' + Math.max(12, shd) + ' m con compañeros mejor colocados es desperdiciar la jugada.' : 'Con la defensa encima y compañeros mejor situados, el tiro sale forzado.' });
+      var fw = [r1(H[0] + 14), r1(H[1])], nf = near(fw);
+      if (md === 'carry') o.push({ t: (fut ? 'Conducir hacia portería' : 'Atacar el aro botando'), to: fw, ok: 1, why: 'Tienes el campo abierto: los rivales están lejos de tu trayectoria. Conducir gana metros y fija a la defensa antes de decidir.' });
+      else if (n < 3 || md === 'shoot') o.push({ t: fut ? 'Regatear hacia delante' : 'Entrar botando', to: fw, ok: 0, stop: nf.id, why: 'Avanzar tú solo con rivales cerca te deja sin ángulo de pase y sin espacio. ' + (md === 'shoot' ? 'Con línea de tiro limpia, finalizar es mejor.' : 'Hay un compañero con ventaja mejor.') });
+      if (md === 'pass' && n >= 3 && o.length < 4) { }
+      if (md === 'shoot' || md === 'carry') {
+        /* ya hay una correcta: los pases quedan como fallos */
+      }
+      var title = md === 'shoot' ? (fut ? 'Ocasión de gol' : 'Tiro abierto') : md === 'carry' ? (fut ? 'Campo abierto' : 'Contraataque en carrera') : f.n;
+      return { n: title, ball: 'A1', a: a, o: o, lv: tier };
+    }
+  }
+  function genTennis(tier) {
+    var kind = tier < 1 ? pk(['wide', 'wide', 'net']) : pk(['wide', 'net', 'deep', 'wide']);
+    var ya = rn(36, 64), a1 = ['A1', 'a', 16, 50, r1(rn(16, 24)), r1(ya)], side = Math.random() < .5, yb = side ? rn(12, 26) : rn(74, 88), op = side ? 80 : 20, ln = function (y) { return y < 50 ? 'de arriba' : 'de abajo'; };
+    if (kind === 'wide') {
+      var p = { n: 'El rival, fuera de posición', ball: 'A1', a: [['A1', 'a', 16, 50, a1[4], a1[5]], ['B1', 'b', 90, 50, 92, r1(yb)]],
+        o: [{ t: 'Paralelo al lado contrario', to: [92, r1(op)], ok: 1, why: 'El rival está en el lado ' + ln(yb) + ' de la pista: todo el lado contrario está libre. Es el golpe ganador.' },
+          { t: 'Devolver al mismo lado', to: [92, r1(yb)], ok: 0, stop: 'B1', why: 'Se lo devuelves justo donde ya está: ni se mueve.' },
+          { t: 'Globo alto al centro', to: [86, 50], ok: 0, stop: 'B1', why: 'Le das tiempo de sobra para recuperar la posición.' }] };
+      if (tier >= 1) p.o.push({ t: 'Subir a la red sin atacar', to: [58, 50], ok: 0, stop: 'B1', why: 'Subir con una bola sin intención es regalar el passing shot.' });
+      if (tier >= 2) {
+        p.n = 'Construir el punto';
+        var y2 = side ? rn(76, 88) : rn(12, 24), op2 = y2 < 50 ? 80 : 20;
+        p.next = [{ mv: { B1: [88, r1(op)], A1: [14, 50] }, o: [{ t: 'Paralelo al lado que acaba de dejar libre', to: [92, r1(op === 80 ? 20 : 80)], ok: 1, why: 'La rival ha corrido hasta el lado contrario: el lado de enfrente vuelve a estar libre. Es el golpe de cierre.' },
+          { t: 'Devolver al mismo sitio', to: [92, r1(op)], ok: 0, stop: 'B1', why: 'Se lo devuelves justo donde ya está.' },
+          { t: 'Globo corto al centro', to: [80, 50], ok: 0, stop: 'B1', why: 'Le das tiempo de sobra para recuperarse.' }] }];
+      }
+      p.lv = tier; return p;
+    }
+    if (kind === 'net') {
+      var yn = rn(42, 58); return { n: 'El rival sube a la red', ball: 'A1', lv: tier, a: [['A1', 'a', 16, 50, a1[4], a1[5]], ['B1', 'b', 78, 50, r1(rn(62, 68)), r1(yn)]],
+        o: [{ t: 'Globo profundo por encima', to: [92, r1(yn < 50 ? 62 : 38)], ok: 1, why: 'El rival está pegado a la red: por encima de su raqueta hay pista libre. Un globo profundo le obliga a retroceder y a perder el punto.' },
+          { t: 'Golpe plano al centro', to: [66, 50], ok: 0, stop: 'B1', why: 'A esa altura es la bola que más le gusta: volea fácil.' },
+          { t: 'Dejada corta', to: [60, r1(50)], ok: 0, stop: 'B1', why: 'Con el rival en la red, la dejada es regalarle la volea ganadora.' }] };
+    }
+    var yd = rn(40, 60); return { n: 'Bola corta del rival', ball: 'A1', lv: tier, a: [['A1', 'a', 16, 50, r1(rn(16, 22)), r1(ya)], ['B1', 'b', 96, 50, 98, r1(yd)]],
+      o: [{ t: 'Dejada corta', to: [64, r1(yd < 50 ? 34 : 66)], ok: 1, why: 'La rival está muy atrás, pegada al fondo de la pista: la dejada le obliga a recorrer toda la pista y llega tarde.' },
+        { t: 'Golpe largo y fuerte al centro', to: [94, 50], ok: 0, stop: 'B1', why: 'La rival está justo ahí: la bola le llega cómoda y con tiempo.' },
+        { t: 'Globo alto', to: [90, 50], ok: 0, stop: 'B1', why: 'Con la rival ya atrás, el globo no la sorprende.' }] };
+  }
+  var RUNP = [
+    { n: 'Último giro de {D}', lv: [0, 2], D: ['800 m', '1.500 m', '3.000 m'], r: 3, o: [['Seguir pegado y esperar el hueco en la recta', 1, 'Ahorras energía pegado al líder y esprintas en la recta con las piernas más frescas.'], ['Salir por fuera ya y adelantar', 0, 'Salir ahora por la calle exterior te hace correr más metros y gastar energía antes de tiempo.'], ['Frenar y dejar que se escapen', 0, 'Si pierdes el contacto en el último giro, el esprint final ya no sirve.']] },
+    { n: 'Viento de cara en el {D}', lv: [0, 1], D: ['5K', '10K', '3.000 m'], r: 3, o: [['Ponerte detrás del grupo y relevar luego', 1, 'Resguardado del viento ahorras hasta un 6-7 % de energía. Relevas más adelante, descansado.'], ['Tirar tú del grupo contra el viento', 0, 'Quien va delante contra el viento gasta mucha más energía que quien se resguarda.'], ['Salirte por fuera en solitario', 0, 'Sin protección ni grupo, el viento te frena el doble.']] },
+    { n: 'Primer kilómetro demasiado rápido', lv: [0, 2], D: [''], r: 2, o: [['Bajar al ritmo previsto aunque te pasen', 1, 'Salir más rápido de lo planeado se paga después con intereses. Vuelve a tu ritmo y recuperarás puestos al final.'], ['Seguir el ritmo del grupo hasta que aguantes', 0, 'Aguantar un ritmo que no es el tuyo es la receta para el bajón en la segunda mitad.'], ['Acelerar más para romper la carrera', 0, 'Acelerar en el primer kilómetro es gastar energía que necesitarás al final.']] },
+    { n: 'Entrega del testigo', lv: [0, 1], D: [''], r: 1, o: [['Gritar «¡ya!» y entregar con el compañero lanzado', 1, 'Dentro de la zona de cambio y con el compañero ya a velocidad, el testigo no pierde ritmo. Es la clave del relevo.'], ['Entregar antes de la zona', 0, 'Entregar fuera de la zona de cambio descalifica al equipo.'], ['Frenar para asegurar la entrega', 0, 'Frenar le cuesta décimas muy valiosas a tu equipo.']] },
+    { n: 'Ataque a mitad de carrera', lv: [1, 3], D: [''], r: 3, o: [['Mantener tu ritmo y recuperar poco a poco', 1, 'Un ataque a mitad de carrera suele pasar factura al que lo hace. Mantén tu ritmo y recoge a los que se descuelgan.'], ['Seguir el ataque a toda costa', 0, 'No es tu ritmo: acabarás pagándolo en la parte final.'], ['Pararte a recuperar', 0, 'Parar te hace perder el contacto y el ritmo.']] },
+    { n: 'Esprint final en la recta', lv: [2, 4], D: [''], r: 3, o: [['Acelerar por la calle exterior libre', 1, 'Los rivales ocupan las calles interiores; por fuera tienes espacio para acelerar sin que te cierren.'], ['Esperar a que se abra un hueco por dentro', 0, 'Nadie te lo va a abrir, y en la recta se acaban los metros.'], ['Cerrarte pegado al rival', 0, 'Estás atrapado: sin espacio no hay esprint.']] },
+    { n: 'Subida larga en cross', lv: [2, 4], D: [''], r: 2, o: [['Acortar la zancada y mantener el esfuerzo', 1, 'En cuesta se corre por esfuerzo, no por ritmo. Zancada corta y rápida, y recuperarás en la bajada.'], ['Mantener el mismo ritmo que en llano', 0, 'Mantener el ritmo en la cuesta te lleva al límite demasiado pronto.'], ['Andar al principio de la subida', 0, 'Andar tan pronto te hace perder metros que no recuperarás.']] },
+    { n: 'Avituallamiento en el maratón', lv: [1, 3], D: [''], r: 1, o: [['Coger el vaso sin frenar demasiado y beber trotando', 1, 'Beber en carrera mantiene el ritmo. Aplasta el vaso y bebe a sorbos.'], ['Parar del todo para beber', 0, 'Parar te hace perder el ritmo y el contacto con el grupo.'], ['Saltarte el avituallamiento', 0, 'Saltarte la hidratación en un maratón se paga a partir del km 30.']] },
+    { n: 'El grupo se parte', lv: [3, 4], D: [''], r: 3, o: [['Saltar al grupo de delante con un cambio decidido', 1, 'La ventana para enlazar con el grupo de cabeza dura poco. Un cambio corto y fuerte ahora te evita correr solo después.'], ['Quedarte en el grupo de atrás por ahorrar', 0, 'Si no enlazas ahora, te pasarás toda la carrera sin referencias.'], ['Pararte a esperar a los demás', 0, 'No vas a recuperar el contacto esperando.']] },
+    { n: 'Calle estrecha en la salida', lv: [0, 1], D: [''], r: 3, o: [['Salir con tu ritmo y buscar un hueco sin zigzaguear', 1, 'Zigzaguear te hace correr metros de más. Mantén la línea y busca el espacio cuando se abra.'], ['Esprintar para adelantar a todos en la primera curva', 0, 'Gastas energía en los primeros 200 m que echarás de menos después.'], ['Frenar y salir el último', 0, 'Salir atrás te obliga a adelantar mucho más después.']] }
+  ];
+  function genRun(tier) {
+    var cand = RUNP.filter(function (p) { return tier >= p.lv[0] && tier <= p.lv[1]; }), t = pk(cand), ya = r1(rn(48, 66)), xa = r1(rn(20, 30)), a = [['A1', 'a', xa, ya, r1(xa + 14), ya]], i, d = pk(t.D);
+    for (i = 0; i < t.r; i++) { var x0 = rn(xa + 6, xa + 22), yb = r1(cl(ya + pk([-1, 1]) * rn(0, 14), 34, 76)); a.push(['B' + (i + 1), 'b', r1(x0), yb, r1(x0 + 12 + rn(-3, 3)), yb]); }
+    var tg = [[r1(xa + 36), ya], [r1(xa + 30), r1(cl(ya + 14, 34, 76))], [r1(xa + 10), ya]];
+    var o = t.o.map(function (q, k) { return { t: q[0], to: tg[k], ok: q[1], why: q[2], stop: q[1] ? undefined : (a[1 + (k % t.r)] || a[1])[0] }; });
+    return { n: t.n.replace('{D}', d), ball: 'A1', a: a, o: o, lv: tier };
+  }
+  function genPlay(tier) {
+    var sp = KG.sport, p = null, k;
+    for (k = 0; k < 6 && !p; k++) p = sp === 'tenis' ? genTennis(tier) : sp === 'running' ? genRun(tier) : genPass(sp, tier);
+    return p;
+  }
+
+  var NT = 5, NEED = 5, MISS = 2;   /* 5 niveles · 5 jugadas acertadas para subir · 2 fallos permitidos por nivel (el 3.º termina la partida) */
   var LVN = ['Observador', 'Aprendiz', 'Analista', 'Táctico', 'Estratega'];
   var COACH = { futbol: 'Guardiola', baloncesto: 'Gregg Popovich', tenis: 'Toni Nadal', running: 'Renato Canova' };
   var RANK = ['Aficionado', 'Ojeador de cantera', 'Ayudante de campo', 'Analista táctico', 'Entrenador', 'Estratega'];
@@ -265,17 +391,23 @@
   }
 
   /* ───── flujo del juego ───── */
-  function newRound() { S = { i: 0, score: 0, cleared: 0, fast: 0, dec: 0, decOk: 0 }; load(); }
+  function newRound() { S = { i: 0, got: 0, miss: 0, usedA: {}, score: 0, cleared: 0, fast: 0, dec: 0, decOk: 0 }; load(); }
   function nBeats(p) { return 1 + (p.next ? p.next.length : 0); }
+  function pickPlay() {
+    var auth = PL[KG.sport][S.i], fresh = !S.usedA[S.i] && auth && Math.random() < .25, p = null;
+    if (fresh) { S.usedA[S.i] = 1; return JSON.parse(JSON.stringify(auth)); }
+    p = genPlay(S.i);
+    return p || JSON.parse(JSON.stringify(auth));
+  }
   function load() {
-    var src = PL[KG.sport][S.i]; S.play = JSON.parse(JSON.stringify(src)); S.holder = S.play.ball; S.b = 0; S.phase = 'run'; S.t = 0; S.rev = null; S.hover = -1;
+    S.play = pickPlay(); S.holder = S.play.ball; S.b = 0; S.phase = 'run'; S.t = 0; S.rev = null; S.hover = -1;
     S.play.a.forEach(function (a) { a.cur = [a[2], a[3]]; });
     S.opts = KG.shuffle(S.play.o, Math.random); hud();
     KG.$('#jg-cap').innerHTML = 'Mira la jugada…'; KG.$('#jg-cap').className = 'jg-cap on';
-    var dots = '', n = PL[KG.sport].length; for (var k = 0; k < n; k++) dots += '<i class="' + (k < S.i ? 'd' : k === S.i ? 'c' : '') + '"></i>';
-    KG.$('#jg-side').innerHTML = '<div class="jg-wait"><small class="kg-mono">Sala de vídeo · ' + KG.sports[KG.sport].n + '</small><h2>Nivel ' + (S.i + 1) + ' · <em>' + LVN[S.i] + '</em></h2><p><b>' + KG.esc(S.play.n) + '</b>. ' + (nBeats(S.play) > 1 ? 'Esta jugada tiene ' + nBeats(S.play) + ' decisiones seguidas: si aciertas, la jugada continúa.' : 'El vídeo se congelará en el momento clave.') + ' Fíjate en dónde están los defensores y los espacios libres.</p><div class="jg-dots">' + dots + '</div><div class="jg-rk"><small class="kg-mono">Rango actual</small><b>' + RANK[S.cleared] + '</b></div></div>';
+    var dots = '', k; for (k = 0; k < NEED; k++) dots += '<i class="' + (k < S.got ? 'd' : k === S.got ? 'c' : '') + '"></i>';
+    KG.$('#jg-side').innerHTML = '<div class="jg-wait"><small class="kg-mono">Sala de vídeo · ' + KG.sports[KG.sport].n + '</small><h2>Nivel ' + (S.i + 1) + ' · <em>' + LVN[S.i] + '</em></h2><p><b>' + KG.esc(S.play.n) + '</b>. ' + (nBeats(S.play) > 1 ? 'Esta jugada tiene ' + nBeats(S.play) + ' decisiones seguidas: si aciertas, la jugada continúa.' : 'El vídeo se congelará en el momento clave.') + ' Fíjate en dónde están los defensores y los espacios libres.</p><div class="jg-dots">' + dots + '</div><p class="kg-mono" style="margin:6px 0 0">Acierta ' + NEED + ' jugadas para subir de nivel · fallos ' + S.miss + '/' + (MISS + 1) + '</p><div class="jg-rk"><small class="kg-mono">Rango actual</small><b>' + RANK[S.cleared] + '</b></div></div>';
   }
-  function hud() { var p = S.play; KG.$('#jg-nm').textContent = 'NIVEL ' + (S.i + 1) + '/' + PL[KG.sport].length + ' · ' + p.n.toUpperCase() + (nBeats(p) > 1 ? ' · DECISIÓN ' + (S.b + 1) + '/' + nBeats(p) : ''); }
+  function hud() { var p = S.play; KG.$('#jg-nm').textContent = 'NIVEL ' + (S.i + 1) + '/' + NT + ' · ' + p.n.toUpperCase() + (nBeats(p) > 1 ? ' · DECISIÓN ' + (S.b + 1) + '/' + nBeats(p) : '') + ' · ' + S.got + '/' + NEED; }
   function beat() {
     var nx = S.play.next[S.b - 1], p = S.play;
     p.a.forEach(function (a) { a[2] = a[4]; a[3] = a[5]; if (nx.mv && nx.mv[a[0]]) { a[4] = nx.mv[a[0]][0]; a[5] = nx.mv[a[0]][1]; } });
@@ -297,22 +429,27 @@
     KG.$$('.jg-o').forEach(function (b, k) { b.disabled = true; b.classList.toggle('pick', k === i); b.classList.toggle('ok', !!S.opts[k].ok); if (k === i && !o.ok) b.classList.add('bad'); });
   }
   function showWhy() {
-    var o = S.rev.o, wrap = KG.$('.jg-ch'), good = S.opts.filter(function (x) { return x.ok; })[0], more = o.ok && S.b + 1 < nBeats(S.play), lastLevel = S.i + 1 >= PL[KG.sport].length, played = o.ok && !more;
-    if (played) { S.cleared++; var r = KG.$('.jg-vw').getBoundingClientRect(); KG.burst(r.left + r.width * .75, r.top + r.height * .5, col, 24); }
-    var rk = played ? '<div class="jg-rk up"><small class="kg-mono">Rango conseguido</small><b>' + RANK[S.cleared] + '</b><p>' + KG.esc(rankMsg(S.cleared)) + '</p></div>' : '';
-    var btn = more ? 'Seguir la jugada' : lastLevel ? 'Ver resultado' : 'Siguiente nivel';
-    var box = KG.el('div', 'jg-why ' + (o.ok ? 'good' : 'bad'), '<b>' + (o.ok ? '✔ Correcto' : '✘ No era la mejor') + (o.ok ? ' · +' + S.rev.pts + (S.rev.secs < 6 ? ' (incluye +40 por decidir rápido)' : '') : '') + '</b><p>' + KG.esc(o.why) + '</p>' + (!o.ok ? '<p class="g"><b>Mejor opción:</b> ' + KG.esc(good.t) + '. ' + KG.esc(good.why) + '</p>' : '') + rk + '<button class="kg-btn pri" id="jg-next" type="button">' + btn + '</button>');
+    var o = S.rev.o, wrap = KG.$('.jg-ch'), good = S.opts.filter(function (x) { return x.ok; })[0], more = o.ok && S.b + 1 < nBeats(S.play), played = o.ok && !more, tierUp = false, over = false;
+    if (played) { S.got++; var r = KG.$('.jg-vw').getBoundingClientRect(); KG.burst(r.left + r.width * .75, r.top + r.height * .5, col, 24); if (S.got >= NEED) { tierUp = true; S.cleared++; } }
+    if (!o.ok) { S.miss++; if (S.miss > MISS) over = true; }
+    var fin = (tierUp && S.cleared >= NT) || over;
+    var rk = tierUp ? '<div class="jg-rk up"><small class="kg-mono">Nivel superado · rango conseguido</small><b>' + RANK[S.cleared] + '</b><p>' + KG.esc(rankMsg(S.cleared)) + '</p></div>' : '';
+    var btn = more ? 'Seguir la jugada' : fin ? 'Ver resultado' : tierUp ? 'Subir al nivel ' + (S.i + 2) : 'Siguiente jugada';
+    var st = !more ? '<p class="g">Nivel ' + (S.i + 1) + ': ' + S.got + '/' + NEED + ' jugadas acertadas · fallos ' + S.miss + '/' + (MISS + 1) + (over ? ' · has agotado los fallos de este nivel' : '') + '</p>' : '';
+    var box = KG.el('div', 'jg-why ' + (o.ok ? 'good' : 'bad'), '<b>' + (o.ok ? '✔ Correcto' : '✘ No era la mejor') + (o.ok ? ' · +' + S.rev.pts + (S.rev.secs < 6 ? ' (incluye +40 por decidir rápido)' : '') : '') + '</b><p>' + KG.esc(o.why) + '</p>' + (!o.ok ? '<p class="g"><b>Mejor opción:</b> ' + KG.esc(good.t) + '. ' + KG.esc(good.why) + '</p>' : '') + st + rk + '<button class="kg-btn pri" id="jg-next" type="button">' + btn + '</button>');
     wrap.appendChild(box);
     KG.$('#jg-next').onclick = function () {
       if (more) { S.holder = typeof o.to === 'string' ? o.to : S.holder; S.b++; beat(); }
-      else if (lastLevel) end(); else { S.i++; load(); }
+      else if (fin) end();
+      else if (tierUp) { S.i++; S.got = 0; S.miss = 0; S.usedA = {}; load(); }
+      else load();
     };
   }
   function end() {
     var key = 'jugada_' + KG.sport, best = KG.get(key, 0), sc = S.score, rec = sc > best; if (rec) KG.set(key, sc);
-    var n = PL[KG.sport].length, t = RANK[S.cleared];
+    var n = NT, t = RANK[S.cleared];
     KG.sheet({ game: 'adivina-la-jugada', kicker: 'Sala de vídeo · ' + KG.sports[KG.sport].n, big: sc, title: 'Rango ' + t, bigSize: 170,
-      lines: [rankMsg(S.cleared), S.cleared + ' de ' + n + ' jugadas resueltas · ' + S.decOk + '/' + S.dec + ' decisiones', S.fast ? S.fast + ' decididas en menos de 6 s' : 'Intenta decidir en menos de 6 s para ganar puntos extra', rec ? '🏆 ¡Nuevo récord!' : 'Tu récord: ' + best + ' pts'],
+      lines: [rankMsg(S.cleared), S.cleared + ' de ' + n + ' niveles superados · ' + S.decOk + '/' + S.dec + ' decisiones', S.fast ? S.fast + ' decididas en menos de 6 s' : 'Intenta decidir en menos de 6 s para ganar puntos extra', rec ? '🏆 ¡Nuevo récord!' : 'Tu récord: ' + best + ' pts'],
       tip: '<b>Idea clave:</b> la mejor decisión casi siempre sale de mirar primero dónde está el espacio libre y quién te lo puede dar.',
       shareText: 'Alcancé el rango «' + t + '» en Adivina la jugada (' + KG.sports[KG.sport].n + ') con ' + sc + ' puntos. ¿Lees mejor el juego?', shareUrl: location.origin + '/juegos/adivina-la-jugada.html?d=' + KG.sport,
       again: newRound, win: S.cleared >= 3, ctaTitle: 'Analiza tu propio juego', ctaText: 'Sube un vídeo y KINET te ayuda a entender tus decisiones.' });
