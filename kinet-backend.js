@@ -364,7 +364,7 @@
     const m = String((e && (e.message || e.error_description || e.msg)) || e || '');
     const mk = (code, msg) => { const er = new Error(msg); er.code = code; er.raw = m; return er; };
     if (/email not confirmed/i.test(m)) return mk('unconfirmed', 'Tienes que confirmar tu correo antes de entrar. Busca el email de KINET OS (mira también en spam) o pide que te lo reenviemos.');
-    if (/invalid login credentials|invalid_grant/i.test(m)) return mk('credentials', 'Correo, @usuario o contraseña incorrectos.');
+    if (/invalid login credentials|invalid_grant/i.test(m)) return mk('credentials', 'Correo o contraseña incorrectos.');
     if (/not authorized|error sending .*email|sending (confirmation|recovery|magic link)/i.test(m)) return mk('mail_blocked', 'Ahora mismo no podemos enviar correos a esa dirección. Inténtalo más tarde o entra con Google.');
     if (/rate limit|security purposes|after \d+ seconds|too many|over_email_send_rate_limit/i.test(m)) return mk('rate', 'Has hecho demasiados intentos seguidos. Espera un minuto y vuelve a probar.');
     if (/already registered|already been registered|user_already_exists/i.test(m)) return mk('exists', 'Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.');
@@ -1331,7 +1331,6 @@
 
     async loginUser({ email, password }) {
       const cleanInput = (email || '').trim();
-      const isHandleLogin = cleanInput.startsWith('@') || !cleanInput.includes('@');
 
       let foundProfile = null;
       let authedUserId = null;
@@ -1339,18 +1338,9 @@
       const sbc = (window.KinetBackend && window.KinetBackend.getClient) ? window.KinetBackend.getClient() : null;
 
       if (password) {
-        if (isHandleLogin) {
-          const hq = cleanInput.startsWith('@') ? cleanInput : `@${cleanInput}`;
-          let hEmail = '';
-          try { const r = await supabaseRestRequest('rpc/email_from_handle', 'POST', { h: hq }); hEmail = (typeof r === 'string') ? r : ''; } catch (e) {}
-          if (!hEmail) {
-            try {
-              const hrows = await supabaseRestRequest(`profiles?handle=ilike.${encodeURIComponent(hq)}&select=email&limit=1`, 'GET');
-              hEmail = (Array.isArray(hrows) && hrows[0] && hrows[0].email) ? hrows[0].email : '';
-            } catch (e) {}
-          }
-          lookupEmail = hEmail;
-          if (!lookupEmail) throw new Error('Usuario o contraseña incorrectos.');
+        // Solo se entra con el correo: averiguar el correo a partir del @usuario dejaba ver el email de cualquiera
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanInput)) {
+          const er = new Error('Escribe el correo de tu cuenta (ya no se puede entrar con el @usuario).'); er.code = 'email'; throw er;
         }
         let authData = null, authErr = null;
         try {
@@ -1398,7 +1388,7 @@
         return { ok: true, user: foundProfile };
       }
 
-      throw new Error('No hemos encontrado ninguna cuenta con ese correo o @usuario en KINET Cloud. Ve a "CREAR CUENTA" para registrarla.');
+      throw new Error('No hemos encontrado ninguna cuenta con ese correo en KINET Cloud. Ve a "CREAR CUENTA" para registrarla.');
     },
 
     async updateProfileAvatar(fileOrDataUrl) {
