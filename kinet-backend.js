@@ -359,6 +359,23 @@
     return String(v === null || v === undefined ? '' : v).replace(/[^\w@.\-]/g, '');
   };
 
+  // Errores de Supabase Auth traducidos a mensajes claros en español (con un código para que la pantalla sepa qué ofrecer)
+  function kinetAuthError(e) {
+    const m = String((e && (e.message || e.error_description || e.msg)) || e || '');
+    const mk = (code, msg) => { const er = new Error(msg); er.code = code; er.raw = m; return er; };
+    if (/email not confirmed/i.test(m)) return mk('unconfirmed', 'Tienes que confirmar tu correo antes de entrar. Busca el email de KINET OS (mira también en spam) o pide que te lo reenviemos.');
+    if (/invalid login credentials|invalid_grant/i.test(m)) return mk('credentials', 'Correo, @usuario o contraseña incorrectos.');
+    if (/not authorized|error sending .*email|sending (confirmation|recovery|magic link)/i.test(m)) return mk('mail_blocked', 'Ahora mismo no podemos enviar correos a esa dirección. Inténtalo más tarde o entra con Google.');
+    if (/rate limit|security purposes|after \d+ seconds|too many|over_email_send_rate_limit/i.test(m)) return mk('rate', 'Has hecho demasiados intentos seguidos. Espera un minuto y vuelve a probar.');
+    if (/already registered|already been registered|user_already_exists/i.test(m)) return mk('exists', 'Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.');
+    if (/signups? not allowed|user not found|otp_disabled/i.test(m)) return mk('no_account', 'No hay ninguna cuenta con ese correo. Créala en «Crear cuenta».');
+    if (/token has expired|otp.*expired|invalid.*otp|token.*invalid/i.test(m)) return mk('otp', 'Código incorrecto o caducado. Pide uno nuevo.');
+    if (/password should be at least|weak password|password is too/i.test(m)) return mk('weak', 'La contraseña es demasiado corta o débil: usa al menos 8 caracteres.');
+    if (/invalid.*email|unable to validate email|email address.*invalid/i.test(m)) return mk('email', 'Ese correo no parece válido. Revísalo.');
+    if (/failed to fetch|network|load failed/i.test(m)) return mk('network', 'Sin conexión con el servidor. Revisa tu internet y vuelve a intentarlo.');
+    return mk('other', m || 'Algo ha fallado. Vuelve a intentarlo en unos segundos.');
+  }
+
   function initSupabase() {
     if (sbClient) return sbClient;
     if (window.supabase && typeof window.supabase.createClient === 'function') {
@@ -1254,17 +1271,27 @@
           const meta = { full_name: fullName, handle: cleanHandle, phone: phone || '', birth_date: birthDate || '', consents: consents || null };
           const sbs = initSupabase();
           if (sbs && sbs.auth) {
-            const r = await sbs.auth.signUp({ email: cleanEmail, password: password, options: { data: meta } });
+            const r = await sbs.auth.signUp({ email: cleanEmail, password: password, options: { data: meta, emailRedirectTo: location.origin + '/login.html?confirmado=1' } });
             if (r.error) throw r.error;
             authData = r.data;
+            // Con "Confirmar email" activo, un correo ya registrado no da error: devuelve un usuario sin identidades
+            if (authData && authData.user && Array.isArray(authData.user.identities) && authData.user.identities.length === 0) throw kinetAuthError({ message: 'User already registered' });
           } else {
             authData = await supabaseAuthRequest('signup', { email: cleanEmail, password: password, data: meta });
           }
         } catch (authErr) {
-          throw new Error((authErr && authErr.message) || 'No se pudo crear la cuenta. Inténtalo de nuevo.');
+          throw (authErr && authErr.code) ? authErr : kinetAuthError(authErr || 'No se pudo crear la cuenta. Inténtalo de nuevo.');
         }
         userId = authData?.user?.id || authData?.id || null;
         if (!userId) throw new Error('No se pudo crear la cuenta (el servidor no devolvió usuario).');
+        // Sin sesión = falta confirmar el correo: no se marca como dentro (el perfil lo crea el servidor y se carga al entrar)
+        if (!authData.session && !(authData.access_token)) {
+          // Ojo: aquí NO se guarda kinet_user_email (su sola presencia hace que la app te dé por dentro)
+          try { sessionStorage.setItem('kx_pending_email', cleanEmail); } catch (e) {}
+          localStorage.removeItem('kinet_logged_in');
+          localStorage.removeItem('kinet_auth_session_token');
+          return { ok: true, needsConfirm: true, email: cleanEmail };
+        }
       }
 
       if (consents) { try { originalSetItem.call(localStorage, 'kinet_consents', JSON.stringify(consents)); } catch (e) {} }
@@ -1325,16 +1352,21 @@
           lookupEmail = hEmail;
           if (!lookupEmail) throw new Error('Usuario o contraseña incorrectos.');
         }
-        let authData = null;
+        let authData = null, authErr = null;
         try {
           if (sbc && sbc.auth) {
             const r = await sbc.auth.signInWithPassword({ email: lookupEmail.toLowerCase(), password: password });
-            if (!r.error && r.data && r.data.user) authData = { user: r.data.user };
+            if (r.error) authErr = r.error;
+            else if (r.data && r.data.user) authData = { user: r.data.user };
           } else {
             authData = await supabaseAuthRequest('token?grant_type=password', { email: lookupEmail.toLowerCase(), password: password });
           }
-        } catch (e) {}
-        if (!authData || !authData.user || !authData.user.id) throw new Error('Usuario o contraseña incorrectos.');
+        } catch (e) { authErr = e; }
+        if (!authData || !authData.user || !authData.user.id) {
+          const er = kinetAuthError(authErr || 'Invalid login credentials');
+          if (er.code === 'unconfirmed') er.email = lookupEmail.toLowerCase();
+          throw er;
+        }
         authedUserId = authData.user.id;
       } else {
         let sess = null;
@@ -1780,6 +1812,7 @@
     }
   };
 
+  KinetBackend.authError = kinetAuthError;
   window.KinetBackend = KinetBackend;
   // Ayuda visual junto al campo @usuario (cada 30 días y único)
   window.KinetHandleUI = {
