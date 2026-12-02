@@ -55,7 +55,8 @@
     if (i === cur) return; cur = i; var g = data[i], b = best(g);
     info.classList.remove('kin', 'l', 'r'); play.classList.remove('kin'); void info.offsetWidth; info.classList.add(dir > 0 ? 'r' : 'l');
     info.innerHTML = infoHTML(g, b);
-    play.innerHTML = '<a class="kh-go" href="/juegos/' + g.slug + '.html"><span>Jugar a ' + KG.esc(g.name) + '</span>' + ARW + '</a>';
+    var eff = syncSports(g);
+    play.innerHTML = '<a class="kh-go" href="/juegos/' + g.slug + '.html?d=' + eff + '"><span>Jugar a ' + KG.esc(g.name) + '</span>' + ARW + '</a>';
     requestAnimationFrame(function () { info.classList.add('kin'); play.classList.add('kin'); });
     KG.$$('button', dots).forEach(function (d, k) { d.classList.toggle('on', k === i); });
     KG.$$('button', list).forEach(function (d, k) { d.classList.toggle('on', k === i); });
@@ -84,6 +85,19 @@
     if (Math.abs(target - pos) < .0005) pos = target;
     paint();
   }
+  /* deportes de cada juego: los que no tiene se pliegan; al volver a un juego que sí lo tiene, parpadea y se queda encendido */
+  var PREF = KG.sport, AUTO = false;
+  function syncSports(g) {
+    var list = g.sp || KG.order, eff = list.indexOf(PREF) >= 0 ? PREF : list[0];
+    KG.$$('#kg-sports .kg-sp').forEach(function (b) {
+      var has = list.indexOf(b.dataset.k) >= 0, was = b.classList.contains('na');
+      b.classList.toggle('na', !has); b.disabled = !has; b.setAttribute('aria-hidden', !has);
+      if (has && was) { b.classList.remove('back'); void b.offsetWidth; b.classList.add('back'); }
+    });
+    if (KG.sport !== eff) { AUTO = true; KG.setSport(eff); AUTO = false; }
+    return eff;
+  }
+  KG.onSport(function (k) { if (!AUTO) PREF = k; });
   function go(i) {   /* camino más corto, con deslizamiento */
     var k = Math.round(target), base = Math.round((k - i) / N) * N + i; dir = base >= k ? 1 : -1; target = base;
   }

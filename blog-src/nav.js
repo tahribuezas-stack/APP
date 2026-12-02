@@ -293,7 +293,7 @@
     wpT = CALM ? 0 : 1;
     setTimeout(function () {
       mode = 'topic'; stage.dataset.mode = 'topic'; wpT = 0; cxT = W / 2; cyT = H * .5;
-      if (tp.how) buildFan(tp); else buildDock(tp);
+      buildFan(tp);   /* todas las secciones se abren como «Cómo funciona»: baraja de cartas */
       stage.classList.add('open');
       requestAnimationFrame(function () { requestAnimationFrame(function () { dock.classList.add('is-in'); fan.classList.add('is-in'); }); });
       try { backB.focus({ preventScroll: true }); } catch (e) {}
@@ -338,15 +338,24 @@
     dock.addEventListener('pointerleave', function () { dcards().forEach(function (c) { c.style.scale = ''; c.style.translate = ''; }); });
   }
 
-  /* ───── baraja (cómo funciona) ───── */
+  /* ───── baraja: la misma para todas las secciones ───── */
+  var CODES = { 'calculadora-1rm': '1RM', 'zonas-frecuencia-cardiaca': 'FC', 'generador-alineacion': 'XI', 'microciclo-semanal-futbolista': 'SEM', 'rutina-gimnasio-delanteros': 'GYM', 'ficha-deportiva-ojeadores': 'FICHA', 'rutina-fuerza-tenistas': 'FZA', 'zonas-frecuencia-cardiaca-guia': 'ZONAS', 'entrenamiento-con-inteligencia-artificial': 'IA', 'analisis-tactico-pizarra-3d': '3D', 'como-trabajan-los-ojeadores': 'SCOUT', 'preparacion-fisica-por-deporte': 'PREP' };
+  function cardsOf(tp) {
+    if (tp.how) return tp.how.map(function (c) { return { code: c.code, t: c.t, d: c.d, u: c.u, c: c.c, go: 'Verlo en KINET' }; });
+    var out = [];
+    (tp.items || []).forEach(function (s) { var it = IT[s]; if (!it) return; out.push({ code: CODES[s] || (it.t.split(/\s+/)[0] || '').slice(0, 5).toUpperCase(), k: it.k === 'a' ? 'Artículo · ' + it.m + ' min' : 'Herramienta · Gratis', t: it.t, d: it.d, u: it.u, c: it.col, go: it.k === 'a' ? 'Leer' : 'Usar ahora' }); });
+    out.push({ app: 1, t: 'Llévalo a la práctica', d: 'Cuerpo técnico de IA, KINET Card y análisis táctico. Gratis para empezar.', u: '/?utm_source=blog&utm_medium=nav&utm_campaign=' + tp.id, c: '#00FF88', go: 'Abrir KINET OS' });
+    return out;
+  }
   function buildFan(tp) {
-    var n = tp.how.length, step = Math.min(W >= 1160 ? 250 : 170, Math.max(M ? 26 : 46, (W - (M ? 220 : (W >= 1160 ? 300 : 240))) / (n - 1))), h = '';
-    tp.how.forEach(function (c, i) {
+    var cs = cardsOf(tp), n = cs.length, step = n < 2 ? 0 : Math.min(W >= 1160 ? 250 : 170, Math.max(M ? 26 : 46, (W - (M ? 220 : (W >= 1160 ? 300 : 240))) / (n - 1))), h = '';
+    cs.forEach(function (c, i) {
       var m = i - (n - 1) / 2;
-      h += '<a class="fc" href="' + c.u + '" style="--c:' + c.c + ';--x:' + (m * step).toFixed(1) + 'px;--r:' + (m * (M ? 3 : 6)).toFixed(1) + 'deg;--y:' + (m * m * (M ? 4 : 6)).toFixed(1) + 'px;--dl:' + (i * 95) + 'ms;z-index:' + (i + 1) + '">' +
-        '<span class="fc-code">' + c.code + '</span><b>' + esc(c.t) + '</b><span class="fc-d">' + esc(c.d) + '</span><span class="dk-go">Verlo en KINET ' + ARROW + '</span></a>';
+      h += '<a class="fc' + (c.app ? ' fc-app' : '') + '" href="' + c.u + '" style="--c:' + c.c + ';--x:' + (m * step).toFixed(1) + 'px;--r:' + (m * (M ? 3 : 6)).toFixed(1) + 'deg;--y:' + (m * m * (M ? 4 : 6)).toFixed(1) + 'px;--dl:' + (i * 95) + 'ms;z-index:' + (i + 1) + '">' +
+        (c.app ? '<span class="fc-lg">' + KLOGO + '</span>' : '<span class="fc-code">' + c.code + '</span>') + (c.k ? '<span class="fc-k">' + esc(c.k) + '</span>' : '') + '<b>' + esc(c.t) + '</b><span class="fc-d">' + esc(c.d) + '</span><span class="dk-go">' + c.go + ' ' + ARROW + '</span></a>';
     });
     fan.innerHTML = h;
+    if (!FINE) { var f0 = fan.querySelector('.fc'); if (f0) f0.classList.add('top'); }   /* táctil: empieza con la primera carta al frente */
     if (!FINE) [].forEach.call(fan.querySelectorAll('.fc'), function (c) {   /* táctil: el primer toque trae la carta al frente, el segundo la abre */
       c.addEventListener('click', function (e) { if (c.classList.contains('top')) return; e.preventDefault(); [].forEach.call(fan.querySelectorAll('.fc'), function (x) { x.classList.remove('top'); }); c.classList.add('top'); });
     });
