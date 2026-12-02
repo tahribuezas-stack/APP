@@ -213,7 +213,7 @@
       w.innerHTML = '<div class="box"><div class="mark">K</div><h2>Cuenta suspendida</h2><p>' + esc(reason || 'Tu cuenta está suspendida por incumplir las normas de KINET OS.') + '</p><p>Si crees que es un error, escríbenos desde soporte.</p><a href="soporte.html">Contactar con soporte</a> <button type="button" id="kg-ban-out">Cerrar sesión</button></div>';
       document.body.appendChild(w);
       document.getElementById('kg-ban-out').onclick = function () {
-        try { var c = window.KinetBackend && KinetBackend.getClient && KinetBackend.getClient(); if (c && c.auth) c.auth.signOut(); } catch (e) {}
+        try { if (window.KinetBackend && KinetBackend.signOutHere) KinetBackend.signOutHere(); else { var c = window.KinetBackend && KinetBackend.getClient && KinetBackend.getClient(); if (c && c.auth) c.auth.signOut({ scope: 'local' }); } } catch (e) {}
         try { localStorage.removeItem('kinet_logged_in'); localStorage.removeItem('kinet_auth_session_token'); } catch (e) {}
         location.href = 'login.html';
       };
