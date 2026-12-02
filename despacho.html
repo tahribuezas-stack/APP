@@ -55,7 +55,7 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="kinet-pdf.js?v=44"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=47"></script>
+    <script src="kinet-backend.js?v=50"></script>
 <script src="kinet-gestion.js?v=38"></script>
     <script src="kinet-api-config.js?v=45"></script>
     <script src="kinet-sensors.js?v=38"></script>
@@ -834,8 +834,15 @@
                                 </div>
                                 <div class="setting-row">
                                     <div class="setting-info">
-                                        <label>Cerrar Sesión Actual</label>
-                                        <span>Sincroniza tus datos en Supabase Cloud y vuelve al Login</span>
+                                        <label>Cambiar contraseña</label>
+                                        <span id="pw-change-info">Te enviamos un enlace a tu correo para poner una contraseña nueva. Si entras con Google, así puedes crear una.</span>
+                                    </div>
+                                    <button class="btn-secondary" id="pw-change-btn" onclick="requestPasswordChange(this)">Enviar enlace</button>
+                                </div>
+                                <div class="setting-row">
+                                    <div class="setting-info">
+                                        <label>Cerrar sesión en este dispositivo</label>
+                                        <span>Guarda tus datos en la nube y vuelve al inicio de sesión. Tus otros dispositivos siguen conectados.</span>
                                     </div>
                                     <button class="btn-danger" onclick="confirmLogout()">Cerrar Sesión</button>
                                 </div>
@@ -3181,6 +3188,25 @@ function stageResetRoleColor() {
             closeKinetModal('delete-account-modal');
             localStorage.clear();
             window.location.href = 'login.html?deleted=true';
+        }
+
+        // Cambiar contraseña: enlace por correo a restablecer.html (sirve también para crear una si entras con Google)
+        async function requestPasswordChange(btn) {
+            const info = document.getElementById('pw-change-info');
+            const email = (localStorage.getItem('kinet_user_email') || '').trim();
+            if (!email || !window.KinetBackend || !KinetBackend.getClientAsync) { info.textContent = 'No encontramos el correo de tu cuenta. Entra de nuevo e inténtalo otra vez.'; return; }
+            btn.disabled = true; const old = btn.textContent; btn.textContent = 'Enviando…';
+            try {
+                const sb = await KinetBackend.getClientAsync(8000);
+                const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/restablecer.html' });
+                if (error) throw error;
+                info.textContent = 'Listo: revisa ' + email + ' (también la carpeta de spam). El enlace caduca en 1 hora.';
+                let s = 60; btn.textContent = 'Reenviar en ' + s + ' s';
+                const t = setInterval(function () { s--; if (s <= 0) { clearInterval(t); btn.disabled = false; btn.textContent = old; } else btn.textContent = 'Reenviar en ' + s + ' s'; }, 1000);
+            } catch (e) {
+                const er = KinetBackend.authError ? KinetBackend.authError(e) : e;
+                info.textContent = (er && er.message) || 'No se pudo enviar. Inténtalo en un minuto.'; btn.disabled = false; btn.textContent = old;
+            }
         }
 
         function confirmLogout() {
