@@ -118,7 +118,7 @@
     /* lo que la app pinta después también se limpia (se acumula y se procesa una vez por fotograma) */
     var q = [], sched = false;
     function flush() { sched = false; var list = q; q = []; list.forEach(function (n) { if (!n.isConnected || ugc(n)) return; if (n.nodeType === 1) walk(n); else if (n.nodeType === 3) { var p = n.parentNode; if (p && !/^(SCRIPT|STYLE|TEXTAREA|INPUT|OPTION)$/.test(p.nodeName)) fix(n); } }); navIcons(); }
-    new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function (n) { q.push(n); }); }); if (!sched) { sched = true; requestAnimationFrame(flush); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function (n) { q.push(n); }); }); if (!sched) { sched = true; requestAnimationFrame(flush); setTimeout(function () { if (sched) flush(); }, 120); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   function safe() { try { boot(); } catch (e) { document.documentElement.classList.add('kx-ok'); } }
   if (document.readyState !== 'loading') safe(); else document.addEventListener('DOMContentLoaded', safe);
