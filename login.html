@@ -20,7 +20,7 @@
 
   <!-- SDK Oficial de Supabase + Motor Central KINET Backend -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="kinet-backend.js?v=49"></script>
+  <script src="kinet-backend.js?v=50"></script>
 
   <script src="https://unpkg.com/lucide@1.85.0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -394,8 +394,23 @@
       }, 220);
     }
 
+    // Vuelta a la página desde la que te mandamos a entrar (?next=gestion.html…). Solo páginas propias, nunca otra web.
+    function safeNext() {
+      try {
+        let n = new URLSearchParams(location.search).get('next') || '';
+        if (!n) { const sv = JSON.parse(localStorage.getItem('kx_next') || 'null'); if (sv && Date.now() - sv.t < 15 * 60000) n = sv.u || ''; }
+        if (!/^[a-z0-9_-]+\.html(\?[^#]*)?$/i.test(n) || /^(login|restablecer|index|offline)\.html/i.test(n)) return '';
+        return n;
+      } catch (e) { return ''; }
+    }
+    function rememberNext() {
+      try { const n = new URLSearchParams(location.search).get('next'); if (n) localStorage.setItem('kx_next', JSON.stringify({ u: n, t: Date.now() })); } catch (e) {}
+    }
     function getNextDestination() {
       const isCompleted = localStorage.getItem('kinet_profile_completed') === 'true';
+      const nx = safeNext();
+      try { localStorage.removeItem('kx_next'); } catch (e) {}
+      if (nx && isCompleted && localStorage.getItem('kinet_user_name')) return nx;
       const activeRole = localStorage.getItem('kinet_active_role') || localStorage.getItem('kinet_role') || 'athlete';
       const sport = localStorage.getItem('kinet_sport') || 'Fútbol';
 
@@ -510,6 +525,7 @@
       googleBusy = true; setTimeout(function () { googleBusy = false; }, 4000);
       try {
         localStorage.removeItem('kinet_is_guest');
+        rememberNext();
         const sb = await kinetGetSb(3000);
         if (!sb) { showNotification('No se pudo conectar con el servidor. Recarga la página e inténtalo de nuevo.'); googleBusy = false; return; }
         // Siempre vuelve a login.html (sin parámetros): esa URL está en la lista de redirecciones permitidas de Supabase
@@ -943,14 +959,25 @@
       const isLogged = localStorage.getItem('kinet_logged_in') === 'true' && localStorage.getItem('kinet_is_guest') !== 'true';
       const savedName = localStorage.getItem('kinet_user_name');
       const savedHandle = localStorage.getItem('kinet_social_handle') || localStorage.getItem('kinet_username');
+      const returningFromLink = /access_token=|[?&]code=/.test(location.hash + location.search);
 
-      if (isLogged && savedName && savedName !== 'Atleta Invitado') {
-        const banner = document.getElementById('existing-session-banner');
-        const userLbl = document.getElementById('existing-session-user');
-        if (banner && userLbl) {
-          userLbl.textContent = `${savedName} (${savedHandle || '@kinet'})`;
-          banner.classList.remove('hidden');
-        }
+      // «Continuar» solo si el servidor te sigue reconociendo: antes bastaba con los datos guardados y te devolvía a una app sin sesión
+      if (isLogged && savedName && savedName !== 'Atleta Invitado' && !returningFromLink) {
+        (async function () {
+          const st = (window.KinetBackend && KinetBackend.sessionState) ? await KinetBackend.sessionState(8000) : { state: 'unknown' };
+          if (st.state === 'ended') {
+            showAuthHelp('Tu sesión en este dispositivo se ha cerrado. Vuelve a entrar con tu cuenta: lo que tienes guardado aquí se conserva.');
+            return;
+          }
+          const banner = document.getElementById('existing-session-banner');
+          const userLbl = document.getElementById('existing-session-user');
+          if (banner && userLbl) {
+            userLbl.textContent = `${savedName} (${savedHandle || '@kinet'})`;
+            banner.classList.remove('hidden');
+          }
+        })();
+      } else if (urlParams.get('expired') === '1' && !returningFromLink) {
+        showAuthHelp('Tu sesión se ha cerrado. Vuelve a entrar y seguirás donde lo dejaste.');
       }
     });
   </script>
