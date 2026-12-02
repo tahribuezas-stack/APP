@@ -13,6 +13,8 @@
     boxeo: { n: 'Boxeo', c: '#F43F5E', rgb: '244,63,94', ico: '<path d="M8 10.5V7.5A4.5 4.5 0 0112.5 3h1A4.5 4.5 0 0118 7.5v4.2a5.3 5.3 0 01-5.3 5.3H10a2 2 0 01-2-2z"/><path d="M8 13.5H6.4a1.9 1.9 0 010-3.8H8M9.5 17v3.5h7V16M11 7.5h4"/>' }
   };
   KG.order = ['futbol', 'baloncesto', 'tenis', 'running', 'boxeo'];
+  /* botón de volver: cuando sale de la vista aparece en la barra superior, junto al logo (no en la sala de juegos) */
+  (function () { function go() { if (document.getElementById('kh')) return; var bb = document.querySelector('.kb-backbar'), tb = document.querySelector('#kn-top .top-in'), br = tb && tb.querySelector('.brand'); if (!bb || !window.IntersectionObserver) return; if (br) { var a = document.createElement('a'); a.className = 'kg-hdback'; a.href = '/juegos/'; a.setAttribute('aria-label', 'Todos los juegos'); a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>'; tb.insertBefore(a, br); } new IntersectionObserver(function (es) { document.documentElement.classList.toggle('kb-float', !es[0].isIntersecting); }, { rootMargin: '-90px 0px 0px 0px' }).observe(bb); } if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go); })();
   /* cada juego declara en qué deportes tiene sentido (data-sports en #kg) */
   (function () { var el = document.getElementById('kg'), ds = el && el.getAttribute('data-sports'); if (ds) { var l = ds.split(',').filter(function (k) { return KG.sports[k]; }); if (l.length) KG.order = l; } })();
 
