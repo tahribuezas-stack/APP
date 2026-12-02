@@ -262,15 +262,35 @@
     var o = t.o.map(function (q, k) { return { t: q[0], to: tg[k], ok: q[1], why: q[2], stop: q[1] ? undefined : (a[1 + (k % t.r)] || a[1])[0] }; });
     return { n: t.n.replace('{D}', d), ball: 'A1', a: a, o: o, lv: tier };
   }
+  /* boxeo: tú (A1) y tu rival (B1) en el ring; f = avanzar, s = pivotar, b = retroceder, c = cuerpo a cuerpo */
+  var BOXP = [
+    { n: 'El rival baja la mano izquierda tras su jab', lv: [0, 2], o: [['Contraatacar con la derecha por encima', 1, 'f', 'Su jab vuelve bajo: la derecha por encima entra justo en ese hueco.'], ['Retroceder hasta las cuerdas', 0, 'b', 'En las cuerdas pierdes salida y él marca el ritmo.'], ['Agarrarlo sin motivo', 0, 'c', 'Agarrar cuando tienes el hueco es desaprovechar el golpe.']] },
+    { n: 'Te está arrinconando contra las cuerdas', lv: [0, 2], o: [['Pivotar y salir hacia el lado de su mano adelantada', 1, 's', 'Sales lejos de su mano fuerte y vuelves al centro del ring.'], ['Cubrirte y esperar', 0, 'b', 'Quedarte quieto en las cuerdas es recibir sin responder.'], ['Lanzar un gancho a ciegas', 0, 'f', 'Golpear sin ver es la forma más fácil de comerse el contragolpe.']] },
+    { n: 'Rival zurdo y tú eres diestro', lv: [1, 3], o: [['Pie adelantado por fuera del suyo y buscar la derecha', 1, 's', 'Ganar la posición del pie exterior abre la línea de tu derecha.'], ['Girar hacia su mano izquierda', 0, 'f', 'Te metes de lleno en su golpe fuerte.'], ['Boxear solo con el jab', 0, 'b', 'Contra un zurdo, el jab choca con su mano adelantada.']] },
+    { n: 'Llevas ventaja a los puntos y estás cansado', lv: [1, 4], o: [['Mantenerlo lejos con el jab y moverte', 1, 'b', 'Proteges la ventaja sin regalar intercambios.'], ['Ir a buscar el KO', 0, 'f', 'Cansado y abierto, le das la oportunidad de remontar.'], ['Quedarte parado en el centro', 0, 'c', 'Sin piernas ni jab, él te encuentra fácil.']] },
+    { n: 'El rival acusa un gancho al hígado', lv: [0, 3], o: [['Repetir al cuerpo y después subir a la cabeza', 1, 'f', 'Al cuerpo baja la guardia; entonces la cabeza queda libre.'], ['Dejarle respirar', 0, 'b', 'Darle tiempo es tirar el daño que ya le has hecho.'], ['Golpes salvajes sin guardia', 0, 'c', 'Aun tocado puede contragolpear si te descuidas.']] },
+    { n: 'El rival es mucho más alto y tiene más alcance', lv: [1, 4], o: [['Acortar la distancia con cintura y trabajar al cuerpo', 1, 'c', 'Dentro, su alcance ya no le sirve.'], ['Quedarte a larga distancia', 0, 'b', 'Ahí es donde él te golpea y tú no llegas.'], ['Lanzar golpes largos desde lejos', 0, 'f', 'Te quedas corto y te expones al contragolpe.']] },
+    { n: 'Últimos 30 segundos de un asalto igualado', lv: [2, 4], o: [['Soltar una combinación clara y salir', 1, 'f', 'Los jueces recuerdan sobre todo el final del asalto.'], ['Esperar a la campana', 0, 'b', 'Regalas el asalto a quien más haga al final.'], ['Agarrar todo el rato', 0, 'c', 'Agarrar no puntúa y el árbitro puede avisarte.']] },
+    { n: 'El rival entra siempre con la cabeza por delante', lv: [2, 4], o: [['Uppercut corto cuando entra', 1, 'c', 'El uppercut castiga a quien baja la cabeza al entrar.'], ['Jab largo', 0, 'f', 'El jab le da en la parte alta de la cabeza y no lo frena.'], ['Retroceder en línea recta', 0, 'b', 'Retroceder recto ante quien presiona acaba en las cuerdas.']] },
+    { n: 'Te tiran, pero te levantas antes del 10', lv: [3, 4], o: [['Moverte y agarrar hasta el final del asalto', 1, 's', 'Ganas tiempo para recuperar las piernas.'], ['Ir a cambiar golpes al centro', 0, 'f', 'Todavía aturdido, es lo que él está esperando.'], ['Bajar las manos para respirar', 0, 'b', 'Sin guardia, el siguiente golpe puede acabar el combate.']] },
+    { n: 'Su jab es muy rápido y te mantiene lejos', lv: [2, 4], o: [['Parar el jab con la mano retrasada y entrar con doble jab', 1, 'f', 'Neutralizas su arma y entras en tu distancia.'], ['Esperar fuera de distancia', 0, 'b', 'Te gana el asalto con el jab.'], ['Entrar recto sin cubrirte', 0, 'c', 'Entrar sin guardia es meterte en su jab.']] }
+  ];
+  function genBox(tier) {
+    var cand = BOXP.filter(function (p) { return tier >= p.lv[0] && tier <= p.lv[1]; }), t = pk(cand.length ? cand : BOXP), xa = r1(rn(34, 42)), ya = r1(rn(46, 58)), xb = r1(xa + rn(16, 22)), yb = r1(ya + rn(-6, 6));
+    var a = [['A1', 'a', r1(xa - 6), ya, xa, ya], ['B1', 'b', r1(xb + 5), yb, xb, yb]];
+    var TO = { f: [r1(xb - 7), yb], s: [r1(xa + 4), r1(cl(ya - 22, 16, 84))], b: [r1(xa - 18), r1(ya + 6)], c: [r1(xb - 4), r1(yb + 3)] };
+    var o = KG.shuffle(t.o.map(function (q) { return { t: q[0], to: TO[q[2]], ok: q[1], why: q[3], stop: q[1] ? undefined : 'B1' }; }));
+    return { n: t.n, ball: 'A1', a: a, o: o, lv: tier };
+  }
   function genPlay(tier) {
     var sp = KG.sport, p = null, k;
-    for (k = 0; k < 6 && !p; k++) p = sp === 'tenis' ? genTennis(tier) : sp === 'running' ? genRun(tier) : genPass(sp, tier);
+    for (k = 0; k < 6 && !p; k++) p = sp === 'tenis' ? genTennis(tier) : sp === 'running' ? genRun(tier) : sp === 'boxeo' ? genBox(tier) : genPass(sp, tier);
     return p;
   }
 
   var NT = 5, NEED = 5, MISS = 2;   /* 5 niveles · 5 jugadas acertadas para subir · 2 fallos permitidos por nivel (el 3.º termina la partida) */
   var LVN = ['Observador', 'Aprendiz', 'Analista', 'Táctico', 'Estratega'];
-  var COACH = { futbol: 'Guardiola', baloncesto: 'Gregg Popovich', tenis: 'Toni Nadal', running: 'Renato Canova' };
+  var COACH = { futbol: 'Guardiola', baloncesto: 'Gregg Popovich', tenis: 'Toni Nadal', running: 'Renato Canova', boxeo: 'Angelo Dundee' };
   var RANK = ['Aficionado', 'Ojeador de cantera', 'Ayudante de campo', 'Analista táctico', 'Entrenador', 'Estratega'];
   function rankMsg(k) {
     var c = COACH[KG.sport];
@@ -332,6 +352,12 @@
       ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
       ctx.strokeRect(X(4), Y(6), XW(92), Y(88)); line(4, 18, 96, 18); line(4, 82, 96, 82); line(27, 18, 27, 82); line(73, 18, 73, 82); line(27, 50, 73, 50); line(4, 50, 6, 50); line(94, 50, 96, 50);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; line(50, 3, 50, 97); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(X(50) + 3, Y(3), 4, Y(94));
+    } else if (s === 'boxeo') {
+      g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1e2a3d'); g.addColorStop(1, '#141c2a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(X(8), Y(8), XW(84), Y(84));
+      [[8, 'rgba(244,63,94,.9)'], [11, 'rgba(255,255,255,.7)'], [14, 'rgba(244,63,94,.9)']].forEach(function (r) { ctx.strokeStyle = r[1]; ctx.lineWidth = 3; ctx.strokeRect(X(r[0]), Y(r[0]), XW(100 - 2 * r[0]), Y(100 - 2 * r[0])); });
+      [[8, 8, '#ef4444'], [92, 92, '#3b82f6'], [8, 92, '#e2e8f0'], [92, 8, '#e2e8f0']].forEach(function (c) { ctx.fillStyle = c[2]; ctx.fillRect(X(c[0]) - 7, Y(c[1]) - 7, 14, 14); });
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.font = '900 ' + Math.round(H * .12) + 'px Orbitron,Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('KINET', W / 2, H / 2);
     } else {
       g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#9a2323'); g.addColorStop(1, '#6e1616'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(34,197,94,.55)'; ctx.fillRect(0, 0, W, Y(22)); ctx.fillRect(0, Y(84), W, H - Y(84));
@@ -383,7 +409,7 @@
     p.a.forEach(function (a) {
       var q = a.cur, isA = a[1] === 'a', isC = a[0] === S.holder, x = X(q[0]), y = Y(q[1]);
       if (isC && S.phase === 'pick') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rad * 2 + 3 * Math.sin(now / 200), 0, T2); ctx.stroke(); }
-      ctx.shadowColor = isA ? col : '#fb7185'; ctx.shadowBlur = 16; ctx.fillStyle = isA ? col : '#fb7185'; ctx.beginPath(); ctx.arc(x, y, rad, 0, T2); ctx.fill(); ctx.shadowBlur = 0;
+      var rc = KG.sport === 'boxeo' ? '#3b82f6' : '#fb7185'; ctx.shadowColor = isA ? col : rc; ctx.shadowBlur = 16; ctx.fillStyle = isA ? col : rc; ctx.beginPath(); ctx.arc(x, y, rad, 0, T2); ctx.fill(); ctx.shadowBlur = 0;
       ctx.fillStyle = isA ? '#04110a' : '#1a0408'; ctx.font = '800 ' + Math.round(rad * .95) + 'px Inter,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(a[0], x, y + 1);
     });
     var c = act(S.holder).cur; if (!ball) ball = [c[0], c[1]];
@@ -394,7 +420,7 @@
   function newRound() { S = { i: 0, got: 0, miss: 0, usedA: {}, score: 0, cleared: 0, fast: 0, dec: 0, decOk: 0 }; load(); }
   function nBeats(p) { return 1 + (p.next ? p.next.length : 0); }
   function pickPlay() {
-    var auth = PL[KG.sport][S.i], fresh = !S.usedA[S.i] && auth && Math.random() < .25, p = null;
+    var auth = (PL[KG.sport] || [])[S.i], fresh = !S.usedA[S.i] && auth && Math.random() < .25, p = null;
     if (fresh) { S.usedA[S.i] = 1; return JSON.parse(JSON.stringify(auth)); }
     p = genPlay(S.i);
     return p || JSON.parse(JSON.stringify(auth));

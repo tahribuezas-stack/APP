@@ -6,7 +6,8 @@
     futbol: { v: 'Conducción de balón', u: 'toques', bands: ['#0b3d1f', '#0e4a26'] },
     baloncesto: { v: 'Bote y desplazamiento', u: 'botes', bands: ['#4a2308', '#5a2d0c'] },
     tenis: { v: 'Juego de piernas', u: 'pasos', bands: ['#0d2b4a', '#10365c'] },
-    running: { v: 'Zancada en pista', u: 'zancadas', bands: ['#4a1414', '#5a1a1a'] }
+    running: { v: 'Zancada en pista', u: 'zancadas', bands: ['#4a1414', '#5a1a1a'] },
+    boxeo: { v: 'Combinaciones al saco', u: 'golpes', bands: ['#2a0b14', '#35101a'] }
   };
   var stage = KG.$('#kg-stage'), cv, ctx, W, H, DPR, raf = 0, S, running = false, col, colr, lastT = 0;
   function rgb() { var cs = getComputedStyle(document.documentElement); col = cs.getPropertyValue('--kc').trim() || '#00FF88'; colr = cs.getPropertyValue('--kcr').trim() || '0,255,136'; }
@@ -36,12 +37,12 @@
     var beat = S ? S.pulse : 0; if (beat > 0) { ctx.fillStyle = 'rgba(' + colr + ',' + (beat * .16) + ')'; ctx.fillRect(g.x0, 0, g.tw, H); S.pulse = Math.max(0, beat - .05); }
     /* huellas guía */
     for (var l = 0; l < 2; l++) { var cx = g.x0 + g.lw * (l + .5), a = S && S.lane[l] > 0 ? S.lane[l] : 0; ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.shadowColor = col; ctx.shadowBlur = 14 + a * 20; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(cx - g.lw * .42, g.hy - 24, g.lw * .84, 48, 16) : ctx.rect(cx - g.lw * .42, g.hy - 24, g.lw * .84, 48); ctx.stroke(); ctx.shadowBlur = 0; if (a > 0) { ctx.fillStyle = 'rgba(' + S.laneC[l] + ',' + (a * .3) + ')'; ctx.fill(); S.lane[l] = Math.max(0, a - .07); }
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = '700 12px "JetBrains Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText(l ? 'DERECHA · D / →' : 'IZQUIERDA · A / ←', cx, g.hy + 52); }
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = '700 12px "JetBrains Mono",monospace'; ctx.textAlign = 'center'; ctx.fillText(KG.sport === 'boxeo' ? (l ? 'CROSS · D / →' : 'JAB · A / ←') : (l ? 'DERECHA · D / →' : 'IZQUIERDA · A / ←'), cx, g.hy + 52); }
   }
   function drawMark(m) {
     var g = geo(), y = g.hy - (m.time - S.t) / TRAVEL * g.hy, cx = g.x0 + g.lw * (m.l + .5), w = g.lw * .84, hh = 48;
     if (y < -40) return; ctx.save(); ctx.translate(cx, y); ctx.shadowColor = col; ctx.shadowBlur = 20; ctx.fillStyle = 'rgba(' + colr + ',.85)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -hh / 2, w, hh, 16) : ctx.rect(-w / 2, -hh / 2, w, hh); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.fillStyle = '#04110a'; ctx.beginPath(); ctx.ellipse(m.l ? 8 : -8, -6, 9, 13, m.l ? .3 : -.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(m.l ? -6 : 6, 9, 7, 9, 0, 0, 7); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#04110a'; if (KG.sport === 'boxeo') { ctx.beginPath(); ctx.ellipse(0, -2, 13, 15, 0, 0, 7); ctx.fill(); ctx.fillRect(-10, 10, 20, 7); ctx.beginPath(); ctx.ellipse(m.l ? 12 : -12, 0, 5, 8, 0, 0, 7); ctx.fill(); } else { ctx.beginPath(); ctx.ellipse(m.l ? 8 : -8, -6, 9, 13, m.l ? .3 : -.3, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(m.l ? -6 : 6, 9, 7, 9, 0, 0, 7); ctx.fill(); } ctx.restore();
   }
 
   function frame(now) {
@@ -84,7 +85,7 @@
     running = false; S = null; var best = KG.get('sprint_' + KG.sport, 0), sk = SK[KG.sport];
     KG.$('#sp-hud').classList.add('hid'); KG.$('#sp-stam').classList.add('hid'); KG.$('#sp-t').classList.add('hid');
     var ov = KG.$('#sp-ov'); ov.className = 'sp-ov on';
-    ov.innerHTML = '<div class="rf-card"><small class="kg-mono">' + sk.v + ' · ' + KG.sports[KG.sport].n + '</small><h2>Mantén <em>la cadencia</em></h2><p>Las huellas bajan por la pista: pulsa el carril izquierdo o derecho justo cuando lleguen a la línea. El ritmo sube de 120 a 190 pasos/min. Si te quedas sin energía, te caes.</p><div class="rf-kk"><span>A</span><span>D</span><em>o ← →, o toca cada mitad</em></div><div class="tr-meta"><span><b>60 s</b>de ritmo</span><span><b>190</b>pasos/min</span><span><b>' + (best ? best + ' m' : '—') + '</b>tu récord</span></div><button class="kg-btn pri" id="sp-go" type="button">¡A correr!</button></div>';
+    ov.innerHTML = '<div class="rf-card"><small class="kg-mono">' + sk.v + ' · ' + KG.sports[KG.sport].n + '</small><h2>Mantén <em>la cadencia</em></h2><p>' + (KG.sport === 'boxeo' ? 'Los guantes bajan hacia el saco: golpea con la izquierda o la derecha justo cuando lleguen a la línea. El ritmo sube de 120 a 190 golpes/min. Si te quedas sin energía, se acaba el asalto.' : 'Las huellas bajan por la pista: pulsa el carril izquierdo o derecho justo cuando lleguen a la línea. El ritmo sube de 120 a 190 pasos/min. Si te quedas sin energía, te caes.') + '</p><div class="rf-kk"><span>A</span><span>D</span><em>o ← →, o toca cada mitad</em></div><div class="tr-meta"><span><b>60 s</b>de ritmo</span><span><b>190</b>pasos/min</span><span><b>' + (best ? best + ' m' : '—') + '</b>tu récord</span></div><button class="kg-btn pri" id="sp-go" type="button">' + (KG.sport === 'boxeo' ? '¡Al saco!' : '¡A correr!') + '</button></div>';
     KG.$('#sp-go').addEventListener('click', start);
   }
   function start() {

@@ -19,8 +19,8 @@
   ];
   var LIVES = 3;
   var PER = 5;
-  var COACH = { futbol: 'Guardiola', baloncesto: 'Phil Jackson', tenis: 'Toni Nadal', running: 'Renato Canova' };
-  var SPN = { futbol: 'fútbol', baloncesto: 'baloncesto', tenis: 'tenis y pádel', running: 'running' };
+  var COACH = { futbol: 'Guardiola', baloncesto: 'Phil Jackson', tenis: 'Toni Nadal', running: 'Renato Canova', boxeo: 'Angelo Dundee' };
+  var SPN = { futbol: 'fútbol', baloncesto: 'baloncesto', tenis: 'tenis y pádel', running: 'running', boxeo: 'boxeo' };
   function msg(i) {
     var sp = SPN[KG.sport] || 'deporte', co = COACH[KG.sport] || 'los grandes entrenadores';
     return [
