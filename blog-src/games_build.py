@@ -2,13 +2,13 @@
 import os, glob, shutil, html, json
 
 GAMES = [
-    {'slug': 'ojeador-de-fichas', 'n': '01', 'js': 'g-ojeo.js', 'css': 'css-ojeo.css', 'tag': 'Quiz de ojo', 'time': '1 min',
+    {'slug': 'ojeador-de-fichas', 'n': '01', 'js': 'g-ojeo.js', 'sports': ['futbol', 'baloncesto', 'tenis', 'running'], 'css': 'css-ojeo.css', 'tag': 'Quiz de ojo', 'time': '1 min',
      'h1': 'Ojeador <em>de fichas</em>', 'name': 'Ojeador de fichas', 'short': 'Detecta los fallos de una ficha antes de que se acabe el tiempo.',
      'title': 'Ojeador de fichas: encuentra los fallos del jugador | KINET OS',
      'desc': 'Tienes 20 segundos para encontrar los fallos de la ficha de un jugador, como un ojeador. Gratis y sin registro: fútbol, baloncesto, tenis y running.',
      'how': ['Elige tu deporte.', 'Se abre una ficha y empieza la cuenta atrás de 20 segundos.', 'Toca los datos que un ojeador descartaría: foto, vídeo, contacto, estadísticas, biografía…', 'Cuidado: marcar datos que estaban bien resta puntos. Al terminar verás qué detectaste, qué se te escapó y por qué importa.'],
      'seo': 'Un ojeador lee decenas de fichas al día y decide en segundos. Este juego te enseña los errores más comunes de una ficha deportiva: foto descuidada, vídeo eterno, contacto poco profesional, estadísticas sin contexto o biografías vacías. Aprende a evitarlos y crea tu ficha real en KINET.'},
-    {'slug': 'torre-de-niveles', 'n': '02', 'js': 'g-reglas.js', 'deps': ['g-torre-data.js'], 'css': 'css-reglas.css', 'tag': 'Quiz de reglas', 'time': '3 min',
+    {'slug': 'torre-de-niveles', 'sports': ['futbol', 'baloncesto', 'tenis', 'running'], 'n': '02', 'js': 'g-reglas.js', 'deps': ['g-torre-data.js'], 'css': 'css-reglas.css', 'tag': 'Quiz de reglas', 'time': '3 min',
      'h1': 'Torre de <em>niveles</em>', 'name': 'Torre de niveles', 'short': 'Siete niveles de Bronce a Experto: reglas, cultura e historia.',
      'title': 'Torre de niveles: quiz deportivo con rangos | KINET OS',
      'desc': 'Quiz de fútbol, baloncesto, tenis y pádel y running con 7 niveles y rangos de Bronce a Experto: reglas, cultura e historia. Gratis y sin registro.',
@@ -20,25 +20,25 @@ GAMES = [
      'desc': 'Un deportista misterioso nuevo cada día. Tienes 6 intentos y pistas de posición, edad, altura, país y nivel. Gratis, sin registro y para cuatro deportes.',
      'how': ['Cada día hay un deportista misterioso por deporte.', 'Escribe un nombre y compara: verde acierta, ámbar se acerca, las flechas indican si es más o menos.', 'Tienes 6 intentos.', 'Comparte tu cuadrícula sin spoilers y vuelve mañana.'],
      'seo': 'Un reto diario al estilo de los juegos de adivinar: deportistas famosos con su ficha (puesto, edad, altura, país y nivel). La «media» es una valoración orientativa de KINET OS, no un dato oficial. Cuatro deportes, una racha que se guarda en tu navegador y un resultado que puedes compartir.'},
-    {'slug': 'reflejos', 'n': '04', 'js': 'g-reflejos.js', 'css': 'css-reflejos.css', 'tag': 'Arcade', 'time': '1 min',
+    {'slug': 'reflejos', 'n': '04', 'js': 'g-reflejos.js', 'sports': ['futbol', 'baloncesto', 'tenis', 'running'], 'css': 'css-reflejos.css', 'tag': 'Arcade', 'time': '1 min',
      'h1': 'Reflejos <em>de campeón</em>', 'name': 'Reflejos', 'short': 'Un mini-juego distinto por deporte: portero, defensa, sprint y tenis.',
      'title': 'Reflejos: juego de reacción deportivo | KINET OS',
      'desc': 'Mini-juegos de reflejos: para como portero, tapa lanzamientos, reacciona al pistoletazo y resta en tenis. Gratis, sin registro, en móvil y ordenador.',
      'how': ['Elige tu deporte: cada uno es un juego distinto con su propio estadio.', 'Fútbol: mueve los guantes y ataja. Baloncesto: salta a tapar justo al soltar el balón, sin morder las fintas.', 'Running: espera el disparo (si sales antes, falsa salida) y pulsa rápido alternando los lados. Tenis: muévete y golpea cuando la bola entre en el aro.', 'Encadena aciertos para subir el multiplicador y bate tu récord.'],
      'seo': 'Entrena la velocidad de reacción con cuatro mini-juegos distintos: portero en fútbol, defensa de tiro en baloncesto, salida y sprint en atletismo y resto en tenis. Estadios con grada animada, controles para móvil, teclado y ratón, y dificultad que sube con el tiempo.'},
-    {'slug': 'once-con-presupuesto', 'n': '05', 'js': 'g-once.js', 'deps': ['g-names.js'], 'css': 'css-once.css', 'tag': 'Estrategia', 'time': '4 min',
+    {'slug': 'once-con-presupuesto', 'n': '05', 'js': 'g-once.js', 'deps': ['g-names.js'], 'sports': ['futbol', 'baloncesto'], 'css': 'css-once.css', 'tag': 'Estrategia', 'time': '4 min',
      'h1': 'Tu once con <em>presupuesto</em>', 'name': 'Once con presupuesto', 'short': 'Monta el mejor equipo con 100 puntos de presupuesto y reta a un amigo.',
      'title': 'Once con presupuesto: monta tu equipo y reta a un amigo | KINET OS',
      'desc': 'Elige jugadores con presupuesto limitado y logra la mejor nota de equipo. Fútbol, baloncesto, dobles y relevos. Gratis y con enlace para retar a un amigo.',
      'how': ['Elige tu deporte y la formación.', 'Toca un hueco del campo y elige a un jugador de la lista.', 'Cuida el presupuesto: los mejores cuestan más. Las leyendas valen todavía más, pero conectan gratis con sus vecinos.', 'Las conexiones entre jugadores (mismo país o club) suman puntos. Si no te convence el mercado, puedes renovarlo hasta 3 veces. Comparte tu equipo y reta a un amigo.'],
      'seo': 'Un juego de gestión sencillo y adictivo: poco presupuesto, muchas decisiones. Aprende a equilibrar estrellas y relleno, a respetar posiciones y a crear química en el equipo, como hace un cuerpo técnico de verdad. Los nombres son de deportistas reales a modo de referencia; las valoraciones y los precios son inventados para el juego y no tienen ninguna relación oficial.'},
-    {'slug': 'adivina-la-jugada', 'n': '06', 'js': 'g-jugada.js', 'css': 'css-jugada.css', 'tag': 'Táctica', 'time': '3 min',
+    {'slug': 'adivina-la-jugada', 'sports': ['futbol', 'baloncesto', 'tenis', 'running'], 'n': '06', 'js': 'g-jugada.js', 'css': 'css-jugada.css', 'tag': 'Táctica', 'time': '3 min',
      'h1': 'Adivina <em>la jugada</em>', 'name': 'Adivina la jugada', 'short': 'Jugadas en vídeo táctico, 5 niveles y rangos: decide mejor que el rival.',
      'title': 'Adivina la jugada: test de táctica deportiva | KINET OS',
      'desc': 'Ves una jugada táctica que se congela en el momento clave y eliges la mejor decisión. Cinco niveles y rangos hasta estratega. Gratis y sin registro.',
      'how': ['Elige tu deporte.', 'Mira la jugada hasta que se congele.', 'Elige la mejor entre varias opciones (A, B, C…). Las jugadas cambian en cada partida y, en los niveles altos, continúan con nuevas decisiones.', 'Acierta 5 jugadas para subir de nivel (puedes fallar 2 por nivel) y sube de rango: de aficionado a estratega.'],
      'seo': 'La táctica se aprende viendo y decidiendo. Con una sala de vídeo en miniatura, cada jugada se congela en el momento clave para que elijas la mejor opción y compruebes qué habría pasado. Así piensa un analista táctico.'},
-    {'slug': 'sprint-60', 'n': '07', 'js': 'g-sprint.js', 'css': 'css-sprint.css', 'tag': 'Ritmo', 'time': '60 s',
+    {'slug': 'sprint-60', 'sports': ['futbol', 'baloncesto', 'tenis', 'running'], 'n': '07', 'js': 'g-sprint.js', 'css': 'css-sprint.css', 'tag': 'Ritmo', 'time': '60 s',
      'h1': 'Sprint <em>de 60 segundos</em>', 'name': 'Sprint 60', 'short': 'Mantén la cadencia: toca izquierda y derecha al ritmo de las zancadas.',
      'title': 'Sprint de 60 segundos: juego de cadencia y ritmo | KINET OS',
      'desc': 'Mantén la cadencia durante 60 segundos tocando izquierda y derecha al ritmo. Corre, conduce, bota o desplázate según el deporte. Gratis y sin registro.',
@@ -50,7 +50,7 @@ GAMES = [
      'desc': 'Elige tu equipo con cartas y juega una temporada con partidos jugables: defiende, pasa y dispara con tres barras de precisión. Fútbol, baloncesto, tenis y running. Gratis.',
      'how': ['Elige tu deporte y ponle nombre a tu equipo.', 'Ficha a tus jugadores: cada puesto te ofrece tres cartas al azar.', 'Antes de cada partido elige tu plan (ofensivo, equilibrado o defensivo) y juégalo a pantalla completa: arrastra para mover a tu jugador, PASE y TIRO con balón; CAMBIAR y ENTRADA para defender.', 'Cada disparo usa tres barras que paras con un toque: dirección, altura (o ángulo en baloncesto) y potencia. En tenis sacas con barras y juegas el peloteo; en running alternas ◀ ▶ y cuidas el cambio de testigo. Los dos primeros de la liga juegan la final.'],
      'seo': 'Un modo carrera exprés: draft con cartas, cinco jornadas jugables, final y tanda de desempate. Elige el plan de partido, mueve a tu equipo, combina con pases y dispara con barras de precisión (en baloncesto, con física real de parábola, aro y tablero). Los clubes y las selecciones aparecen solo como referencia: plantillas, valoraciones y resultados son ficticios y no oficiales.'},
-    {'slug': 'duelo-online', 'n': '09', 'js': 'g-duelo.js', 'deps': ['g-carrera-data.js', 'g-tiro.js'], 'css': 'css-duelo.css', 'tag': 'Online', 'time': '5 min',
+    {'slug': 'duelo-online', 'n': '09', 'js': 'g-duelo.js', 'deps': ['g-carrera-data.js', 'g-tiro.js', 'g-partido.js'], 'css': 'css-duelo.css', 'tag': 'Online', 'time': '5 min',
      'h1': 'Duelo <em>online</em>', 'name': 'Duelo online', 'short': 'Crea una sala, pasa el código a tus amigos y jugad cara a cara: penaltis y faltas con efecto, tiros con defensa, saque contra resto o un sprint a la vez. Sin registro.',
      'title': 'Duelo online de penaltis, faltas, baloncesto, tenis y running | KINET OS',
      'desc': 'Juego online gratis con amigos: crea una sala con código y jugad penaltis y faltas con efecto, duelos de baloncesto, saque contra resto en tenis o un sprint. Sin registro.',
@@ -75,7 +75,7 @@ def build(ROOT, SRC, V, page, BACK, ARROW):
     for g in GAMES:
         if not os.path.exists(os.path.join(gdir, g['js'])): continue
         others = ''.join(f'<a href="/juegos/{o["slug"]}.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{ICONS[o["slug"]]}"/></svg>{html.escape(o["name"])}</a>' for o in GAMES if o['slug'] != g['slug'] and os.path.exists(os.path.join(gdir, o['js'])))
-        body = f'''<div class="kg" id="kg" data-game="{g['slug']}">
+        body = f'''<div class="kg" id="kg" data-game="{g['slug']}" data-sports="{','.join(g.get('sports', ['futbol', 'baloncesto', 'tenis', 'running', 'boxeo']))}">
 <div class="kg-top"><div class="kg-ttl"><small>Juego {g['n']} · sin registro</small><h1>{g['h1']}</h1></div>
 <div class="kg-ctl"><div class="kg-sports" id="kg-sports"></div><button class="kg-mute" id="kg-mute" type="button" aria-label="Sonido">{MUTE}</button></div></div>
 <div class="kg-stage" id="kg-stage"><noscript><p style="padding:40px;text-align:center">Activa JavaScript para jugar.</p></noscript></div>
@@ -98,5 +98,5 @@ def build(ROOT, SRC, V, page, BACK, ARROW):
 <script type="application/json" id="kh-data">{data}</script></div>'''
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Juegos deportivos gratis", "url": "https://kinetos.es/juegos/", "inLanguage": "es"}
     scripts = f'<script src="/juegos/g-core.js?v={V}" defer></script><script src="/juegos/g-hub.js?v={V}" defer></script>'
-    open(os.path.join(out, 'index.html'), 'w', encoding='utf8').write(page('Juegos deportivos gratis, sin registro | KINET OS', 'Juegos deportivos gratis: ojeador, quiz de reglas, reflejos, táctica, modo carrera y duelo online. Fútbol, baloncesto, tenis y running. Sin registro.', '/juegos/', hub, 'games', extra_head=f'<link rel="stylesheet" href="/juegos/g.css?v={V}">', jsonld=ld, scripts=scripts))
+    open(os.path.join(out, 'index.html'), 'w', encoding='utf8').write(page('Juegos deportivos gratis, sin registro | KINET OS', 'Juegos deportivos gratis: ojeador, quiz de reglas, reflejos, táctica, modo carrera y duelo online. Fútbol, baloncesto, tenis y running. Sin registro.', '/juegos/', hub, 'games', extra_head=f'<link rel="stylesheet" href="/juegos/g.css?v={V}">', jsonld=ld, scripts=scripts, back=('/blog/', 'Volver a la órbita', 'Volver a la órbita de KINET OS')))
     return urls

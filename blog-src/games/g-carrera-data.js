@@ -17,13 +17,18 @@
       },
       tenis: {
         team: 'Tu equipo', unit: 'punto', units: 'puntos', slots: [['Jugador 1 (individual)', 'Derecha'], ['Jugador 2 (individual)', 'Izquierda'], ['Pareja de dobles', 'Derecha']], def: [0, 1], att: [0, 1, 2], gk: 0,
-        label: function (i) { return 'Juego ' + (i + 1); }, season: 'Copa de equipos', guard: 'rival', shoot: 'Golpear', save: 'Devolver el golpe', val: function () { return 1; },
-        real: [['España', 86], ['Serbia', 87], ['Italia', 88], ['EE. UU.', 85], ['Francia', 82], ['Alemania', 84], ['Australia', 83], ['Argentina', 80], ['Reino Unido', 81], ['Canadá', 80], ['Países Bajos', 78], ['Noruega', 79]]
+        label: function (i) { return 'Juego ' + (i + 1); }, season: 'Circuito profesional', guard: 'rival', shoot: 'Golpear', save: 'Devolver el golpe', val: function () { return 1; },
+        real: [['Carlos Alcaraz', 90], ['Jannik Sinner', 91], ['Novak Djokovic', 88], ['Alexander Zverev', 85], ['Taylor Fritz', 82], ['Casper Ruud', 81], ['Alex de Miñaur', 81], ['Holger Rune', 80], ['Daniil Medvedev', 83], ['Ben Shelton', 80], ['Jack Draper', 81], ['Lorenzo Musetti', 80]]
       },
       running: {
         team: 'Tu equipo', unit: 'punto', units: 'puntos', slots: [['Relevista 1 · salida', 'Relevista'], ['Relevista 2', 'Relevista'], ['Relevista 3', 'Relevista'], ['Relevista 4 · ancla', 'Relevista']], def: [0, 1, 2, 3], att: [1, 2, 3], gk: 3,
-        label: function (i) { return 'Tramo ' + (i + 1); }, season: 'Circuito de relevos 4×100', guard: 'rival', shoot: 'Atacar', save: 'Defender el carril', val: function () { return 1; },
-        real: [['Jamaica', 88], ['EE. UU.', 89], ['Reino Unido', 84], ['Canadá', 83], ['Japón', 82], ['Italia', 83], ['Sudáfrica', 81], ['China', 80], ['Brasil', 81], ['Países Bajos', 80], ['Kenia', 78], ['Cuba', 78]]
+        label: function (i) { return 'Serie ' + (i + 1); }, season: 'Circuito de 100 m', guard: 'rival', shoot: 'Atacar', save: 'Defender el carril', val: function () { return 1; },
+        real: [['Noah Lyles', 90], ['Kishane Thompson', 88], ['Oblique Seville', 86], ['Letsile Tebogo', 87], ['Fred Kerley', 85], ['Marcell Jacobs', 84], ['Akani Simbine', 84], ['Christian Coleman', 85], ['Zharnel Hughes', 83], ['Kenny Bednarek', 84], ['Ferdinand Omanyala', 82], ['Andre De Grasse', 82]]
+      },
+      boxeo: {
+        team: 'Tu boxeador', unit: 'asalto', units: 'asaltos', slots: [], def: [], att: [], gk: 0,
+        label: function (i) { return 'Asalto ' + (i + 1); }, season: 'Temporada de veladas', guard: 'rival', shoot: 'Atacar', save: 'Esquivar', val: function () { return 1; },
+        real: [['Oleksandr Usyk', 92], ['Naoya Inoue', 91], ['Canelo Álvarez', 89], ['Terence Crawford', 91], ['Dmitry Bivol', 88], ['Artur Beterbiev', 88], ['Tyson Fury', 86], ['Anthony Joshua', 84], ['Gervonta Davis', 87], ['Shakur Stevenson', 86], ['Devin Haney', 83], ['Daniel Dubois', 84]]
       }
     },
     A: {

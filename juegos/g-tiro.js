@@ -67,7 +67,7 @@
     var hw = Math.abs(L) < R ? Math.sqrt(R * R - L * L) : 0, bx = D + R + .2, pts = hw > 0 ? [[hx - hw, hy], [hx + hw, hy]] : [];
     for (k = 0; k < 2600; k++) {
       vy -= G * dt; x += vx * dt; y += vy * dt;
-      for (var i = 0; i < pts.length; i++) {
+      for (var i = 0; i < (made ? 0 : pts.length); i++) {
         var q = pts[i], ddx = x - q[0], ddy = y - q[1], d = Math.hypot(ddx, ddy), rr = r + .018;
         if (d < rr && d > 1e-6) { var nx = ddx / d, ny = ddy / d, vn = vx * nx + vy * ny; if (vn < 0) { vx -= 1.6 * vn * nx; vy -= 1.6 * vn * ny; vx *= .93; vy *= .93; rim++; if (rim > 24) { vx += .8; vy += 1.2; } } x = q[0] + nx * rr; y = q[1] + ny * rr; }
       }
@@ -140,9 +140,10 @@
 
   /* ───────── API ───────── */
   function shot(o) {
-    stop(); var sp = o.sport, mode = o.mode, host = o.host, col = KG.sports[sp].c, rgb = KG.sports[sp].rgb, rating = o.rating || 75, S, FK = sp === 'futbol' && o.kind === 'falta', SIDE = FK ? (o.side | 0) : 0, stages = mode === 'shoot' ? (sp === 'tenis' && o.btype === 2 ? [STG.tenis[0], { k: 'p', n: 'TOQUE', zone: [.3, .62], sp: .9 }] : STG[FK ? 'falta' : sp]) : [], done0 = false;
+    stop(); var sp = o.sport, mode = o.mode, host = o.host, col = KG.sports[sp].c, rgb = KG.sports[sp].rgb, rating = o.rating || 75, S, FK = sp === 'futbol' && o.kind === 'falta', SIDE = FK ? (o.side | 0) : (mode === 'shoot' && sp === 'futbol' && o.side ? (o.side < 0 ? -.7 : .7) : 0), stages = mode === 'shoot' ? (sp === 'tenis' && o.btype === 2 ? [STG.tenis[0], { k: 'p', n: 'TOQUE', zone: [.3, .62], sp: .9 }] : STG[FK ? 'falta' : sp]) : [], done0 = false;
     var FIRE = mode === 'shoot' && sp === 'futbol' && !FK && !!o.fire; if (FIRE) stages = stages.concat([{ k: 'f', n: 'REMATE EN LLAMAS', zone: [.45, .55], sp: 1.85 }]);
     var btype = sp === 'baloncesto' ? (typeof o.btype === 'number' ? BTYPE[o.btype] : o.btype || BTYPE[(function () { var q = Math.random(); return q < .2 ? 0 : q < .6 ? 1 : 2; })()]) : null;
+    if (sp === 'baloncesto' && mode === 'shoot') { var BSK = o.bsk || {}, bk = [1.3, 1, BSK.tirador ? 1.05 : .72][BTYPE.indexOf(btype)] || 1, bsp = [.9, 1, 1.14][BTYPE.indexOf(btype)] || 1; stages = stages.map(function (s0) { var z = s0.zone, m = (z[0] + z[1]) / 2, h = (z[1] - z[0]) / 2 * bk; return Object.assign({}, s0, { zone: [m - h, m + h], sp: s0.sp * bsp }); }); }
     var title = mode === 'reveal' ? (o.title || '') : mode === 'pick' ? (o.title || 'Elige tu lanzamiento') : mode === 'shoot' ? (sp === 'futbol' ? (FK ? 'Tu falta' : 'Tu disparo') : sp === 'baloncesto' ? btype.n + ' · ' + btype.pts + ' pts' : 'Tu saque') : (sp === 'futbol' ? 'Defiende el disparo' : 'Contesta el tiro');
     var chips = stages.map(function (s, i) { return '<i data-i="' + i + '"><em>' + (i + 1) + '</em>' + s.n + '</i>'; }).join('');
     var barH = function (s, i) { return '<div class="kt-st" data-i="' + i + '"><span>' + (i + 1) + ' · ' + s.n + '</span><div class="kt-bar">' + segs(s) + '<b class="kt-k"></b></div></div>'; };
@@ -198,7 +199,7 @@
     });
 
     /* ═════════ FÚTBOL ═════════ */
-    function GL() { var w = Math.min(W * .56, H * 1.0); return { x: (W - w) / 2 - (yS ? 10 : 0), y: H * .15, w: w, h: Math.min(H * .34, w * .36) }; }
+    function GL() { var w = Math.min(W * .56, H * 1.0); return { x: (W - w) / 2 - (yS ? 10 : 0) - (SIDE ? (fkStart(SIDE) - .5) * w * 1.1 : 0), y: H * .15, w: w, h: Math.min(H * .34, w * .36) }; }
     function ballStart() { return { x: GL().x + GL().w / 2 + (SIDE ? (fkStart(SIDE) - .5) * GL().w * 1.5 : 0), y: H * .86 }; }
     function rgb2hex() { var q = rgb.split(',').map(Number); return '#' + q.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
     function crowd(top, bot) { for (var r = 0; r < 5; r++) for (var i = 0; i < 46; i++) { var h1 = hash(r * 77 + i), x = (i + (r % 2) * .5) * W / 46, y = top + r * (bot - top) / 5 + Math.sin(S.t * (2 + 11 * (S.cheer || 0)) + h1 * 6.3) * (1.2 + 12 * (S.cheer || 0)) - Math.max(0, Math.sin(S.t * 6 - i * .35 + r)) * 7 * (S.cheer || 0); g.fillStyle = ['#e11d48', '#2563eb', '#f1f5f9', '#f59e0b', '#16a34a', '#7c3aed'][Math.floor(h1 * 6)]; g.globalAlpha = .5; g.fillRect(x, y, W / 46 * .75, (bot - top) / 7); } g.globalAlpha = 1; if ((S.cheer || 0) > .25) { g.fillStyle = '#fff'; for (var fq = 0; fq < 9; fq++) if (Math.random() < S.cheer) g.fillRect(Math.random() * W, top + Math.random() * (bot - top), 3, 3); } }
@@ -222,13 +223,14 @@
         var shx = i * h * .15 + sx, shy = -h * .73, hx = i * h * (.19 + .2 * arm), hyy = -h * (.5 + .38 * arm);
         g.strokeStyle = sk; g.lineWidth = h * .066; g.beginPath(); g.moveTo(shx, shy); g.lineTo(hx, hyy); g.stroke(); g.strokeStyle = color; g.lineWidth = h * .085; g.beginPath(); g.moveTo(shx, shy); g.lineTo(shx + (hx - shx) * .3, shy + (hyy - shy) * .3); g.stroke();
         g.fillStyle = o.gl ? '#f1f5f9' : sk; g.beginPath(); g.arc(hx, hyy, h * (o.gl ? .085 : .055), 0, TWO); g.fill();
+        if (o.rq && i > 0) { var ra = -.6 - arm * 1.1, rx = hx + Math.cos(ra) * h * .2, ry = hyy + Math.sin(ra) * h * .2; g.strokeStyle = '#111827'; g.lineWidth = h * .03; g.beginPath(); g.moveTo(hx, hyy); g.lineTo(rx, ry); g.stroke(); g.save(); g.translate(rx + Math.cos(ra) * h * .09, ry + Math.sin(ra) * h * .09); g.rotate(ra + Math.PI / 2); g.strokeStyle = '#e5e7eb'; g.lineWidth = h * .022; g.fillStyle = 'rgba(217,242,75,.12)'; g.beginPath(); g.ellipse(0, 0, h * .075, h * .1, 0, 0, TWO); g.fill(); g.stroke(); g.restore(); }
       }
       g.fillStyle = sk; g.fillRect(-h * .025 + sx, -h * .79, h * .05, h * .05); g.beginPath(); g.arc(sx * 1.3, -h * .855, h * .085, 0, TWO); g.fill();
       g.fillStyle = '#2a1c12'; g.beginPath(); g.arc(sx * 1.3, -h * .875, h * .088, Math.PI * 1.02, Math.PI * 1.98); g.fill(); void k;
       g.restore();
     }
     function fkXY(xn, h, t) { var Gq = GL(), bs = ballStart(), sc = lerp(1.5, 1, t); return { x: Gq.x + Gq.w / 2 + (xn - .5) * Gq.w * sc, y: lerp(bs.y, Gq.y + Gq.h, t) - h * Gq.h * sc, s: sc }; }
-    function fPath(f, t) { return fkPath(f.u, f.v, f.e || 0, t, f.fk ? 2.2 : .28, f.fk ? SIDE : 0); }
+    function fPath(f, t) { return fkPath(f.u, f.v, f.e || 0, t, f.fk ? 2.2 : .28, SIDE); }
     function ballR(t) { return Math.max(11, W * .026) * lerp(1, .64, t); }
     function fkScene() {
       var Gq = GL(), t = WALL.t, sc = lerp(1.5, 1, t), fy = fkXY(.5, 0, t).y, hop = 0, fl = S.fly;
@@ -243,7 +245,7 @@
     }
     /* red: malla con ondas al recibir el balón */
     function netMesh(Gq) {
-      var bl = Gq.x + Gq.w * .06, br = Gq.x + Gq.w * .94, bt = Gq.y + Gq.h * .07, bb = Gq.y + Gq.h * .88, i, j, NX = 16, NY = 7, nh = S.netHit, age = nh ? S.t - nh.t : -1;
+      var yaw = SIDE ? -SIDE * Gq.w * .09 : 0, bl = Gq.x + Gq.w * .06 + yaw, br = Gq.x + Gq.w * .94 + yaw, bt = Gq.y + Gq.h * .07, bb = Gq.y + Gq.h * .88, i, j, NX = 16, NY = 7, nh = S.netHit, age = nh ? S.t - nh.t : -1;
       g.fillStyle = 'rgba(1,4,8,.62)'; g.beginPath(); g.moveTo(Gq.x, Gq.y); g.lineTo(Gq.x + Gq.w, Gq.y); g.lineTo(Gq.x + Gq.w, Gq.y + Gq.h); g.lineTo(Gq.x, Gq.y + Gq.h); g.closePath(); g.fill();
       g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1;
       for (i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(Gq.x + i * Gq.w / 8, Gq.y); g.lineTo(bl + i * (br - bl) / 8, bt); g.stroke(); }
@@ -411,7 +413,7 @@
     }
 
     /* ═════════ BALONCESTO ═════════ */
-    function BW() { var D = S.D, s = Math.min(W * .86 / (D + 2.5), H * .74 / 6.1); return { s: s, ox: W * .07 + s * .6, gy: H * .88 }; }
+    function BW() { var D = S.D, s = Math.min(W * .9 / (D + 2.7), H * .78 / 5.3), ox = W * .6 - D * s; if (ox - s * .9 < W * .04) ox = W * .04 + s * .9; if (ox + (D + 1.8) * s > W * .98) ox = W * .98 - (D + 1.8) * s; return { s: s, ox: ox, gy: H * .88 }; }
     function w2c(x, y) { var b = BW(); return { x: b.ox + x * b.s, y: b.gy - y * b.s }; }
     S.D = btype ? btype.D : 5;
     function drawBask(now) {
@@ -463,8 +465,13 @@
     }
     function castBask() {
       var yS2 = stages[1], theta = (40 + S.vals[1] * 26) * Math.PI / 180, L = (S.vals[0] - .5) * 2 * .55, p = S.vals[2], noise = .004 + Math.max(0, rating - 65) / 3500;
-      S.rimT = S.netT = S.bbT = null; S.sim = simB(S.D, theta, p, L, gauss() * noise); void yS2; var m = S.sim.made;
-      var okx = Math.abs(S.vals[0] - .5) < .12, oky = S.vals[1] >= stages[1].zone[0] && S.vals[1] <= stages[1].zone[1], okp = Math.abs(p - .5) < .05; S.perfect = m && okx && oky && okp;
+      S.rimT = S.netT = S.bbT = null; void yS2;
+      var inZ = function (i) { var z = stages[i].zone; return S.vals[i] >= z[0] && S.vals[i] <= z[1]; }, okx = inZ(0), oky = inZ(1), okp = inZ(2), nOk = (okx ? 1 : 0) + (oky ? 1 : 0) + (okp ? 1 : 0);
+      var want = nOk === 3 ? true : nOk === 2 ? ((o.bsk || {}).mate && BTYPE.indexOf(btype) === 0 ? true : Math.random() < .3) : false, tries = 0;
+      S.sim = simB(S.D, theta, p, L, gauss() * noise);
+      if (want && !S.sim.made) { var th2 = (50 + (S.vals[1] - .53) * 8) * Math.PI / 180; S.sim = simB(S.D, th2, .5 + (p - .5) * .15, L * .25, 0); if (!S.sim.made) S.sim = simB(S.D, 52 * Math.PI / 180, .5, 0, 0); }
+      while (!want && S.sim.made && tries++ < 6) S.sim = simB(S.D, theta, p + (p >= .5 ? 1 : -1) * (.08 + tries * .03), L + (L >= 0 ? 1 : -1) * .06, 0);
+      var m = S.sim.made; S.perfect = m && nOk === 3 && Math.abs(S.vals[0] - .5) < .06 && Math.abs(p - .5) < .03;
       S.res = { out: m ? 'gol' : 'fuera', col: btype.col, why: !m && S.sim.rim ? 'aro' : !m && S.sim.board ? 'tablero' : '', perfect: S.perfect, swish: m && !S.sim.rim && !S.sim.board, p: p }; S.ph = 'fly'; S.f0 = S.t;
     }
     /* contestar el tiro rival (timing de salto) */
@@ -473,14 +480,16 @@
     }
     function jump() { if (S.ph !== 'wait' || S.jump != null) return; S.jump = S.t; KG.beep(380, .06, 'triangle', .05); }
     function releaseOpp() {
-      var q = S.jump == null ? 0 : clamp(1 - Math.abs(S.jump + .22 - S.rel) / .3, 0, 1), blocked = q > .72 && Math.random() < .58, made = Math.random() < clamp(.52 - (rating - 75) / 220, .28, .62);
+      var q = S.jump == null ? 0 : clamp(1 - Math.abs(S.jump + .22 - S.rel) / .3, 0, 1), blocked = (o.bsk || {}).tapon ? q > .5 && Math.random() < .85 : q > .72 && Math.random() < .58, made = Math.random() < clamp(.52 - (rating - 75) / 220, .28, .62);
       var p = .5 + (made ? gauss() * .05 : (Math.random() < .5 ? -1 : 1) * (.09 + Math.random() * .1)) * (1 + q * .8); var th = (50 + gauss() * 3) * Math.PI / 180, L = (made ? .02 : .12) * gauss();
-      S.sim = simB(S.D, th, p, L, 0); if (blocked) { S.sim = simB(S.D, th, .2, 0, 0); S.sim.made = false; S.blocked = true; }
+      S.sim = simB(S.D, th, p, L, 0); if (blocked) { var bp0 = [], k0, x0 = .32, y0 = 2.15; for (k0 = 0; k0 <= 10; k0++) bp0.push({ x: x0 + k0 * .045, y: y0 + k0 * .09 - k0 * k0 * .002 }); var hx0 = bp0[10].x, hy0 = bp0[10].y; for (k0 = 1; k0 <= 46; k0++) { var tt0 = k0 / 46; bp0.push({ x: hx0 - tt0 * 3.4, y: Math.max(.12, hy0 + tt0 * 1.1 - tt0 * tt0 * (hy0 + 1.2)) }); } S.sim = { path: bp0, made: false, rim: 0, board: 0 }; S.blocked = true; S.blockI = 10; }
       S.res = { out: blocked ? 'parada' : S.sim.made ? 'gol' : 'fuera', col: btype.col, q: q }; S.ph = 'fly'; S.f0 = S.t; hint.textContent = '';
     }
     function drawContest(b) {
       if (S.ph === 'wait') { var u = clamp(S.t / S.rel, 0, 1), rr = (1 - u) * b.s * 1.8 + b.s * .35, c0 = w2c(0, 1.2); g.strokeStyle = u > .8 ? '#fff' : 'rgba(' + rgb + ',.9)'; g.lineWidth = 3; g.shadowColor = col; g.shadowBlur = 12; g.beginPath(); g.arc(c0.x, c0.y, rr, 0, TWO); g.stroke(); g.setLineDash([4, 5]); g.beginPath(); g.arc(c0.x, c0.y, b.s * .35, 0, TWO); g.stroke(); g.setLineDash([]); g.shadowBlur = 0; if (S.t >= S.rel) releaseOpp(); }
-      var j = S.jump == null ? 0 : clamp(1 - Math.abs(S.t - S.jump - .22) / .3, 0, 1), jx = w2c(.9, 0); person(jx.x, jx.y - j * b.s * .5, b.s * 2.1, col, -.3, .25 + j * .75, 0);
+      var j = S.jump == null ? 0 : clamp(1 - Math.abs(S.t - S.jump - .22) / .3, 0, 1), bxx = S.blocked ? .62 : .9, jx = w2c(bxx, 0); if (S.blocked && S.ph !== 'wait') j = Math.max(j, Math.sin(clamp((S.t - S.f0 + .1) / .8, 0, 1) * Math.PI));
+      person(jx.x, jx.y - j * b.s * (S.blocked ? .78 : .5), b.s * 2.1, col, -.3, .25 + j * .75, 0);
+      if (S.blocked && S.ph === 'fly') { var ii = Math.floor((S.t - S.f0) / .0167 * (mode === 'reveal' ? .95 : .6)); if (ii >= S.blockI && ii < S.blockI + 14) { var hp = w2c(S.sim.path[S.blockI].x, S.sim.path[S.blockI].y), a0 = 1 - (ii - S.blockI) / 14; g.save(); g.globalAlpha = a0; g.strokeStyle = '#fff'; g.shadowColor = col; g.shadowBlur = 18; g.lineWidth = 3; for (var r0 = 0; r0 < 8; r0++) { var an = r0 / 8 * TWO; g.beginPath(); g.moveTo(hp.x + Math.cos(an) * b.s * .18, hp.y + Math.sin(an) * b.s * .18); g.lineTo(hp.x + Math.cos(an) * b.s * (.3 + (1 - a0) * .4), hp.y + Math.sin(an) * b.s * (.3 + (1 - a0) * .4)); g.stroke(); } g.restore(); if (!S.blockSfx) { S.blockSfx = 1; KG.beep(140, .12, 'square', .08); } } }
     }
 
     /* ═════════ TENIS (saque) ═════════ */
@@ -496,9 +505,9 @@
       var op = TP(.5 + (box ? -.12 : .12), .02), opx = op.x, swing = .1, oyo = 0, dyN = TP(.5, .2).y - TP(.5, .02).y;
       if (mode === 'pick') { if (S.sel) { var tgt = TP(lerp(bx0, bx1, (S.sel.c + .5) / 3), .02).x; S.ox = (S.ox == null ? op.x : S.ox) + (tgt - (S.ox == null ? op.x : S.ox)) * .14; opx = S.ox; S.oy = (S.oy || 0) + (S.sel.r * dyN - (S.oy || 0)) * .14; oyo = S.oy; } }
       else if (mode === 'reveal' && S.fly && S.res) { var rt = clamp((S.t - S.fly.t0 + .25) / S.fly.T, 0, 1), tg2 = TP(lerp(bx0, bx1, ((o.zi % 3) + .5) / 3), .02).x, ez = rt * rt * (3 - 2 * rt); opx = lerp(op.x, tg2, ez); oyo = Math.floor(o.zi / 3) * dyN * ez; if (S.res.reach && rt >= 1) swing = .9; }
-      person(opx, op.y + 26 + oyo, H * .2 * (1 + oyo / H * .8), mode === 'pick' ? col : '#fb7185', 0, swing, 0);
+      person(opx, op.y + 26 + oyo, H * .2 * (1 + oyo / H * .8), mode === 'pick' ? col : '#fb7185', 0, swing, 0, { rq: 1 });
       var pl = TP(.5 + (box ? .18 : -.18), 1.0), bs = { x: pl.x, y: pl.y - 6 }, bp = { x: bs.x, y: bs.y, r: Math.max(5, W * .013) };
-      person(pl.x, pl.y + 18, H * .3, mode === 'pick' ? '#fb7185' : col, 0, S.ph === 'cast' || (S.ph === 'fly' && mode === 'reveal') ? .8 : .15, 0); bp.y = pl.y - H * (S.ph === 'cast' ? .22 : .05) - (S.ph === 'cast' ? Math.sin(Math.min(1, (S.t - S.castT) * 2) * Math.PI) * H * .06 : 0);
+      person(pl.x, pl.y + 18, H * .3, mode === 'pick' ? '#fb7185' : col, 0, S.ph === 'cast' || (S.ph === 'fly' && mode === 'reveal') ? .8 : .15, 0, { rq: 1 }); bp.y = pl.y - H * (S.ph === 'cast' ? .22 : .05) - (S.ph === 'cast' ? Math.sin(Math.min(1, (S.t - S.castT) * 2) * Math.PI) * H * .06 : 0);
       if (S.fly) { var f = S.fly, u3 = clamp((S.t - f.t0) / f.T, 0, 1); bp.x = lerp(f.x0, f.x1, u3); bp.y = lerp(f.y0, f.y1, u3) - Math.sin(Math.PI * u3) * H * (f.arc || .16); bp.r *= 1 - .35 * u3; S.gy = lerp(f.y0 + 30, f.y1, u3) + 3; if (u3 >= 1 && S.ph === 'fly') { S.bnT = S.t; settle(); } if (S.ph === 'res' && S.res && S.res.reach) { var rr2 = clamp((S.t - S.rt) / .6, 0, 1); bp.x = lerp(f.x1, f.x0, rr2); bp.y = lerp(f.y1, f.y0, rr2) - Math.sin(Math.PI * rr2) * H * .14; bp.r = Math.max(5, W * .013) * (.65 + .35 * rr2); } }
       if (S.fly && S.ph === 'res' && S.res && !S.res.reach && S.bnT != null) { var bk = S.t - S.bnT, bh = H * .11 * Math.exp(-bk * 3.2) * Math.abs(Math.sin(bk * 7.5)); bp.y = S.fly.y1 - bh; bp.x = S.fly.x1 + bk * W * .05 * (S.fly.x1 < W / 2 ? -1 : 1) * .6; S.gy = S.fly.y1 + 3; if (bk < .5) { g.strokeStyle = 'rgba(255,255,255,' + (.5 * (1 - bk * 2)) + ')'; g.lineWidth = 2; g.beginPath(); g.ellipse(S.fly.x1, S.fly.y1 + 3, W * .02 * (1 + bk * 6), W * .006 * (1 + bk * 6), 0, 0, TWO); g.stroke(); } }
       ball(bp.x, bp.y, bp.r);

@@ -9,9 +9,12 @@
     futbol: { n: 'Fútbol', c: '#00FF88', rgb: '0,255,136', ico: '<circle cx="12" cy="12" r="9"/><path d="M12 8.2l3.5 2.5-1.3 4.1H9.8L8.5 10.7z"/><path d="M12 3v5.2M20.6 9.5l-5.1 1.2M17.4 19.4l-3.2-4.6M6.6 19.4l3.2-4.6M3.4 9.5l5.1 1.2"/>' },
     baloncesto: { n: 'Baloncesto', c: '#FB923C', rgb: '251,146,60', ico: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6c3.2 3 3.2 10.8 0 12.8M18.4 5.6c-3.2 3-3.2 10.8 0 12.8"/>' },
     tenis: { n: 'Tenis y pádel', c: '#FACC15', rgb: '250,204,21', ico: '<ellipse cx="9.5" cy="9.5" rx="5.2" ry="6.4" transform="rotate(-45 9.5 9.5)"/><path d="M13.6 13.6L20 20M6.2 6.2l6.4 6.4M9 4l6.4 6.4"/><circle cx="19" cy="6" r="1.8"/>' },
-    running: { n: 'Running', c: '#22D3EE', rgb: '34,211,238', ico: '<circle cx="15" cy="4.5" r="1.9"/><path d="M12.2 8.6l3 1.8-1.6 3.7 3.3 2.2.4 4.2M12.2 8.6L9 12.4l-3.2.6M13.6 14.1l-3.2 3.2-3.6.7"/>' }
+    running: { n: 'Running', c: '#22D3EE', rgb: '34,211,238', ico: '<circle cx="15" cy="4.5" r="1.9"/><path d="M12.2 8.6l3 1.8-1.6 3.7 3.3 2.2.4 4.2M12.2 8.6L9 12.4l-3.2.6M13.6 14.1l-3.2 3.2-3.6.7"/>' },
+    boxeo: { n: 'Boxeo', c: '#F43F5E', rgb: '244,63,94', ico: '<path d="M8 10.5V7.5A4.5 4.5 0 0112.5 3h1A4.5 4.5 0 0118 7.5v4.2a5.3 5.3 0 01-5.3 5.3H10a2 2 0 01-2-2z"/><path d="M8 13.5H6.4a1.9 1.9 0 010-3.8H8M9.5 17v3.5h7V16M11 7.5h4"/>' }
   };
-  KG.order = ['futbol', 'baloncesto', 'tenis', 'running'];
+  KG.order = ['futbol', 'baloncesto', 'tenis', 'running', 'boxeo'];
+  /* cada juego declara en qué deportes tiene sentido (data-sports en #kg) */
+  (function () { var el = document.getElementById('kg'), ds = el && el.getAttribute('data-sports'); if (ds) { var l = ds.split(',').filter(function (k) { return KG.sports[k]; }); if (l.length) KG.order = l; } })();
 
   /* ───── almacenamiento seguro ───── */
   KG.get = function (k, d) { try { var v = localStorage.getItem('kg_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
@@ -38,6 +41,7 @@
   try { localStorage.removeItem('kg_sport'); } catch (e) {}
   KG.sport = ssGet() || 'futbol'; if (!KG.sports[KG.sport]) KG.sport = 'futbol';
   try { var q = new URLSearchParams(location.search).get('d'); if (q && KG.sports[q]) KG.sport = q; } catch (e) {}
+  if (KG.order.indexOf(KG.sport) < 0) KG.sport = KG.order[0];
   function applyTheme() {
     var s = KG.sports[KG.sport], r = document.documentElement;
     r.style.setProperty('--kc', s.c); r.style.setProperty('--kcr', s.rgb);

@@ -19,7 +19,7 @@
   }
   function makeOpps() {
     var c = C(), real = KG.shuffle(c.real).slice(0, 3).map(function (x) { return { n: x[0], r: x[1], inv: false }; }),
-      inv = KG.shuffle(KGC.invented).slice(0, 2).map(function (n) { return { n: n, r: 62 + Math.floor(Math.random() * 11), inv: true }; }), list = real.concat(inv);
+      inv = (TEAM() ? KG.shuffle(KGC.invented).slice(0, 2) : [KG.person(Math.random).full, KG.person(Math.random).full]).map(function (n) { return { n: n, r: 62 + Math.floor(Math.random() * 11), inv: true }; }), list = real.concat(inv);
     list.sort(function (a, b) { return a.r - b.r; }); /* de menos a más difícil */
     list.forEach(function (t) { t.star = starOf(t); t.att = t.r + (Math.random() * 6 - 3); t.def = t.r + (Math.random() * 6 - 3); t.gk = t.r + (Math.random() * 8 - 4); });
     return list;
@@ -28,37 +28,47 @@
   /* ───── pantallas ───── */
   function root(html, cls) { stage.innerHTML = '<div class="cr ' + (cls || '') + '">' + html + '</div>'; }
   function intro() {
-    cancelAnimationFrame(shotRaf); if (window.KGP) KGP.stop(); if (window.KGT) KGT.stop(); var c = C(), best = KG.get('carrera_' + KG.sport, 0); S = { name: '', picks: [], rerolls: 1, table: null, round: 0, rec: { w: 0, d: 0, l: 0, gf: 0, ga: 0 }, score: 0 };
+    cancelAnimationFrame(shotRaf); if (window.KGP) KGP.stop(); if (window.KGT) KGT.stop(); var c = C(), best = KG.get('carrera_' + KG.sport, 0); S = { name: '', picks: [], skills: {}, rerolls: 1, table: null, round: 0, rec: { w: 0, d: 0, l: 0, gf: 0, ga: 0 }, score: 0 };
     root('<div class="cr-intro"><small class="kg-mono">' + c.season + ' · ' + KG.sports[KG.sport].n + '</small><h2>Tu <em>temporada</em> completa</h2>' +
-      '<p>Monta tu equipo con cartas al azar, juega una <b>liga a doble vuelta de 10 jornadas</b> contra clubes reales e inventados y, si acabas entre los cuatro primeros, la <b>semifinal y la final</b> (con prórroga y penaltis). Cada partido se <b>juega de verdad</b>: mueves a tu jugador, pasas, robas y defiendes, y cada disparo se ejecuta con <b>3 barras</b> (dirección, altura y potencia) que paras con un toque. Las jugadas perfectas suman puntos extra.</p>' +
-      '<label class="cr-name"><span class="kg-mono">Nombre de tu equipo</span><input id="cr-nm" maxlength="20" placeholder="' + c.team + '" autocomplete="off"></label>' +
+      '<p>' + ({ futbol: 'Ficha a 3 jugadores, cada uno con su habilidad, y juega una <b>liga a doble vuelta de 10 jornadas</b>. Si acabas entre los cuatro primeros, <b>semifinal y final</b> con prórroga y penaltis. Mueves, pasas, robas y cada disparo se ejecuta con barras.', baloncesto: 'Ficha a 3 jugadores, cada uno con su habilidad, y juega una <b>liga a doble vuelta de 10 jornadas</b>. Cuanto más lejos tiras, más difícil. Los cuatro primeros juegan <b>semifinal y final</b>.', tenis: 'Elige a tu tenista entre tres estilos y juega la temporada <b>punto a punto</b>: saque con barras y peloteo hasta que alguien falla.', running: 'Elige a tu velocista entre tres estilos y corre la temporada: cada cita es una <b>final de 100 m al mejor de 3 series</b>.', boxeo: 'Elige a tu boxeador entre tres estilos y pelea la temporada: <b>3 asaltos</b> por velada, esquiva, contragolpea y busca el KO.' }[KG.sport] || '') + '</p>' +
+      (TEAM() ? '<label class="cr-name"><span class="kg-mono">Nombre de tu equipo</span><input id="cr-nm" maxlength="20" placeholder="' + c.team + '" autocomplete="off"></label>' : '') +
       '<div class="tr-meta"><span><b>10</b>jornadas</span><span><b>2</b>eliminatorias</span><span><b>' + (best || '—') + '</b>tu récord</span></div>' +
-      '<button class="kg-btn pri" id="cr-go" type="button">Elegir mi equipo</button><p class="cr-fine">Los clubes y selecciones se nombran solo como referencia. Las plantillas, valoraciones y resultados son ficticios y no oficiales.</p></div>');
-    KG.$('#cr-go').addEventListener('click', function () { S.name = clean(KG.$('#cr-nm').value) || c.team; draft(0); });
+      '<button class="kg-btn pri" id="cr-go" type="button">' + (TEAM() ? 'Elegir mis fichajes' : 'Elegir deportista') + '</button><p class="cr-fine">Los clubes y selecciones se nombran solo como referencia. Las plantillas, valoraciones y resultados son ficticios y no oficiales.</p></div>');
+    KG.$('#cr-go').addEventListener('click', function () { var nm0 = KG.$('#cr-nm'); S.name = (nm0 && clean(nm0.value)) || c.team; draft(0); });
   }
-  function cardsFor(slot, used) {
-    var c = C(), pos = c.slots[slot][1], pool = (KG.DB[KG.sport][pos] || []).filter(function (p) { return used.indexOf(p.name) < 0; }), out = [], sh = KG.shuffle(pool);
-    var lg = sh.filter(function (p) { return p.leg; }), nl = sh.filter(function (p) { return !p.leg; });
-    out = nl.slice(0, 3); if (Math.random() < .35 && lg.length) out[Math.floor(Math.random() * 3)] = lg[0]; return out.slice(0, 3);
+  /* ───── fichajes: cada jugador trae UNA habilidad (no hay medias). En deportes individuales eliges a tu deportista ───── */
+  var SK = {
+    futbol: [['fire', 'Tiro en llamas', 'DEL', 'Delantero', '2 por partido: una barra extra muy rápida; si la clavas, el balón entra aunque el portero adivine.'], ['curve', 'Tiro con efecto', 'DEL', 'Delantero', 'Tus disparos se cierran y el portero rival llega peor.'], ['robo', 'Robo limpio', 'DEF', 'Defensa', '+30 % de acierto en las entradas y menos espera entre una y otra.'], ['control', 'Control bajo presión', 'MED', 'Centrocampista', 'Te roban un 30 % menos cuando conduces.'], ['save', 'Parada salvadora', 'POR', 'Portero', 'Si te marcan 4 tiros seguidos, el siguiente lo paras seguro.']],
+    baloncesto: [['tirador', 'Francotirador', 'Escolta', 'Escolta', 'Las zonas verdes de tus triples son mucho más anchas.'], ['mate', 'Mate imparable', 'Pívot', 'Pívot', 'Cerca del aro, con 2 de 3 barras en verde, entra seguro.'], ['tapon', 'Muro', 'Ala-pívot', 'Ala-pívot', 'Tapar el tiro rival es mucho más fácil.'], ['robo', 'Manos rápidas', 'Base', 'Base', '+30 % de acierto en los robos y menos espera entre uno y otro.'], ['control', 'Bote seguro', 'Alero', 'Alero', 'Te roban un 30 % menos cuando botas.']],
+    tenis: [['saque', 'Cañonero', '', 'Saque', 'Tus buenos saques acaban en ace mucho más a menudo.'], ['fondo', 'Muro de fondo', '', 'Fondo de pista', 'Llegas a bolas más abiertas: alcance +35 %.'], ['toque', 'Manos de seda', '', 'Toque', 'Tienes más margen para golpear a tiempo.'], ['zurdo', 'Efecto endiablado', '', 'Efectos', 'Al rival le cuesta más devolver tus golpes.'], ['mental', 'Cabeza fría', '', 'Mental', 'Tu segundo saque nunca es falta.']],
+    running: [['salida', 'Reacción explosiva', '', 'Salida', 'Si reaccionas rápido al disparo, sales lanzado.'], ['punta', 'Velocidad punta', '', 'Velocidad', 'Tu velocidad máxima es mayor.'], ['fondo', 'Resistencia', '', 'Fondo', 'Te cansas la mitad.'], ['cadencia', 'Cadencia perfecta', '', 'Ritmo', 'Más margen en el ritmo de los toques.'], ['remate', 'Remate final', '', 'Final', 'En los últimos 30 m aceleras un 12 % más.']],
+    boxeo: [['pegador', 'Pegador', '', 'Potencia', 'Tus golpes hacen un 35 % más de daño.'], ['estilista', 'Estilista', '', 'Esquiva', 'Más margen para esquivar.'], ['fajador', 'Fajador', '', 'Aguante', 'Aguantas un 30 % más de castigo.'], ['rapido', 'Manos rápidas', '', 'Velocidad', 'Golpeas más rápido y gastas menos energía.'], ['contra', 'Contragolpeador', '', 'Contra', 'Tras una esquiva, tu contragolpe hace el doble.']]
+  };
+  var TEAM = function () { return KG.sport === 'futbol' || KG.sport === 'baloncesto'; };
+  function poolOf(pos) { var db = KG.DB[KG.sport] || {}, out = []; if (pos && db[pos]) return db[pos].slice(); Object.keys(db).forEach(function (k) { out = out.concat(db[k]); }); return out; }
+  function cardsFor(used) {
+    var list = KG.shuffle(SK[KG.sport].filter(function (k) { return !S.skills[k[0]]; })).slice(0, 3);
+    return list.map(function (k) { var pool = KG.shuffle(poolOf(k[2]).filter(function (p) { return used.indexOf(p.name) < 0; })); var p = pool[0] || { name: KG.person(Math.random).full, country: '' }; return { p: p, k: k }; });
   }
   function draft(i, keep) {
-    var c = C(), used = S.picks.map(function (p) { return p.name; });
-    if (i >= c.slots.length) return squad();
-    var cards = keep || cardsFor(i, used); S.cur = cards; S.lock = false;
-    root('<div class="cr-draft"><div class="cr-dh"><small class="kg-mono">Fichaje ' + (i + 1) + ' de ' + c.slots.length + '</small><h2>' + c.slots[i][0] + '</h2><p>Elige una de estas tres cartas. Una nueva carta no se repite en tu plantilla.</p></div>' +
-      '<div class="cr-cards">' + cards.map(function (p, k) { return '<button type="button" class="cr-card' + (p.leg ? ' leg' : '') + '" data-k="' + k + '" style="--d:' + k * 90 + 'ms">' + (p.leg ? '<em class="cr-lg">LEYENDA</em>' : '') + '<b class="cr-r">' + p.r + '</b><strong>' + KG.esc(p.name) + '</strong><span>' + KG.esc(p.country) + (p.club ? ' · ' + KG.esc(p.club) : '') + '</span></button>'; }).join('') + '</div>' +
-      '<div class="cr-dl"><div class="cr-line">' + c.slots.map(function (s, k) { return '<i class="' + (k < i ? 'd' : k === i ? 'c' : '') + '">' + (S.picks[k] ? KG.esc(S.picks[k].name.split(' ').slice(-1)[0]) : s[0].split(' ')[0]) + '</i>'; }).join('') + '</div><button type="button" class="kg-btn" id="cr-rr"' + (S.rerolls ? '' : ' disabled') + '>Cambiar cartas (' + S.rerolls + ')</button></div></div>');
-    KG.$$('.cr-card').forEach(function (b) { b.addEventListener('click', function () { if (S.lock) return; S.lock = true; var p = cards[+b.dataset.k]; S.picks.push(p); KG.sfx.ok(); b.classList.add('sel'); setTimeout(function () { draft(i + 1); }, 320); }); });
+    var team = TEAM(), N = team ? 3 : 1, used = S.picks.map(function (x) { return x.p.name; });
+    if (i >= N) return squad();
+    var cards = keep || cardsFor(used); S.cur = cards; S.lock = false;
+    root('<div class="cr-draft"><div class="cr-dh"><small class="kg-mono">' + (team ? 'Fichaje ' + (i + 1) + ' de ' + N : 'Tu deportista') + '</small><h2>' + (team ? 'Elige un fichaje' : 'Elige con quién compites') + '</h2><p>' + (team ? 'Cada jugador trae una habilidad que usarás en todos tus partidos.' : 'Cada uno juega distinto. Te quedas con uno para toda la temporada.') + '</p></div>' +
+      '<div class="cr-cards">' + cards.map(function (c0, k) { var p = c0.p; return '<button type="button" class="cr-card cr-fc" data-k="' + k + '" style="--d:' + k * 90 + 'ms"><small class="kg-mono">' + KG.esc(c0.k[3]) + '</small><b class="cr-skn">' + KG.esc(c0.k[1]) + '</b><span class="cr-skd">' + KG.esc(c0.k[4]) + '</span><strong>' + KG.esc(p.name) + '</strong><span>' + KG.esc(p.country || '') + (p.club && team ? ' · ' + KG.esc(p.club) : '') + '</span></button>'; }).join('') + '</div>' +
+      '<div class="cr-dl"><div class="cr-line">' + (team ? [0, 1, 2].map(function (k) { return '<i class="' + (k < i ? 'd' : k === i ? 'c' : '') + '">' + (S.picks[k] ? KG.esc(S.picks[k].k[1]) : 'Fichaje ' + (k + 1)) + '</i>'; }).join('') : '') + '</div><button type="button" class="kg-btn" id="cr-rr"' + (S.rerolls ? '' : ' disabled') + '>Otras opciones (' + S.rerolls + ')</button></div></div>');
+    KG.$$('.cr-card').forEach(function (b) { b.addEventListener('click', function () { if (S.lock) return; S.lock = true; var c0 = cards[+b.dataset.k]; S.picks.push(c0); S.skills[c0.k[0]] = 1; KG.sfx.ok(); b.classList.add('sel'); setTimeout(function () { draft(i + 1); }, 320); }); });
     KG.$('#cr-rr').addEventListener('click', function () { if (S.rerolls > 0) { S.rerolls--; KG.sfx.tick(); draft(i); } });
   }
   function squad() {
-    var c = C(), ov = Math.round(S.picks.reduce(function (a, p) { return a + p.r; }, 0) / S.picks.length);
-    S.my = { r: ov, att: avg(S.picks, c.att), def: avg(S.picks, c.def), gk: S.picks[c.gk].r }; S.opps = makeOpps();
-    S.table = [{ n: S.name, me: true, r: ov, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0 }].concat(S.opps.map(function (o) { return { n: o.n, r: o.r, o: o, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0 }; }));
-    root('<div class="cr-squad"><small class="kg-mono">Tu plantilla</small><h2>' + KG.esc(S.name) + ' · valoración <em>' + ov + '</em></h2><div class="cr-sq">' + S.picks.map(function (p, k) { return '<div class="cr-sp' + (p.leg ? ' leg' : '') + '"><b>' + p.r + '</b><span><strong>' + KG.esc(p.name) + '</strong><small>' + c.slots[k][0] + ' · ' + KG.esc(p.country) + '</small></span></div>'; }).join('') + '</div>' +
-      '<div class="tr-meta"><span><b>' + Math.round(S.my.att) + '</b>ataque</span><span><b>' + Math.round(S.my.def) + '</b>defensa</span><span><b>' + Math.round(S.my.gk) + '</b>' + (KG.sport === 'futbol' ? 'portero' : 'clave') + '</span></div><button class="kg-btn pri" id="cr-st" type="button">Empezar la temporada</button></div>');
-    KG.$('#cr-st').addEventListener('click', function () { if (KG.sport === 'futbol') skillsPick(hub); else hub(); });
+    var team = TEAM(), base = 78; S.my = { r: base, att: base, def: base, gk: base }; S.opps = makeOpps();
+    if (!team) S.name = S.picks[0].p.name;
+    S.table = [{ n: S.name, me: true, r: base, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0 }].concat(S.opps.map(function (o) { return { n: o.n, r: o.r, o: o, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0 }; }));
+    root('<div class="cr-squad"><small class="kg-mono">' + (team ? 'Tus fichajes' : 'Tu deportista') + '</small><h2>' + KG.esc(S.name) + '</h2><div class="cr-sq">' + S.picks.map(function (x) { return '<div class="cr-sp"><b class="cr-skn">' + KG.esc(x.k[1]) + '</b><span><strong>' + KG.esc(x.p.name) + '</strong><small>' + KG.esc(x.k[4]) + '</small></span></div>'; }).join('') + '</div>' +
+      '<button class="kg-btn pri" id="cr-st" type="button">Empezar la temporada</button></div>');
+    KG.$('#cr-st').addEventListener('click', function () { hub(); });
   }
+
   function sorted() { return S.table.slice().sort(function (a, b) { return b.p - a.p || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf; }); }
   function hub() {
     var c = C(), opp = S.final ? S.final : S.opps[S.round % S.opps.length], rank = sorted(), ko = S.final ? (S.koStage === 'semi' ? 'Semifinal' : 'Gran final') : '', leg = !S.final && S.round >= S.opps.length ? ' · vuelta' : '';
@@ -72,27 +82,6 @@
   }
 
   /* Habilidades (fútbol, v1): eliges 3 de 5 antes de empezar la temporada */
-  var SKILLS = [
-    ['fire', 'Tiro en llamas', 'Delantero', '2 por partido: una barra extra muy rápida; si la clavas, el balón sale en llamas y entra aunque el portero adivine.'],
-    ['curve', 'Tiro con efecto', 'Delantero', 'Tus disparos se cierran: el portero rival llega peor (−6 a su nivel).'],
-    ['robo', 'Robo limpio', 'Defensa', '+30 % de acierto en las entradas y menos espera entre una y otra.'],
-    ['control', 'Control bajo presión', 'Mediocentro', 'Te roban un 30 % menos cuando conduces el balón.'],
-    ['save', 'Parada salvadora', 'Portero', 'Si te marcan 4 tiros seguidos, el siguiente lo paras seguro.']
-  ];
-  function skillsPick(next) {
-    var pick = {};
-    function paint() {
-      var n = Object.keys(pick).length;
-      KG.$$('.cr-sk button').forEach(function (b) { b.classList.toggle('on', !!pick[b.dataset.k]); b.disabled = !pick[b.dataset.k] && n >= 3; });
-      var go = KG.$('#cr-skgo'); go.disabled = n !== 3; go.textContent = n === 3 ? 'Empezar con estas 3' : 'Elige ' + (3 - n) + ' más';
-    }
-    root('<div class="cr-skw"><small class="kg-mono">Habilidades</small><h2>Elige <em>3 de 5</em></h2><p>Cada habilidad cambia cómo juega tu equipo durante toda la temporada.</p><div class="cr-sk">' +
-      SKILLS.map(function (k) { return '<button type="button" data-k="' + k[0] + '"><small>' + k[2] + '</small><b>' + k[1] + '</b><span>' + k[3] + '</span></button>'; }).join('') + '</div><button class="kg-btn pri" id="cr-skgo" type="button" disabled>Elige 3 más</button></div>');
-    KG.$$('.cr-sk button').forEach(function (b) { b.addEventListener('click', function () { if (pick[b.dataset.k]) delete pick[b.dataset.k]; else if (Object.keys(pick).length < 3) pick[b.dataset.k] = 1; KG.beep(520, .05, 'triangle', .04); paint(); }); });
-    KG.$('#cr-skgo').addEventListener('click', function () { S.skills = pick; next(); });
-    paint();
-  }
-
   /* ───── partido ───── */
   var M = null;
   /* Dificultad dinámica: el rival rinde más si va arriba en la tabla, en la vuelta, en la fase final y si vienes lanzado */
@@ -172,7 +161,7 @@
   function shotView(mode, info, done) {
     var host = stage.querySelector('.pt') || stage.querySelector('.cr'), sk = (KG.sport === 'futbol' && S.skills) || {};
     function go(fire) {
-      KGT.shot({ host: host, sport: KG.sport, mode: mode, fire: fire, autoSave: mode === 'save' && sk.save && (S.goalsRow || 0) >= 4, rating: info.rating - (mode === 'shoot' && sk.curve ? 6 : 0), label: info.label || '', done: function (r) {
+      KGT.shot({ host: host, sport: KG.sport, mode: mode, fire: fire, autoSave: mode === 'save' && sk.save && (S.goalsRow || 0) >= 4, rating: info.rating - (mode === 'shoot' && sk.curve ? 6 : 0), label: info.label || '', btype: info.btype, side: info.side || 0, bsk: KG.sport === 'baloncesto' ? (S.skills || {}) : null, done: function (r) {
         S.sh = (S.sh || 0) + 1; if (r && r.perfect) S.perf = (S.perf || 0) + 1;
         if (r && r.fireTried) S.fireLeft = Math.max(0, (S.fireLeft || 0) - 1);
         if (mode === 'save' && r) S.goalsRow = r.out === 'gol' ? (S.goalsRow || 0) + 1 : 0;
