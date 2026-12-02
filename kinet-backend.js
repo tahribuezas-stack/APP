@@ -224,7 +224,7 @@
   // Token de la sesión real de Supabase (necesario para que RLS identifique al usuario)
   async function getAccessToken() {
     try {
-      const c = initSupabase();
+      const c = initSupabase() || (isStrictlyAuthenticatedUser() ? await getClientAsync(4000) : null);
       if (c && c.auth) {
         const { data } = await c.auth.getSession();
         return (data && data.session && data.session.access_token) || null;
@@ -376,12 +376,94 @@
     return mk('other', m || 'Algo ha fallado. Vuelve a intentarlo en unos segundos.');
   }
 
+  // v90 · SESIÓN: la sesión real la guarda la librería de Supabase (clave SB_STORAGE_KEY). Los datos kinet_* solo dicen quién eras en
+  // este dispositivo; nunca prueban que el servidor te siga reconociendo. Por eso todo lo que dependa de la sesión la pregunta aquí.
+  const SB_LIB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';
+  const SB_STORAGE_KEY = 'sb-bhqgsbtkwdxdxlvlcaes-auth-token';
+  let sbLibPromise = null;
+  // Si una página no trae la librería, se carga aquí una sola vez (antes, Vestuario y Ficha funcionaban sin sesión real)
+  function ensureSupabaseLib(timeoutMs) {
+    if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve(true);
+    if (!sbLibPromise) {
+      sbLibPromise = new Promise(function (res) {
+        try {
+          const sc = document.createElement('script'); sc.src = SB_LIB_URL; sc.async = true;
+          sc.onload = function () { res(!!(window.supabase && window.supabase.createClient)); };
+          sc.onerror = function () { res(false); };
+          (document.head || document.documentElement).appendChild(sc);
+        } catch (e) { res(false); }
+      });
+    }
+    return Promise.race([sbLibPromise, new Promise(function (r) { setTimeout(function () { r(false); }, timeoutMs || 8000); })]);
+  }
   function initSupabase() {
     if (sbClient) return sbClient;
     if (window.supabase && typeof window.supabase.createClient === 'function') {
-      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      try { sbClient.auth.onAuthStateChange(function (ev, sess) { setTimeout(function () { onAuthEvent(ev, sess); }, 0); }); } catch (e) {}
     }
     return sbClient;
+  }
+  async function getClientAsync(timeoutMs) {
+    if (initSupabase()) return sbClient;
+    await ensureSupabaseLib(timeoutMs);
+    return initSupabase();
+  }
+  function hasStoredSession() { try { return !!localStorage.getItem(SB_STORAGE_KEY); } catch (e) { return false; } }
+  // 'ok' = el servidor te reconoce · 'ended' = la sesión ya no existe (no es la red) · 'unknown' = sin red o sin librería: no se decide nada
+  async function sessionState(timeoutMs) {
+    const c = await getClientAsync(timeoutMs || 8000);
+    if (!c || !c.auth) return { state: 'unknown' };
+    let sess = null;
+    try {
+      const r = await Promise.race([c.auth.getSession(), new Promise(function (res) { setTimeout(function () { res(null); }, timeoutMs || 8000); })]);
+      sess = r && r.data && r.data.session;
+    } catch (e) {}
+    if (sess) return { state: 'ok', session: sess };
+    if (!hasStoredSession() && navigator.onLine !== false) return { state: 'ended' };
+    return { state: 'unknown' };
+  }
+  let localSignOut = false;
+  async function signOutHere() {
+    // Solo en ESTE dispositivo: el modo global de Supabase cerraba también la sesión del móvil, del PC y de la app instalada
+    localSignOut = true;
+    try { const c = initSupabase(); if (c && c.auth) await c.auth.signOut({ scope: 'local' }); } catch (e) {}
+  }
+  const PUBLIC_PAGE_RE = /^(index|login|restablecer|legal|condiciones|privacidad|offline|soporte|tutorial|movil)\.html$/;
+  function onPublicPage() {
+    const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    return PUBLIC_PAGE_RE.test(page) || /\/(blog|juegos|herramientas)\//.test(location.pathname);
+  }
+  function onAuthEvent(ev, sess) {
+    if (ev === 'SIGNED_IN' || ev === 'TOKEN_REFRESHED' || (ev === 'INITIAL_SESSION' && sess)) { hideSessionEnded(); return; }
+    if ((ev === 'SIGNED_OUT' || ev === 'INITIAL_SESSION') && !sess && !localSignOut) {
+      // Se comprueba otra vez tras un instante: un fallo de red nunca se confunde con una sesión cerrada
+      setTimeout(async function () {
+        if (localSignOut || onPublicPage() || !isStrictlyAuthenticatedUser()) return;
+        const st = await sessionState(8000);
+        if (st.state === 'ended') showSessionEnded();
+      }, 1200);
+    }
+  }
+  function loginUrlBack() {
+    const here = (location.pathname.split('/').pop() || 'app.html') + location.search;
+    return 'login.html?expired=1&next=' + encodeURIComponent(here);
+  }
+  function hideSessionEnded() { const d = document.getElementById('kx-sess-ended'); if (d) d.remove(); }
+  function showSessionEnded() {
+    try {
+      window.dispatchEvent(new CustomEvent('kinet:session-ended'));
+      if (document.getElementById('kx-sess-ended') || sessionStorage.getItem('kx_sess_dismissed')) return;
+      const d = document.createElement('div');
+      d.id = 'kx-sess-ended';
+      d.setAttribute('role', 'alert');
+      d.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (innerWidth < 768 ? 88 : 16) + 'px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:100003;width:min(92vw,470px);box-sizing:border-box;display:flex;gap:10px;align-items:center;background:#0F1215;border:1px solid #00FF66;border-radius:14px;padding:10px 12px;color:#E2E8F0;font:500 13px/1.4 Inter,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
+      d.innerHTML = '<span style="flex:1">Tu sesión se ha cerrado en este dispositivo. Vuelve a entrar para que tus cambios se guarden en la nube; no pierdes nada de lo que tienes aquí.</span>' +
+        '<a href="' + loginUrlBack() + '" style="flex:none;background:#00FF66;color:#04060A;font-weight:800;border-radius:10px;padding:8px 12px;text-decoration:none">Entrar</a>' +
+        '<button type="button" aria-label="Cerrar aviso" style="flex:none;background:none;border:0;color:#94A3B8;font-size:18px;cursor:pointer;padding:2px 4px">×</button>';
+      d.querySelector('button').onclick = function () { try { sessionStorage.setItem('kx_sess_dismissed', '1'); } catch (e) {} d.remove(); };
+      (document.body || document.documentElement).appendChild(d);
+    } catch (e) {}
   }
 
   // Claves temporales (traspasos entre pantallas, avisos, OAuth a medias): no tienen sentido en la nube ni en otros dispositivos
@@ -1108,6 +1190,9 @@
 
   const KinetBackend = {
     getClient: initSupabase,
+    getClientAsync: getClientAsync,
+    sessionState: sessionState,
+    signOutHere: signOutHere,
     syncPrivilegedFromServer,
     compressAvatar: compressAvatarDataUrl,
     refreshUI: refreshDOMAvatarsAndProfileUI,
@@ -1230,10 +1315,7 @@
     },
 
     async resetAndStartCleanGuestSession() {
-      try {
-        const sb = initSupabase();
-        if (sb && sb.auth) await sb.auth.signOut();
-      } catch (e) {}
+      await signOutHere();
 
       Object.keys(localStorage).forEach((k) => {
         if (k.startsWith('kinet_') || k.startsWith('sb-') || k.includes('supabase')) {
@@ -1269,7 +1351,7 @@
         let authData = null;
         try {
           const meta = { full_name: fullName, handle: cleanHandle, phone: phone || '', birth_date: birthDate || '', consents: consents || null };
-          const sbs = initSupabase();
+          const sbs = initSupabase() || await getClientAsync(8000);
           if (sbs && sbs.auth) {
             const r = await sbs.auth.signUp({ email: cleanEmail, password: password, options: { data: meta, emailRedirectTo: location.origin + '/login.html?confirmado=1' } });
             if (r.error) throw r.error;
@@ -1335,7 +1417,8 @@
       let foundProfile = null;
       let authedUserId = null;
       let lookupEmail = cleanInput;
-      const sbc = (window.KinetBackend && window.KinetBackend.getClient) ? window.KinetBackend.getClient() : null;
+      // Con la librería de Supabase siempre: entrar por la API directa dejaba la sesión sin guardar (la app te daba por dentro y el servidor no)
+      const sbc = initSupabase() || await getClientAsync(8000);
 
       if (password) {
         // Solo se entra con el correo: averiguar el correo a partir del @usuario dejaba ver el email de cualquiera
@@ -1791,10 +1874,7 @@
       if (isStrictlyAuthenticatedUser()) {
         await this.pushLocalStateToCloud();
       }
-      try {
-        const sb = initSupabase();
-        if (sb && sb.auth) await sb.auth.signOut();
-      } catch (e) {}
+      await signOutHere();
       Object.keys(localStorage).forEach((k) => {
         if (k.startsWith('kinet_') || k.startsWith('sb-') || k.includes('supabase')) {
           localStorage.removeItem(k);
@@ -1805,28 +1885,8 @@
 
   KinetBackend.authError = kinetAuthError;
 
-  // Sesión caducada: la app te daba por dentro (datos guardados en el navegador) pero el servidor ya no te reconocía,
-  // así que nada se guardaba en la nube. Ahora se avisa una vez por visita con un botón para volver a entrar.
-  (function sessionWatch() {
-    const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-    if (/^(index|login|restablecer|legal|condiciones|privacidad|offline|soporte|tutorial|movil)\.html$/.test(page) || location.pathname.indexOf('/blog/') >= 0 || location.pathname.indexOf('/juegos/') >= 0 || location.pathname.indexOf('/herramientas/') >= 0) return;
-    setTimeout(async function () {
-      try {
-        if (!isStrictlyAuthenticatedUser()) return;
-        if (sessionStorage.getItem('kx_sess_warned')) return;
-        if (await getAccessToken()) return;
-        sessionStorage.setItem('kx_sess_warned', '1');
-        const d = document.createElement('div');
-        d.setAttribute('role', 'alert');
-        d.style.cssText = 'position:fixed;left:50%;bottom:calc(' + (innerWidth < 768 ? 88 : 16) + 'px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:100003;width:min(92vw,460px);box-sizing:border-box;display:flex;gap:10px;align-items:center;background:#0F1215;border:1px solid #00FF66;border-radius:14px;padding:10px 12px;color:#E2E8F0;font:500 13px/1.35 Inter,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6)';
-        d.innerHTML = '<span style="flex:1">Tu sesión ha caducado. Vuelve a entrar para que tus cambios se guarden en la nube.</span>' +
-          '<a href="login.html" style="flex:none;background:#00FF66;color:#04060A;font-weight:800;border-radius:10px;padding:8px 12px;text-decoration:none">Entrar</a>' +
-          '<button type="button" aria-label="Cerrar aviso" style="flex:none;background:none;border:0;color:#94A3B8;font-size:18px;cursor:pointer;padding:2px 4px">×</button>';
-        d.querySelector('button').onclick = function () { d.remove(); };
-        (document.body || document.documentElement).appendChild(d);
-      } catch (e) {}
-    }, 3000);
-  })();
+  // Vigilante de sesión (v90): en páginas privadas se arranca el cliente; los eventos de Supabase (onAuthEvent) deciden si avisar.
+  if (!onPublicPage()) { try { getClientAsync(8000); } catch (e) {} }
   window.KinetBackend = KinetBackend;
   // Ayuda visual junto al campo @usuario (cada 30 días y único)
   window.KinetHandleUI = {
