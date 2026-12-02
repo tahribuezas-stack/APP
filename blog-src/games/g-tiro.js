@@ -141,6 +141,7 @@
   /* ───────── API ───────── */
   function shot(o) {
     stop(); var sp = o.sport, mode = o.mode, host = o.host, col = KG.sports[sp].c, rgb = KG.sports[sp].rgb, rating = o.rating || 75, S, FK = sp === 'futbol' && o.kind === 'falta', SIDE = FK ? (o.side | 0) : 0, stages = mode === 'shoot' ? (sp === 'tenis' && o.btype === 2 ? [STG.tenis[0], { k: 'p', n: 'TOQUE', zone: [.3, .62], sp: .9 }] : STG[FK ? 'falta' : sp]) : [], done0 = false;
+    var FIRE = mode === 'shoot' && sp === 'futbol' && !FK && !!o.fire; if (FIRE) stages = stages.concat([{ k: 'f', n: 'REMATE EN LLAMAS', zone: [.45, .55], sp: 1.85 }]);
     var btype = sp === 'baloncesto' ? (typeof o.btype === 'number' ? BTYPE[o.btype] : o.btype || BTYPE[(function () { var q = Math.random(); return q < .2 ? 0 : q < .6 ? 1 : 2; })()]) : null;
     var title = mode === 'reveal' ? (o.title || '') : mode === 'pick' ? (o.title || 'Elige tu lanzamiento') : mode === 'shoot' ? (sp === 'futbol' ? (FK ? 'Tu falta' : 'Tu disparo') : sp === 'baloncesto' ? btype.n + ' · ' + btype.pts + ' pts' : 'Tu saque') : (sp === 'futbol' ? 'Defiende el disparo' : 'Contesta el tiro');
     var chips = stages.map(function (s, i) { return '<i data-i="' + i + '"><em>' + (i + 1) + '</em>' + s.n + '</i>'; }).join('');
@@ -334,7 +335,7 @@
     function reticle(x, y, c) { g.save(); g.strokeStyle = c; g.shadowColor = c; g.shadowBlur = 12; g.lineWidth = 2.5; var r = 11 + Math.sin(S.t * 8) * 1.5; g.beginPath(); g.arc(x, y, r, 0, TWO); g.moveTo(x - r - 7, y); g.lineTo(x - 4, y); g.moveTo(x + 4, y); g.lineTo(x + r + 7, y); g.moveTo(x, y - r - 7); g.lineTo(x, y - 4); g.moveTo(x, y + 4); g.lineTo(x, y + r + 7); g.stroke(); g.restore(); }
     function ball(x, y, r) {
       var bc = sp === 'futbol' ? '#f8fafc' : sp === 'baloncesto' ? '#f97316' : '#d9f24b', i; S.trail = S.trail || []; if (S.ph === 'fly') { S.trail.push([x, y, r]); if (S.trail.length > 16) S.trail.shift(); } else if (S.trail.length) S.trail.shift();
-      for (var ti = 0; ti < S.trail.length; ti++) { var tp0 = S.trail[ti]; g.globalAlpha = ti / S.trail.length * .3; g.fillStyle = bc; g.beginPath(); g.arc(tp0[0], tp0[1], tp0[2] * (.35 + .6 * ti / S.trail.length), 0, TWO); g.fill(); } g.globalAlpha = 1;
+      for (var ti = 0; ti < S.trail.length; ti++) { var tp0 = S.trail[ti]; g.globalAlpha = ti / S.trail.length * (S.fire ? .85 : .3); g.fillStyle = S.fire ? (ti % 3 === 0 ? '#fde047' : ti % 3 === 1 ? '#fb923c' : '#ef4444') : bc; g.beginPath(); g.arc(tp0[0], tp0[1], tp0[2] * (.35 + .6 * ti / S.trail.length), 0, TWO); g.fill(); } g.globalAlpha = 1;
       var gy = S.gy != null ? S.gy : y + r * 1.5; S.gy = null; var ha = clamp(1 - (gy - y) / (r * 16), .1, .36); g.fillStyle = 'rgba(0,0,0,' + ha + ')'; g.beginPath(); g.ellipse(x, gy, Math.max(.5, r * (1.1 + Math.max(0, gy - y) / (r * 30))), Math.max(.5, r * .34), 0, 0, TWO); g.fill();
       g.save(); g.shadowColor = bc; g.shadowBlur = 14; var rg = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); rg.addColorStop(0, '#ffffff'); rg.addColorStop(1, sp === 'futbol' ? '#bcc6d4' : sp === 'baloncesto' ? '#d4570a' : '#aecb24'); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TWO); g.fill(); g.restore();
       g.save(); g.beginPath(); g.arc(x, y, r, 0, TWO); g.clip(); g.translate(x, y); g.rotate(S.spin || 0);
@@ -357,10 +358,11 @@
       var reachK = .34 + (rating - 75) / 600 + .4 * (T0 - .5), dxk = eu - .5, dyk = (ev - .32) * .5, dk = Math.hypot(dxk, dyk), fk = dk > 0 ? Math.min(1, reachK / dk) : 1;
       var ku = clamp(.5 + dxk * fk, .08, .92), kv = clamp(.32 + dyk / .5 * fk, .12, .9), hand = .095 + (rating - 75) / 1200;
       var out = 'gol', why = '', wd = null; if (u < -.03 || u > 1.03 || v > 1.075) out = 'fuera'; else if (Math.hypot(u - ku, (v - kv) * 1.25) < hand) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
+      if (FIRE) { var fz = stages[3].zone, fv = S.vals[3]; S.fire = fv >= fz[0] && fv <= fz[1]; if (S.fire && u >= 0 && u <= 1 && v <= 1) { out = 'gol'; why = ''; wd = null; ku = u < .5 ? clamp(u + .22, .1, .9) : clamp(u - .22, .1, .9); } }
       S.perfect = out === 'gol' && !why && q > .9 && (u < .16 || u > .84) && v > .45;
       var vis = out === 'parada' ? { u: lerp(ku, u, .85), v: lerp(kv, v, .85) } : { u: ku, v: kv };
       S.fly = { u: u, v: v, e: 0, t0: S.t, T: lerp(.62, .34, clamp(p, 0, 1)) + .12, tmax: 1 }; S.keeper = { x: Gq.x + vis.u * Gq.w, y: Gq.y + Gq.h - vis.v * Gq.h, t0: S.t + .06 };
-      S.res = { out: out, why: why, wood: wd, col: 1, u: u, v: v, p: p, perfect: S.perfect, dx: (ku - u) * 2 }; S.ph = 'fly';
+      S.res = { out: out, why: why, wood: wd, col: 1, u: u, v: v, p: p, perfect: S.perfect || !!S.fire, fire: !!S.fire, fireTried: FIRE, dx: (ku - u) * 2 }; S.ph = 'fly';
     }
     /* duelo: el tirador fija su disparo y lo entrega sin resolver */
     function deferred() {
@@ -401,6 +403,7 @@
     }
     function resolveFutSave() {
       var Gq = GL(), tg = S.tt, my = S.sel || { c: 1, r: 0 }, out, p = 0;
+      if (o.autoSave && !tg.off) { my = { c: tg.c, r: tg.r }; S.sel = my; out = 'parada'; S.auto = true; } else
       if (tg.off) out = 'fuera'; else { if (my.c === tg.c) p = .82 + (rating - 75) / 260 - (tg.r === 1 ? .16 : 0) - (my.r === tg.r ? 0 : .26); else if (Math.abs(my.c - tg.c) === 1 && my.c === 1) p = .1 + (rating - 70) / 400; out = Math.random() < clamp(p, 0, .93) ? 'parada' : 'gol'; }
       var u = [.17, .5, .83][tg.c] + (Math.random() - .5) * .1, v = tg.r ? .72 : .28, bs = ballStart(); if (tg.off) { u = Math.random() < .5 ? -.08 : 1.08; v = .5; }
       S.fly = { u: u, v: v, e: 0, t0: S.t, T: .62, tmax: 1 }; var ku = [.17, .5, .83][my.c], kv = my.r ? .72 : .28;
@@ -510,7 +513,7 @@
     function cast() { S.ph = 'cast'; }
     function settle() {
       if (S.ph === 'res') return; S.ph = 'res'; S.rt = S.t; var r = S.res, txt, c2; S.cheer = o.fav === false ? .12 : r.out === 'fuera' ? .4 : 1; S.fx = { t: S.t, mag: r.out === 'gol' ? (r.perfect ? 1.7 : 1.1) : r.out === 'parada' ? 1.3 : .4, c: r.out === 'gol' ? rgb : r.out === 'parada' ? '251,191,36' : '' };
-      if (sp === 'futbol') txt = r.out === 'gol' ? (r.why === 'poste-dentro' ? '¡POSTE Y DENTRO!' : r.perfect ? (FK ? '¡GOLAZO!' : '¡ESCUADRA!') : '¡GOL!') : r.out === 'parada' ? '¡PARADA!' : r.why === 'barrera' ? '¡BARRERA!' : r.why === 'poste' ? '¡AL POSTE!' : r.why === 'larguero' ? '¡AL LARGUERO!' : '¡FUERA!';
+      if (sp === 'futbol') txt = r.fire && r.out === 'gol' ? '¡TIRO EN LLAMAS!' : r.out === 'gol' ? (r.why === 'poste-dentro' ? '¡POSTE Y DENTRO!' : r.perfect ? (FK ? '¡GOLAZO!' : '¡ESCUADRA!') : '¡GOL!') : r.out === 'parada' ? '¡PARADA!' : r.why === 'barrera' ? '¡BARRERA!' : r.why === 'poste' ? '¡AL POSTE!' : r.why === 'larguero' ? '¡AL LARGUERO!' : '¡FUERA!';
       else if (sp === 'baloncesto') txt = r.out === 'gol' ? (r.swish ? '¡LIMPIA!' : btype.pts === 3 ? '¡TRIPLE!' : '¡CANASTA!') : r.out === 'parada' ? '¡TAPÓN!' : r.why === 'aro' ? '¡AL ARO!' : r.why === 'tablero' ? '¡TABLERO!' : '¡FALLO!';
       else txt = mode === 'reveal' ? (r.out === 'gol' ? (r.b === 2 ? '¡DEJADA!' : r.perfect ? '¡ACE!' : '¡PUNTAZO!') : r.out === 'parada' ? (r.b === 2 ? '¡LLEGA A LA DEJADA!' : '¡BUEN RESTO!') : r.why === 'red' ? '¡A LA RED!' : '¡FALTA!') : r.ace ? '¡ACE!' : r.out === 'gol' ? '¡SAQUE DENTRO!' : r.why === 'red' ? '¡A LA RED!' : '¡FALTA!';
       c2 = (mode === 'shoot' || mode === 'reveal') ? (r.out === 'gol' ? col : '#fbbf24') : (r.out === 'gol' ? '#fb7185' : col); say(txt, c2); if (r.out === 'gol' && (mode === 'shoot' || mode === 'reveal') && o.fav !== false) { KG.sfx.ok(); } else if (mode === 'save' && r.out === 'parada') KG.sfx.ok(); else KG.sfx.bad();

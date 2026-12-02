@@ -64,7 +64,22 @@
 
   /* ───── sonido (opcional, se puede silenciar) ───── */
   var AC = null; KG.mute = KG.get('mute', false);
-  KG.setMute = function (m) { KG.mute = !!m; KG.set('mute', KG.mute); };
+  KG.setMute = function (m) { KG.mute = !!m; KG.set('mute', KG.mute); if (KG.mute && KG.crowd) KG.crowd.stop(); };
+  /* Afición: murmullo constante que sube al acercarse al área rival y estalla con el gol (ruido filtrado, sin archivos) */
+  KG.crowd = (function () {
+    var src = null, gain = null, filt = null, lvl = 0;
+    function ctx() { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+    function noise(c, secs) { var n = Math.floor(c.sampleRate * secs), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), last = 0; for (var i = 0; i < n; i++) { var w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.2; } return b; }
+    return {
+      start: function () {
+        if (KG.mute || src) return;
+        try { var c = ctx(); src = c.createBufferSource(); src.buffer = noise(c, 4); src.loop = true; filt = c.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.value = 520; filt.Q.value = .6; gain = c.createGain(); gain.gain.value = 0; src.connect(filt); filt.connect(gain); gain.connect(c.destination); src.start(); gain.gain.linearRampToValueAtTime(.05, c.currentTime + 1.2); } catch (e) { src = null; }
+      },
+      tension: function (t) { if (!src || KG.mute) return; t = Math.max(0, Math.min(1, t)); if (Math.abs(t - lvl) < .04) return; lvl = t; var c = ctx(); gain.gain.setTargetAtTime(.05 + t * .11, c.currentTime, .35); filt.frequency.setTargetAtTime(520 + t * 520, c.currentTime, .35); },
+      roar: function (big) { if (!src || KG.mute) return; var c = ctx(), n = c.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.linearRampToValueAtTime(big ? .34 : .2, n + .15); gain.gain.setTargetAtTime(.06, n + (big ? 1.6 : .7), .6); filt.frequency.setValueAtTime(big ? 1300 : 900, n); filt.frequency.setTargetAtTime(560, n + 1, .8); lvl = 0; },
+      stop: function () { if (!src) return; try { var c = ctx(); gain.gain.setTargetAtTime(0, c.currentTime, .25); var s0 = src; setTimeout(function () { try { s0.stop(); } catch (e) {} }, 900); } catch (e) {} src = null; lvl = 0; }
+    };
+  })();
   KG.beep = function (f, d, type, v, slide) {
     if (KG.mute) return;
     try {

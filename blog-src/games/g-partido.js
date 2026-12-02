@@ -4,7 +4,7 @@
   'use strict';
   var raf = 0, G = null;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function stop() { cancelAnimationFrame(raf); raf = 0; if (G && G.off) G.off(); G = null; }
+  function stop() { cancelAnimationFrame(raf); raf = 0; if (G && G.off) G.off(); G = null; try { KG.crowd.stop(); } catch (e) {} }
   var OPPC = { futbol: '#f43f5e', baloncesto: '#60a5fa', tenis: '#fb7185', running: '#f43f5e' };
   var CFG = {
     futbol: { W: 1000, H: 600, spd: 190, range: 380, form: [[.2, .5], [.4, .24], [.4, .76], [.62, .5]], T: 72, n: 4 },
@@ -167,19 +167,20 @@
       var bestP = null, bdp = 1e9; ps.forEach(function (q) { if (q.stun > 0 || (q === b.noPick && b.noT > 0)) return; var d = Math.hypot(q.x - b.x, q.y - b.y), reach = (b.target === q ? 26 : 21); if (d < reach && d < bdp && Math.hypot(b.vx, b.vy) < 640) { bdp = d; bestP = q; } }); if (bestP) { b.owner = bestP; b.target = null; if (bestP.t === 0) S.act = bestP; } }
     /* entradas y robos */
     if (b.owner) { var car = b.owner, foes = car.t ? mine : opp, defR = car.t ? o.me.def : o.opp.def, attR = car.t ? o.opp.att : o.me.att;
-      foes.forEach(function (f) { if (b.owner !== car || f.stun > 0 || car.stun > .01) return; var d = Math.hypot(f.x - car.x, f.y - car.y); if (d < 28) { var pr = clamp(.85 * (car.t ? o.me.def / o.opp.att : o.opp.def / o.me.att), .35, 1.6) * (f === act ? 1.7 : 1) * (!car.t ? 1 + press * 1.6 : (S.pressMul || 1)); if (Math.random() < pr * dt * 2.2) { b.owner = f; car.stun = .7; car.vx = -car.fx * 60; car.vy = -car.fy * 60; if (f.t === 0) S.act = f; KG.beep(180, .07, 'sawtooth', .04); S.tipT = .01; } } }); }
+      foes.forEach(function (f) { if (b.owner !== car || f.stun > 0 || car.stun > .01) return; var d = Math.hypot(f.x - car.x, f.y - car.y); if (d < 28) { var SK = o.skills || {}, pr = clamp(.85 * (car.t ? o.me.def / o.opp.att : o.opp.def / o.me.att), .35, 1.6) * (f === act ? 1.7 : 1) * (!car.t ? 1 + press * 1.6 : (S.pressMul || 1)) * (car.t && SK.robo ? 1.3 : 1) * (!car.t && SK.control ? .7 : 1); if (Math.random() < pr * dt * 2.2) { b.owner = f; car.stun = .7; car.vx = -car.fx * 60; car.vy = -car.fy * 60; if (f.t === 0) S.act = f; KG.beep(180, .07, 'sawtooth', .04); S.tipT = .01; } } }); }
     /* acciones del jugador */
     if (S.acts.pass) { S.acts.pass = 0; if (b.owner && b.owner.t === 0) { var c0 = b.owner, bt = null, bs = -1e9; mine.forEach(function (m3) { if (m3 === c0) return; var dx = m3.x - c0.x, dy = m3.y - c0.y, d = Math.hypot(dx, dy); if (d < 40) return; var al = il > .2 ? (dx * ix + dy * iy) / d : (dx > 0 ? 1 : .2); var sc = al * 220 - d * .25 + (m3.x - c0.x) * .12; if (sc > bs) { bs = sc; bt = m3; } }); if (bt) pass(S, c0, bt); } else { var rf = b.target && b.target.t === 0 ? b.target : b, alt = null, ad = 1e9; mine.forEach(function (m5) { if (m5 === S.act) return; var d5 = Math.hypot(m5.x - rf.x, m5.y - rf.y); if (d5 < ad) { ad = d5; alt = m5; } }); if (alt) { S.act = alt; S.actHold = 2.4; KG.beep(520, .04, 'triangle', .04); } } }
-    if (S.acts.shoot) { S.acts.shoot = 0; if (b.owner && b.owner.t === 0) { if (inRange(S, b.owner)) return shootMine(S); S.tip = 'Demasiado lejos: avanza o pasa'; S.tipT = 1.4; } else if (S.act && S.act.stun <= 0 && !S.act.dash) { if (S.tackleCd > 0) { S.tip = 'Recuperando para otra entrada…'; S.tipT = .6; } else { S.act.dash = .3; S.tackled = false; S.tackleCd = S.tackleCdMax = S.o.sport === 'baloncesto' ? .9 : 1.2; KG.beep(210, .09, 'sawtooth', .04); } } }
+    if (S.acts.shoot) { S.acts.shoot = 0; if (b.owner && b.owner.t === 0) { if (inRange(S, b.owner)) return shootMine(S); S.tip = 'Demasiado lejos: avanza o pasa'; S.tipT = 1.4; } else if (S.act && S.act.stun <= 0 && !S.act.dash) { if (S.tackleCd > 0) { S.tip = 'Recuperando para otra entrada…'; S.tipT = .6; } else { S.act.dash = .3; S.tackled = false; S.tackleCd = S.tackleCdMax = (S.o.sport === 'baloncesto' ? .9 : 1.2) * ((S.o.skills || {}).robo ? .65 : 1); KG.beep(210, .09, 'sawtooth', .04); } } }
     /* ataque rival */
     if (b.owner && b.owner.t === 1) { S.aiT -= dt; if (S.aiT <= 0) { S.aiT = .4; var q1 = b.owner, d1 = Math.hypot(q1.x - 0, q1.y - cf.H / 2); if (d1 <= cf.range * .8 && S.oppShotCd <= 0 && Math.random() < clamp(.22 * o.opp.att / o.me.def, .08, .4)) { S.oppShotCd = 13; return shootOpp(S); } var near = mine.some(function (m4) { return Math.hypot(m4.x - q1.x, m4.y - q1.y) < 60; }); if (near && Math.random() < .35) { var tt = null, ts = 1e9; opp.forEach(function (m5) { if (m5 === q1) return; var sc = m5.x + Math.abs(m5.y - cf.H / 2) * .2 - Math.hypot(m5.x - q1.x, m5.y - q1.y) * .0; if (Math.hypot(m5.x - q1.x, m5.y - q1.y) > 70 && sc < ts) { ts = sc; tt = m5; } }); if (tt) pass(S, q1, tt); } } }
     if (S.tipT > 0) { S.tipT -= dt; if (S.tipT <= 0) S.tip = ''; }
     S.hist.push({ p: ps.map(function (q) { return [q.x, q.y, q.fx, q.fy]; }), b: [b.x, b.y] }); if (S.hist.length > 96) S.hist.shift();
+    if (o.sport === 'futbol') KG.crowd.tension(b.owner && b.owner.t === 0 ? clamp((b.x - cf.W * .45) / (cf.W * .5), 0, 1) : b.owner && b.owner.t === 1 ? clamp((cf.W * .4 - b.x) / (cf.W * .4), 0, .6) : .15);
     var left = Math.max(0, cf.T - S.t); S.clock(S.o.sport === 'futbol' ? Math.min(90, Math.floor(S.t / cf.T * 90)) + '′' : 'C' + Math.min(4, 1 + Math.floor(S.t / cf.T * 4)) + ' · ' + Math.ceil(left) + 's');
     if (S.t >= cf.T) endTeam(S);
   }
-  function shootMine(S) { S.pause = true; S.mode = 'shot'; KG.beep(240, .08, 'square', .06); S.o.shot('shoot', { rating: S.o.opp.gk, label: S.o.label }, function (res) { S.pause = false; S.shots++; if (res.out === 'gol') { S.gf += S.o.val(res.col); S.board(); S.bump('#pt-a'); replay(S, res, 0); } else { S.tip = res.out === 'parada' ? '¡Paradón del rival!' : '¡Fuera!'; S.tipT = 1.4; reset(S, 1); S.mode = 'play'; } }); }
-  function shootOpp(S) { S.pause = true; S.mode = 'shot'; S.o.shot('save', { rating: S.o.me.gk, label: S.o.label }, function (res) { S.pause = false; if (res.out === 'gol') { S.ga += S.o.val(res.col); S.board(); S.bump('#pt-b'); S.banner(S.o.sport === 'futbol' ? 'GOL RIVAL' : 'CANASTA RIVAL', S.o.opp.n + ' · ' + S.gf + ' – ' + S.ga, 'theirs', 1300, function () { reset(S, 0); S.mode = 'play'; }); KG.sfx.bad(); } else { S.tip = '¡Defendido!'; S.tipT = 1.4; KG.sfx.ok(); reset(S, 0); S.mode = 'play'; } }); }
+  function shootMine(S) { S.pause = true; S.mode = 'shot'; KG.beep(240, .08, 'square', .06); S.o.shot('shoot', { rating: S.o.opp.gk, label: S.o.label }, function (res) { S.pause = false; S.shots++; if (res.out === 'gol') { if (S.o.sport === 'futbol') KG.crowd.roar(true); S.gf += S.o.val(res.col); S.board(); S.bump('#pt-a'); replay(S, res, 0); } else { S.tip = res.out === 'parada' ? '¡Paradón del rival!' : '¡Fuera!'; S.tipT = 1.4; reset(S, 1); S.mode = 'play'; } }); }
+  function shootOpp(S) { S.pause = true; S.mode = 'shot'; S.o.shot('save', { rating: S.o.me.gk, label: S.o.label }, function (res) { S.pause = false; if (res.out === 'gol') { S.ga += S.o.val(res.col); S.board(); S.bump('#pt-b'); S.banner(S.o.sport === 'futbol' ? 'GOL RIVAL' : 'CANASTA RIVAL', S.o.opp.n + ' · ' + S.gf + ' – ' + S.ga, 'theirs', 1300, function () { reset(S, 0); S.mode = 'play'; }); KG.sfx.bad(); } else { if (S.o.sport === 'futbol') KG.crowd.roar(false); S.tip = '¡Defendido!'; S.tipT = 1.4; KG.sfx.ok(); reset(S, 0); S.mode = 'play'; } }); }
   function replay(S, res, who) {
     S.mode = 'replay'; S.ri = 0; S.rh = S.hist.slice(-84); KG.sfx.win();
     S.afterReplay = function () { S.banner(S.o.sport === 'futbol' ? '¡GOOOL!' : res.col === 1 ? '¡CANASTA!' : '¡TRIPLE!', S.o.me.name + ' · ' + S.gf + ' – ' + S.ga, 'mine', 1500, function () { reset(S, 1); S.mode = 'play'; }, true); S.mode = 'wait'; };
@@ -231,6 +232,7 @@
     });
   }
   function playTeam(o, done) {
+    if (o.sport === 'futbol') KG.crowd.start();
     var S = mount(o, 'team'); G = S; S.done = done; team(S); reset(S, 0); S.freeze = 0; S.t = 0; S.hist = []; S.clock(o.sport === 'futbol' ? '0′' : 'C1'); S.board(); var last = 0, tm = 0;
     function frame(now) {
       raf = requestAnimationFrame(frame); if (!G) return; var dt = Math.min(.033, (now - (last || now)) / 1000); last = now; tm += dt;
