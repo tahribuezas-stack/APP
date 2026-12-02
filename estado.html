@@ -114,7 +114,7 @@
 <div class="kov" id="kov" role="dialog" aria-modal="true"><div class="kbox"><h3 id="kov-t">KINET OS</h3><p id="kov-m"></p><div class="row" id="kov-b"></div></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
 <script src="kinet-api-config.js?v=45"></script>
-<script src="kinet-backend.js?v=47"></script>
+<script src="kinet-backend.js?v=50"></script>
 <script>
 (function(){
   var VERSION='v38';
@@ -208,7 +208,7 @@
   document.getElementById('b-relogin').onclick=async function(){
     if(!(await kConfirm('Se descargará una copia de seguridad y volverás al inicio de sesión. Al entrar, tus datos de este dispositivo se unen con los de la nube. ¿Continuar?')))return;
     backup();
-    try{ var sb=KinetBackend.getClient(); if(sb&&sb.auth) await sb.auth.signOut(); }catch(e){}
+    try{ if(KinetBackend.signOutHere) await KinetBackend.signOutHere(); else { var sb=KinetBackend.getClient(); if(sb&&sb.auth) await sb.auth.signOut({scope:'local'}); } }catch(e){}
     try{ ['kinet_logged_in','kinet_auth_session_token','kinet_sync_base','kinet_sync_seen'].forEach(function(k){localStorage.removeItem(k)}); }catch(e){}
     setTimeout(function(){ location.href='login.html'; },900);
   };
