@@ -118,16 +118,33 @@
     /* jugador controlado */
     var kx = (S.keys.arrowright || S.keys.d ? 1 : 0) - (S.keys.arrowleft || S.keys.a || S.keys.q ? 1 : 0), ky = (S.keys.arrowdown || S.keys.s ? 1 : 0) - (S.keys.arrowup || S.keys.w || S.keys.z ? 1 : 0), ix = kx, iy = ky;
     if (S.joy) { var jx = S.joy.x - S.joy.ox, jy = S.joy.y - S.joy.oy, jd = Math.hypot(jx, jy), mx = 52; if (jd > 5) { ix = jx / Math.max(jd, mx * .5) ; iy = jy / Math.max(jd, mx * .5); var l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; } if (jd > mx) { S.joy.ox += jx / jd * (jd - mx); S.joy.oy += jy / jd * (jd - mx); } } }
-    var il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; } S.iv = { x: ix, y: iy };
+    var il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
+    /* Movimiento 360°: la dirección pedida gira de forma continua (también con teclado, que solo da 8 direcciones) */
+    S.sd = S.sd || { x: 0, y: 0 }; var sk2 = clamp((S.joy ? 18 : 12) * dt, 0, 1); S.sd.x += (ix - S.sd.x) * sk2; S.sd.y += (iy - S.sd.y) * sk2;
+    if (il < .05 && Math.hypot(S.sd.x, S.sd.y) < .08) { S.sd.x = S.sd.y = 0; }
+    ix = S.sd.x; iy = S.sd.y; il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; il = 1; } S.iv = { x: ix, y: iy };
+    if (S.tackleCd > 0) S.tackleCd -= dt;
     var mine = ps.filter(function (q) { return q.t === 0; }), opp = ps.filter(function (q) { return q.t === 1; });
     if (b.owner && b.owner.t === 0) S.act = b.owner; else { var ref = b.target && b.target.t === 0 ? b.target : b, best = null, bd = 1e9; mine.forEach(function (q) { var d = Math.hypot(q.x - ref.x, q.y - ref.y); if (d < bd) { bd = d; best = q; } }); if (!S.act || !S.actHold || S.actHold <= 0) { if (!S.act || S.act !== best && Math.hypot(S.act.x - ref.x, S.act.y - ref.y) > bd + 30) { S.act = best; S.actHold = .3; } } else S.actHold -= dt; }
     var act = S.act;
     /* IA de compañeros y rivales */
     var meOwn = b.owner && b.owner.t === 0, opOwn = b.owner && b.owner.t === 1, loose = !b.owner;
+    /* Anti pérdida de tiempo: si tu equipo tiene el balón y no progresa hacia la portería, la presión rival crece cada segundo */
+    if (meOwn) { var px = b.owner.x; if (S.progX == null || px > S.progX + 28 || b.owner !== S.progOwner && px > S.progX - 10) { S.progX = px; S.stall = 0; } else S.stall = (S.stall || 0) + dt; S.progOwner = b.owner; if (S.stall > 2.6 && !S.pressTip) { S.pressTip = 1; S.tip = '¡El rival aprieta! Avanza o pásala'; S.tipT = 1.4; } }
+    else { S.progX = null; S.stall = 0; S.pressTip = 0; }
+    var press = meOwn && S.stall > 2.2 ? clamp((S.stall - 2.2) / 3, 0, 1) : 0;
     ps.forEach(function (q) {
       var sp = q.t ? sOp : sMe * .92, tx = q.bx, ty = q.by;
       if (q === act && q.dash > 0) { q.dash -= dt; var tg2 = b.owner && b.owner.t === 1 ? b.owner : b, ddx = tg2.x - q.x, ddy = tg2.y - q.y, ddd = Math.hypot(ddx, ddy) || 1; q.vx += (ddx / ddd * sMe * 2.4 - q.vx) * clamp(18 * dt, 0, 1); q.vy += (ddy / ddd * sMe * 2.4 - q.vy) * clamp(18 * dt, 0, 1); q.fx = ddx / ddd; q.fy = ddy / ddd; if (!S.tackled && b.owner && b.owner.t === 1 && ddd < 32) { S.tackled = true; var prr = clamp(.62 * o.me.def / o.opp.att * 1.25, .3, .88); if (Math.random() < prr) { b.owner.stun = .8; b.owner = q; KG.sfx.ok(); S.tip = '¡Balón robado!'; } else { q.stun = .9; S.tip = 'Entrada fallida'; KG.sfx.bad(); } S.tipT = 1.1; } if (q.dash <= 0 && !S.tackled) q.stun = .35; return; }
-      if (q === act) { if (q.stun > 0) sp *= .35; q.vx += (ix * sMe * (q.stun > 0 ? .35 : 1) - q.vx) * clamp(12 * dt, 0, 1); q.vy += (iy * sMe * (q.stun > 0 ? .35 : 1) - q.vy) * clamp(12 * dt, 0, 1); if (il > .1) { q.fx = ix / il; q.fy = iy / il; } return; }
+      if (q === act) {
+        var ws = q.stun > 0 ? .35 : 1, wb = b.owner === q ? .94 : 1, tvx = ix * sMe * ws * wb, tvy = iy * sMe * ws * wb, cs = Math.hypot(q.vx, q.vy);
+        /* acelera más despacio que frena y cuesta más girar a toda velocidad: sensación de peso */
+        var acc = Math.hypot(tvx, tvy) > cs ? (b.owner === q ? 7 : 8.5) : 12; q.vx += (tvx - q.vx) * clamp(acc * dt, 0, 1); q.vy += (tvy - q.vy) * clamp(acc * dt, 0, 1);
+        var vv0 = Math.hypot(q.vx, q.vy);
+        if (vv0 > 12) { var ta = Math.atan2(q.vy, q.vx), fa = Math.atan2(q.fy, q.fx), da = Math.atan2(Math.sin(ta - fa), Math.cos(ta - fa)), mt = (b.owner === q ? 7 : 11) * dt; fa += clamp(da, -mt, mt); q.fx = Math.cos(fa); q.fy = Math.sin(fa); }
+        else if (il > .1) { q.fx = ix / il; q.fy = iy / il; }
+        return;
+      }
       var dirA = q.t ? -1 : 1, mate = q.t ? opp : mine, foe = q.t ? mine : opp;
       if (b.owner === q) {
         /* rival con balón: regatea hacia nuestra portería */
@@ -136,7 +153,9 @@
         var vx = tgx - q.x, vy = tgy - q.y, vl = Math.hypot(vx, vy) || 1; vx = vx / vl * 100 + rx * 1.4; vy = vy / vl * 100 + ry * 1.4; var ll = Math.hypot(vx, vy) || 1; q.vx += (vx / ll * sp * .86 - q.vx) * clamp(8 * dt, 0, 1); q.vy += (vy / ll * sp * .86 - q.vy) * clamp(8 * dt, 0, 1); q.fx = q.vx / (Math.hypot(q.vx, q.vy) || 1); q.fy = q.vy / (Math.hypot(q.vx, q.vy) || 1); return;
       }
       if (b.owner && b.owner.t === q.t) { var ow = b.owner; tx = clamp(ow.x + dirA * (110 + q.i * 28), 70, cf.W - 70); ty = q.by + (ow.y - cf.H / 2) * .25; if (q.i === 0) tx = ow.x - dirA * 60; }
-      else if (opOwn !== !!q.t && b.owner) { /* defendemos */ var ow2 = b.owner, nearest = true; mate.forEach(function (m2) { if (m2 !== q && Math.hypot(m2.x - ow2.x, m2.y - ow2.y) < Math.hypot(q.x - ow2.x, q.y - ow2.y)) nearest = false; }); if (nearest) { tx = ow2.x + (q.t ? -1 : 1) * -10; ty = ow2.y; sp *= 1.02; } else { tx = q.bx + (ow2.x - q.bx) * .38; ty = q.by + (ow2.y - q.by) * .38; } }
+      else if (opOwn !== !!q.t && b.owner) { /* defendemos */ var ow2 = b.owner, rank = 0, dq = Math.hypot(q.x - ow2.x, q.y - ow2.y); mate.forEach(function (m2) { if (m2 !== q && Math.hypot(m2.x - ow2.x, m2.y - ow2.y) < dq) rank++; });
+        var presser = rank === 0 || (q.t && press > 0 && rank === 1);   /* con presión, el segundo más cercano también va a por el balón */
+        if (presser) { var lead = q.t && press > 0 ? .35 : 0; tx = ow2.x + ow2.vx * lead + (q.t ? -1 : 1) * -10; ty = ow2.y + ow2.vy * lead; sp *= 1.02 + (q.t ? press * .16 : 0); } else { tx = q.bx + (ow2.x - q.bx) * .38; ty = q.by + (ow2.y - q.by) * .38; } }
       else if (loose) { var nn = true; mate.forEach(function (m2) { if (m2 !== q && Math.hypot(m2.x - b.x, m2.y - b.y) < Math.hypot(q.x - b.x, q.y - b.y)) nn = false; }); if (nn || (b.target === q)) { tx = b.x + b.vx * .25; ty = b.y + b.vy * .25; } }
       if (q.stun > 0) sp *= .4; moveTo(q, tx, ty, sp, dt); if (Math.hypot(q.vx, q.vy) > 20) { var vv = Math.hypot(q.vx, q.vy); q.fx = q.vx / vv; q.fy = q.vy / vv; }
     });
@@ -148,10 +167,10 @@
       var bestP = null, bdp = 1e9; ps.forEach(function (q) { if (q.stun > 0 || (q === b.noPick && b.noT > 0)) return; var d = Math.hypot(q.x - b.x, q.y - b.y), reach = (b.target === q ? 26 : 21); if (d < reach && d < bdp && Math.hypot(b.vx, b.vy) < 640) { bdp = d; bestP = q; } }); if (bestP) { b.owner = bestP; b.target = null; if (bestP.t === 0) S.act = bestP; } }
     /* entradas y robos */
     if (b.owner) { var car = b.owner, foes = car.t ? mine : opp, defR = car.t ? o.me.def : o.opp.def, attR = car.t ? o.opp.att : o.me.att;
-      foes.forEach(function (f) { if (b.owner !== car || f.stun > 0 || car.stun > .01) return; var d = Math.hypot(f.x - car.x, f.y - car.y); if (d < 28) { var pr = clamp(.85 * (car.t ? o.me.def / o.opp.att : o.opp.def / o.me.att), .35, 1.6) * (f === act ? 1.7 : 1); if (Math.random() < pr * dt * 2.2) { b.owner = f; car.stun = .7; car.vx = -car.fx * 60; car.vy = -car.fy * 60; if (f.t === 0) S.act = f; KG.beep(180, .07, 'sawtooth', .04); S.tipT = .01; } } }); }
+      foes.forEach(function (f) { if (b.owner !== car || f.stun > 0 || car.stun > .01) return; var d = Math.hypot(f.x - car.x, f.y - car.y); if (d < 28) { var pr = clamp(.85 * (car.t ? o.me.def / o.opp.att : o.opp.def / o.me.att), .35, 1.6) * (f === act ? 1.7 : 1) * (!car.t ? 1 + press * 1.6 : 1); if (Math.random() < pr * dt * 2.2) { b.owner = f; car.stun = .7; car.vx = -car.fx * 60; car.vy = -car.fy * 60; if (f.t === 0) S.act = f; KG.beep(180, .07, 'sawtooth', .04); S.tipT = .01; } } }); }
     /* acciones del jugador */
     if (S.acts.pass) { S.acts.pass = 0; if (b.owner && b.owner.t === 0) { var c0 = b.owner, bt = null, bs = -1e9; mine.forEach(function (m3) { if (m3 === c0) return; var dx = m3.x - c0.x, dy = m3.y - c0.y, d = Math.hypot(dx, dy); if (d < 40) return; var al = il > .2 ? (dx * ix + dy * iy) / d : (dx > 0 ? 1 : .2); var sc = al * 220 - d * .25 + (m3.x - c0.x) * .12; if (sc > bs) { bs = sc; bt = m3; } }); if (bt) pass(S, c0, bt); } else { var rf = b.target && b.target.t === 0 ? b.target : b, alt = null, ad = 1e9; mine.forEach(function (m5) { if (m5 === S.act) return; var d5 = Math.hypot(m5.x - rf.x, m5.y - rf.y); if (d5 < ad) { ad = d5; alt = m5; } }); if (alt) { S.act = alt; S.actHold = 2.4; KG.beep(520, .04, 'triangle', .04); } } }
-    if (S.acts.shoot) { S.acts.shoot = 0; if (b.owner && b.owner.t === 0) { if (inRange(S, b.owner)) return shootMine(S); S.tip = 'Demasiado lejos: avanza o pasa'; S.tipT = 1.4; } else if (S.act && S.act.stun <= 0 && !S.act.dash) { S.act.dash = .3; S.tackled = false; KG.beep(210, .09, 'sawtooth', .04); } }
+    if (S.acts.shoot) { S.acts.shoot = 0; if (b.owner && b.owner.t === 0) { if (inRange(S, b.owner)) return shootMine(S); S.tip = 'Demasiado lejos: avanza o pasa'; S.tipT = 1.4; } else if (S.act && S.act.stun <= 0 && !S.act.dash) { if (S.tackleCd > 0) { S.tip = 'Recuperando para otra entrada…'; S.tipT = .6; } else { S.act.dash = .3; S.tackled = false; S.tackleCd = S.tackleCdMax = S.o.sport === 'baloncesto' ? .9 : 1.2; KG.beep(210, .09, 'sawtooth', .04); } } }
     /* ataque rival */
     if (b.owner && b.owner.t === 1) { S.aiT -= dt; if (S.aiT <= 0) { S.aiT = .4; var q1 = b.owner, d1 = Math.hypot(q1.x - 0, q1.y - cf.H / 2); if (d1 <= cf.range * .8 && S.oppShotCd <= 0 && Math.random() < clamp(.22 * o.opp.att / o.me.def, .08, .4)) { S.oppShotCd = 13; return shootOpp(S); } var near = mine.some(function (m4) { return Math.hypot(m4.x - q1.x, m4.y - q1.y) < 60; }); if (near && Math.random() < .35) { var tt = null, ts = 1e9; opp.forEach(function (m5) { if (m5 === q1) return; var sc = m5.x + Math.abs(m5.y - cf.H / 2) * .2 - Math.hypot(m5.x - q1.x, m5.y - q1.y) * .0; if (Math.hypot(m5.x - q1.x, m5.y - q1.y) > 70 && sc < ts) { ts = sc; tt = m5; } }); if (tt) pass(S, q1, tt); } } }
     if (S.tipT > 0) { S.tipT -= dt; if (S.tipT <= 0) S.tip = ''; }
@@ -179,7 +198,8 @@
       g.save(); g.shadowColor = col; g.shadowBlur = act ? 26 : 12; g.fillStyle = col; g.beginPath(); g.arc(p.x, p.y, 14, 0, 6.3); g.fill(); g.restore();
       g.fillStyle = 'rgba(5,10,16,.85)'; g.beginPath(); g.arc(p.x, p.y, 9.5, 0, 6.3); g.fill(); g.fillStyle = '#fff'; g.font = '800 11px Inter,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.i + 1, p.x, p.y + .5);
       g.strokeStyle = col; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(p.x + p.fx * 12, p.y + p.fy * 12); g.lineTo(p.x + p.fx * 19, p.y + p.fy * 19); g.stroke();
-      if (act) { g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, 21 + Math.sin(S.t * 8) * 1.5, 0, 6.3); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(p.x, p.y - 34); g.lineTo(p.x - 6, p.y - 44); g.lineTo(p.x + 6, p.y - 44); g.closePath(); g.fill(); }
+      if (act) { g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, 21 + Math.sin(S.t * 8) * 1.5, 0, 6.3); g.stroke();
+        if (S.tackleCd > 0 && S.tackleCdMax) { var fr0 = 1 - S.tackleCd / S.tackleCdMax; g.save(); g.strokeStyle = 'rgba(250,204,21,.95)'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.arc(p.x, p.y, 27, -Math.PI / 2, -Math.PI / 2 + fr0 * 6.283); g.stroke(); g.restore(); } g.fillStyle = '#fff'; g.beginPath(); g.moveTo(p.x, p.y - 34); g.lineTo(p.x - 6, p.y - 44); g.lineTo(p.x + 6, p.y - 44); g.closePath(); g.fill(); }
     });
     var bx = repl ? st.sb[0] : b.x, by = repl ? st.sb[1] : b.y, bc = S.o.sport === 'futbol' ? '#fff' : '#f97316';
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(bx, by + 7, 8, 3.5, 0, 0, 6.3); g.fill(); g.save(); g.shadowColor = bc; g.shadowBlur = 14; g.fillStyle = bc; g.beginPath(); g.arc(bx, by, 7.5, 0, 6.3); g.fill(); g.restore(); g.strokeStyle = S.o.sport === 'futbol' ? '#0b1018' : '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(bx, by, 7.5, 0, 6.3); g.stroke();
@@ -370,6 +390,7 @@
 
   window.KGP = {
     stop: stop,
+    state: function () { return G; },   /* solo lectura, para pruebas */
     play: function (o, done) { stop(); var sp = o.sport; if (sp === 'running') playRace(o, done); else if (sp === 'tenis') playTennis(o, done); else playTeam(o, done); }
   };
 })();
