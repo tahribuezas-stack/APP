@@ -147,7 +147,7 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
       Z: [
         { n: 'Centro del campo', p: [0, 2, 0], r: [0, 0, 20, 20], cam: [16, 18, 28], tgt: [0, 0, 0], t: 'El saque inicial', x: 'Todo empieza con un primer paso. En KINET arrancas cada mañana en el Vestuario: un check-in de veinte segundos y tu cuerpo técnico decide qué te toca hoy.', cta: ['Ver cómo funciona', '/#ecosistema'] },
         { n: 'El área', p: [0, 2, -46], r: [0, -44.25, 40.3, 16.5], cam: [8, 13, -20], tgt: [0, 0, -50], t: 'Donde se decide todo', x: 'Los partidos se ganan en el área y en la cabeza. Practica penaltis y faltas en los juegos de KINET y entra en el ranking global.', cta: ['Jugar ahora', '/juegos/?d=futbol'] },
-        { n: 'Banquillo', p: [-37.5, 3, 0], r: [-37.5, 0, 4, 22], cam: [-18, 7, 16], tgt: [-37, 1, 0], t: 'El banquillo', x: 'Desde aquí se cambia un partido. Los entrenadores planifican la semana, controlan cargas y dibujan jugadas en la pizarra táctica 3D.', cta: ['Ver para entrenadores', '/#analizador-section'] },
+        { n: 'Banquillo', p: [-37.5, 3, 0], r: [-37.5, 0, 4, 22], cam: [-22, 10, 24], tgt: [-37, 1, 2], t: 'El banquillo', x: 'Desde aquí se cambia un partido. Los entrenadores planifican la semana, controlan cargas y dibujan jugadas en la pizarra táctica 3D.', cta: ['Ver para entrenadores', '/#analizador-section'] },
         { n: 'Palco de ojeadores', p: [56, 9, 0], cam: [20, 14, 10], tgt: [56, 9, 0], t: 'El palco', x: 'Los ojeadores miran desde arriba. Cuando no estás en el campo, tu KINET Card y tus datos reales hablan por ti. Se gana, no se compra.', cta: ['Ver la KINET Card', '/#card-section'] },
         { n: 'La afición', p: [-20, 15, -80], cam: [-5, 24, -30], tgt: [-20, 13, -80], t: 'La grada', x: 'Cada aficionado de esta grada es alguien que ha decidido tomarse en serio su deporte. Pasa el ratón por encima: hay deportistas, entrenadores y ojeadores. Falta uno.', tk: 1 },
         { n: 'La entrada', p: [0, 6, 95], cam: [60, 40, 190], tgt: [0, 6, 90], t: 'La puerta grande', x: 'El estadio abre el 1 de enero de 2027. Hasta entonces, cada tres días se revela una parte nueva. Las luces que ves llegar son personas entrando.', cta: ['Ver lo revelado', '/inauguracion.html'] }
@@ -188,13 +188,13 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
   var cv = document.getElementById('cv');
   if (!window.THREE) { document.getElementById('load').innerHTML = '<p>Tu navegador no puede mostrar el 3D.</p>'; return; }
   var R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
-  R.setPixelRatio(Math.min(MOB ? 1.5 : 2, devicePixelRatio || 1)); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.setPixelRatio(Math.min(MOB ? 1.5 : 2, devicePixelRatio || 1)); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .95; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   var S = new THREE.Scene(); S.background = new THREE.Color(0x04070b); S.fog = new THREE.FogExp2(0x04070b, .0016);
   var CAM = new THREE.PerspectiveCamera(30, 1, .1, 4000);
   var comp = null, bloom = null;
-  try { comp = new THREE.EffectComposer(R); comp.addPass(new THREE.RenderPass(S, CAM)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), .7, .5, .7); comp.addPass(bloom); } catch (e) { comp = null; }
-  var hemi = new THREE.HemisphereLight(0xa9c4ff, 0x0a0f16, .55); S.add(hemi);
-  var key = new THREE.DirectionalLight(0xdfe9ff, 1.1); key.castShadow = true; key.shadow.mapSize.set(MOB ? 1024 : 2048, MOB ? 1024 : 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .02; S.add(key); S.add(key.target);
+  try { comp = new THREE.EffectComposer(R); comp.addPass(new THREE.RenderPass(S, CAM)); bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), .6, .45, .84); comp.addPass(bloom); } catch (e) { comp = null; }
+  var hemi = new THREE.HemisphereLight(0x9db8ee, 0x070b11, .42); S.add(hemi);
+  var key = new THREE.DirectionalLight(0xdfe9ff, .78); key.castShadow = true; key.shadow.mapSize.set(MOB ? 1024 : 2048, MOB ? 1024 : 2048); key.shadow.bias = -.0004; key.shadow.normalBias = .02; S.add(key); S.add(key.target);
   /* cielo: estrellas */
   (function () { var g = new THREE.BufferGeometry(), n = 1800, p = new Float32Array(n * 3); for (var i = 0; i < n; i++) { var r = 1400 + Math.random() * 500, a = Math.random() * 6.28, b = Math.random() * 1.35; p[i * 3] = Math.cos(a) * Math.cos(b) * r; p[i * 3 + 1] = Math.sin(b) * r - 80; p[i * 3 + 2] = Math.sin(a) * Math.cos(b) * r; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); S.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x8fa6bf, size: 1.5, sizeAttenuation: false, fog: false }))); })();
   /* suelo: cuadrícula oscura */
@@ -248,11 +248,11 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
   function arena(g, P, accent, parts) {
     var path = perim(P.a, P.b, P.r, P.step || 1.6, P.cn || 16), n = path.length, A = col(accent), every = Math.max(4, Math.round(n / (P.sectors || 22)));
     path.forEach(function (s, i) { s.aisle = i % every === 0; });
-    var C = { seat: col(0x172235), seat2: col(0x1b2a3e), aisle: col(0x3b4859), riserA: col(0x2c3846), riser: col(0x0e151f), wall: col(0x1e2a3a), back: col(0x161f2b), soff: col(0x0b1119), word: A.clone().multiplyScalar(.75) };
+    var C = { seat: col(0x0f1826), seat2: col(0x121d2d), aisle: col(0x2a3543), riserA: col(0x1f2833), riser: col(0x080d14), wall: col(0x141e2b), back: col(0x0e151f), soff: col(0x070b11), word: A.clone().multiplyScalar(.6) };
     var standMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, metalness: .15, side: THREE.DoubleSide });
     var slots = [], seatInfo = null;
     /* plaza y base */
-    var plaza = new THREE.Mesh(new THREE.ExtrudeGeometry(shape(path, P.plaza), { depth: .7, bevelEnabled: false, curveSegments: 4 }), new THREE.MeshStandardMaterial({ color: 0x141d29, roughness: .7, metalness: .3 })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = -.7; plaza.receiveShadow = true; g.add(plaza);
+    var plaza = new THREE.Mesh(new THREE.ExtrudeGeometry(shape(path, P.plaza), { depth: .7, bevelEnabled: false, curveSegments: 4 }), new THREE.MeshStandardMaterial({ color: 0x0d141d, roughness: .7, metalness: .3 })); plaza.rotation.x = -Math.PI / 2; plaza.position.y = -.7; plaza.receiveShadow = true; g.add(plaza);
     var pe = strip(path, P.plaza - .3, 0, .3, .08, glowMat(accent, .9)); g.add(pe);
     /* gradas */
     P.tiers.forEach(function (T, ti) {
@@ -287,19 +287,19 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
     seatG.position.copy(seatPos); seatG.rotation.y = Math.atan2(-ss.nx, -ss.nz) + Math.PI; g.add(seatG); parts.push({ o: seatG, d: 1.2 });
     anim.push(function (t) { beam.material.opacity = .07 + Math.sin(t * 2.4) * .04; chair.material.emissiveIntensity = .7 + Math.sin(t * 3) * .3; });
     /* entreplanta (palcos) */
-    if (P.conc) { var cc = P.conc, cg = new THREE.Group(); var box = new THREE.Mesh(sweep(path, [{ d: cc.d0, y: cc.y0 }, { d: cc.d1, y: cc.y0 }, { d: cc.d1, y: cc.y1 }, { d: cc.d0, y: cc.y1 }, { d: cc.d0, y: cc.y0 }], function () { return 0x182332; }), standMat); box.castShadow = true; cg.add(box); cg.add(strip(path, cc.d0 - .05, cc.y0 + (cc.y1 - cc.y0) * .35, .06, (cc.y1 - cc.y0) * .4, new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: .55 }))); g.add(cg); parts.push({ o: cg, d: .35 }); }
+    if (P.conc) { var cc = P.conc, cg = new THREE.Group(); var box = new THREE.Mesh(sweep(path, [{ d: cc.d0, y: cc.y0 }, { d: cc.d1, y: cc.y0 }, { d: cc.d1, y: cc.y1 }, { d: cc.d0, y: cc.y1 }, { d: cc.d0, y: cc.y0 }], function () { return 0x101824; }), standMat); box.castShadow = true; cg.add(box); cg.add(strip(path, cc.d0 - .05, cc.y0 + (cc.y1 - cc.y0) * .35, .06, (cc.y1 - cc.y0) * .4, new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: .55 }))); g.add(cg); parts.push({ o: cg, d: .35 }); }
     /* fachada con lamas y franjas de luz */
     var F = P.fac, fg = new THREE.Group();
-    var fw = new THREE.Mesh(sweep(path, [{ d: F.d, y: 0 }, { d: F.d, y: F.h }], function () { return 0x111a25; }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .6, side: THREE.DoubleSide })); fw.castShadow = true; fw.receiveShadow = true; fg.add(fw);
+    var fw = new THREE.Mesh(sweep(path, [{ d: F.d, y: 0 }, { d: F.d, y: F.h }], function () { return 0x0b121b; }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .6, side: THREE.DoubleSide })); fw.castShadow = true; fw.receiveShadow = true; fg.add(fw);
     [.28, .62].forEach(function (k) { fg.add(strip(path, F.d + .05, F.h * k, .1, .18, glowMat(accent, .85))); });
-    var finN = Math.floor(n / 2), fin = new THREE.InstancedMesh(new THREE.BoxGeometry(.35, F.h, 1.4), new THREE.MeshStandardMaterial({ color: 0x223041, roughness: .45, metalness: .7 }), finN), dm = new THREE.Object3D();
+    var finN = Math.floor(n / 2), fin = new THREE.InstancedMesh(new THREE.BoxGeometry(.35, F.h, 1.4), new THREE.MeshStandardMaterial({ color: 0x141c27, roughness: .45, metalness: .75 }), finN), dm = new THREE.Object3D();
     for (var fi = 0; fi < finN; fi++) { var p = path[fi * 2]; dm.position.set(p.x + p.nx * (F.d + .75), F.h / 2, p.z + p.nz * (F.d + .75)); dm.rotation.set(0, Math.atan2(p.nx, p.nz), 0); dm.updateMatrix(); fin.setMatrixAt(fi, dm.matrix); }
     fin.castShadow = true; fg.add(fin); g.add(fg); parts.push({ o: fg, d: .5 });
     /* cubierta */
     var Rf = P.roof, rg = new THREE.Group();
-    var roof = new THREE.Mesh(sweep(path, [{ d: Rf.d0, y: Rf.y }, { d: Rf.d1, y: Rf.y }, { d: Rf.d1, y: Rf.y + 1.2 }, { d: Rf.d0, y: Rf.y + 1.2 }, { d: Rf.d0, y: Rf.y }], function (i, j) { return j === 2 ? 0x2b3746 : j === 0 ? 0x0f1620 : 0x1d2836; }), standMat); roof.castShadow = true; roof.receiveShadow = true; rg.add(roof);
+    var roof = new THREE.Mesh(sweep(path, [{ d: Rf.d0, y: Rf.y }, { d: Rf.d1, y: Rf.y }, { d: Rf.d1, y: Rf.y + 1.2 }, { d: Rf.d0, y: Rf.y + 1.2 }, { d: Rf.d0, y: Rf.y }], function (i, j) { return j === 2 ? 0x1a2431 : j === 0 ? 0x090e15 : 0x121a25; }), standMat); roof.castShadow = true; roof.receiveShadow = true; rg.add(roof);
     rg.add(strip(path, Rf.d0 - .12, Rf.y - .1, .14, .2, glowMat(accent)));
-    var ribN = Math.floor(n / every), rib = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .7, 1), new THREE.MeshStandardMaterial({ color: 0x3a4757, roughness: .5, metalness: .6 }), ribN);
+    var ribN = Math.floor(n / every), rib = new THREE.InstancedMesh(new THREE.BoxGeometry(.5, .7, 1), new THREE.MeshStandardMaterial({ color: 0x263243, roughness: .5, metalness: .6 }), ribN);
     for (var ri = 0; ri < ribN; ri++) { var pr = path[ri * every], len2 = Rf.d1 - Rf.d0; dm.position.set(pr.x + pr.nx * (Rf.d0 + len2 / 2), Rf.y + 1.55, pr.z + pr.nz * (Rf.d0 + len2 / 2)); dm.rotation.set(0, Math.atan2(pr.nx, pr.nz), 0); dm.scale.set(1, 1, len2); dm.updateMatrix(); rib.setMatrixAt(ri, dm.matrix); }
     dm.scale.set(1, 1, 1); rib.castShadow = true; rg.add(rib);
     /* luces que recorren el borde de la cubierta */
@@ -322,7 +322,7 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
     });
     g.add(tg); parts.push({ o: tg, d: 1 });
     var T0s = performance.now() / 1000;
-    anim.push(function (t, dt, now) { lamps.forEach(function (l) { var e = now - T0s - l.at; if (e < 0) return; var on = e > .35 || (e * 30 | 0) % 3 === 0 ? 1 : .15; l.m.color.setRGB(on, on, on); l.s.intensity = on * (P.spot || 1.1); }); });
+    anim.push(function (t, dt, now) { lamps.forEach(function (l) { var e = now - T0s - l.at; if (e < 0) return; var on = e > .35 || (e * 30 | 0) % 3 === 0 ? 1 : .15; l.m.color.setRGB(on, on, on); l.s.intensity = on * (P.spot || 1.1) * .55; }); });
     /* accesos, edificios anexos y gente llegando */
     var ag = new THREE.Group(), arrivals = [];
     [1, 3, 5, 7].forEach(function (sg) {
@@ -351,7 +351,7 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
   }
 
   /* ── afición: cada figura es alguien de la comunidad ── */
-  var ROLES = [['Deportista', '#00FF88'], ['Entrenador', '#22D3EE'], ['Ojeador', '#FACC15'], ['Deportista', '#E8EEF5'], ['Entrenadora', '#A78BFA'], ['Deportista', '#9FB3C8'], ['Fisio', '#FB7185'], ['Deportista', '#CBD5E1']];
+  var ROLES = [['Deportista', '#16c172'], ['Entrenador', '#1aa6bd'], ['Ojeador', '#c9a20f'], ['Deportista', '#8a97a8'], ['Entrenadora', '#7c65c4'], ['Deportista', '#5d6b7d'], ['Fisio', '#c94a5e'], ['Deportista', '#6f7f93']];
   function fans(g, info, accent, parts) {
     var cap = MOB ? 1500 : 3400, occ = Math.min(.62, cap / info.slots.length), r = rnd(7), list = [];
     info.slots.forEach(function (s) { if (r() < occ) list.push(s); });
@@ -362,7 +362,7 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
       var p = info.path[s.i], q = info.path[(s.i + 1) % info.path.length], x = p.x + (q.x - p.x) * s.f, z = p.z + (q.z - p.z) * s.f, nx = p.nx, nz = p.nz;
       var role = r() < .3 ? -1 : Math.floor(r() * ROLES.length);
       meta[i] = { x: x + nx * s.d, y: s.y, z: z + nz * s.d, ry: Math.atan2(-nx, -nz), u: p.u, ph: r() * 6.28, role: role };
-      if (role < 0) c.copy(A).multiplyScalar(.9 + r() * .2); else c.set(ROLES[role][1]);
+      if (role < 0) c.copy(A).multiplyScalar(.55 + r() * .15); else c.set(ROLES[role][1]);
       body.setColorAt(i, c); head.setColorAt(i, c.set(r() < .5 ? 0xd9c2a6 : r() < .5 ? 0x8d6a4f : 0xb08a6b));
     });
     body.instanceColor.needsUpdate = true; head.instanceColor.needsUpdate = true; body.frustumCulled = head.frustumCulled = false;
@@ -383,7 +383,7 @@ h1 span{display:inline-block;animation:tIn .9s var(--ease) both}
     var px = 2048, sc = px / Math.max(W, L), cw = Math.round(W * sc), ch = Math.round(L * sc);
     var bt = tex(cw, ch, function (x, w, h) { x.fillStyle = base[0]; x.fillRect(0, 0, w, h); if (stripes) for (var i = 0; i < stripes; i++) if (i % 2) { x.fillStyle = base[1]; x.fillRect(0, i * h / stripes, w, h / stripes); } var g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * .7); g.addColorStop(0, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.3)'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
     var et = tex(cw, ch, function (x, w, h) { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = Math.max(3, .12 * sc); x.lineCap = 'round'; drawLines(x, sc, w, h); });
-    var m = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshStandardMaterial({ map: bt, emissiveMap: et, emissive: col('#ffffff'), emissiveIntensity: .9, roughness: .6, metalness: .05 })); m.rotation.x = -Math.PI / 2; m.position.y = .02; m.receiveShadow = true; return m;
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(W, L), new THREE.MeshStandardMaterial({ map: bt, emissiveMap: et, emissive: col('#ffffff'), emissiveIntensity: .6, roughness: .6, metalness: .05 })); m.rotation.x = -Math.PI / 2; m.position.y = .02; m.receiveShadow = true; return m;
   }
   function player(h, color, r) { var g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: col(color), emissive: col(color), emissiveIntensity: .25, roughness: .5, metalness: .1 }); var b = new THREE.Mesh(new THREE.CylinderGeometry(r || .32, (r || .32) * .85, h * .62, 10), m); b.position.y = h * .45; b.castShadow = true; g.add(b); var hd = new THREE.Mesh(new THREE.SphereGeometry((r || .32) * .8, 14, 10), new THREE.MeshStandardMaterial({ color: 0xd9c2a6, roughness: .6 })); hd.position.y = h * .86; hd.castShadow = true; g.add(hd); var ring = new THREE.Mesh(new THREE.RingGeometry(.5, .64, 28), glowMat(color, .7)); ring.rotation.x = -Math.PI / 2; ring.position.y = .04; g.add(ring); return g; }
   function ball(r, c) { var b = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshStandardMaterial({ color: c || 0xffffff, emissive: c || 0xffffff, emissiveIntensity: .5, roughness: .3 })); b.castShadow = true; return b; }
