@@ -1,0 +1,2705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<script src="kinet-guard.js?v=38"></script>
+<script src="kinet-sport.js?v=38"></script>
+    <meta charset="UTF-8">
+<script src="kinet-i18n.js?v=3"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KINET OS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#06080E">
+    <title>KINET OS // Ficha & KINET Card 3D</title>
+    
+    <!-- Favicon Corporativo Dinámico por JavaScript -->
+    <link rel="icon" type="image/svg+xml" id="dynamic-favicon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2226%22 fill=%22%2300FF88%22/><path d=%22M30 28H40V47L57 28H71L50 50L72 72H58L40 53V72H30Z%22 fill=%22%2304060A%22/></svg>">
+
+    <!-- BLOQUEO SÍNCRONO 0ms CONTRA EL MICRO-PESTAÑEO DE COLOR (SOBRESCRIBE INCLUSO body[data-role]) -->
+  <script>
+        (function applyZeroFlashStyleRule() {
+            try {
+                var isReset = localStorage.getItem('kinet_theme_color_reset') === 'true';
+                var savedAccent = isReset ? null : (localStorage.getItem('kinet_custom_accent_override') || localStorage.getItem('kinet_accent_color'));
+                var rainbowOn = localStorage.getItem('kinet_rainbow_mode') === 'true';
+                if (savedAccent && savedAccent.charAt(0) === '#' && !rainbowOn) {
+                    var clean = savedAccent.replace('#', '');
+                    var num = parseInt(clean, 16);
+                    if (!isNaN(num)) {
+                        var r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+                        var st = document.createElement('style');
+                        st.id = 'kinet-zero-flash-override';
+                        st.textContent = ':root, html, body, body[data-role="athlete"], body[data-role="staff"], body[data-role="scout"] {' +
+                            '--role-color: ' + savedAccent + ' !important;' +
+                            '--role-rgb: ' + r + ', ' + g + ', ' + b + ' !important;' +
+                            '--role-glow: rgba(' + r + ', ' + g + ', ' + b + ', 0.42) !important;' +
+                            '--role-gradient: linear-gradient(135deg, ' + savedAccent + ' 0%, rgba(' + r + ',' + g + ',' + b + ',0.75) 100%) !important;' +
+                        '}';
+                        document.head.appendChild(st);
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Tipografías Oficiales -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Librerías Oficiales para Exportación Real a PDF (WYSIWYG Alta Resolución) -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script defer src="kinet-pdf.js?v=44"></script>
+
+    <style>
+        :root {
+            --bg-void: #06080E;
+            --bg-panel: rgba(13, 17, 26, 0.88);
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --text-primary: #F8FAFC;
+            --text-secondary: #94A3B8;
+            
+            --role-color: #00FF88;
+            --role-rgb: 0, 255, 136;
+            --role-glow: rgba(0, 255, 136, 0.38);
+            --role-gradient: linear-gradient(135deg, #00FF88 0%, #00B359 100%);
+        }
+
+        body[data-role="athlete"] {
+            --role-color: #00FF88;
+            --role-rgb: 0, 255, 136;
+            --role-glow: rgba(0, 255, 136, 0.38);
+            --role-gradient: linear-gradient(135deg, #00FF88 0%, #00B359 100%);
+        }
+
+        body[data-role="staff"] {
+            --role-color: #F59E0B;
+            --role-rgb: 245, 158, 11;
+            --role-glow: rgba(245, 158, 11, 0.38);
+            --role-gradient: linear-gradient(135deg, #F59E0B 0%, #D97706 100%);
+        }
+
+        body[data-role="scout"] {
+            --role-color: #3B82F6;
+            --role-rgb: 59, 130, 246;
+            --role-glow: rgba(59, 130, 246, 0.38);
+            --role-gradient: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            scrollbar-width: none !important;
+            -ms-overflow-style: none !important;
+        }
+        *::-webkit-scrollbar {
+            width: 0px !important;
+            height: 0px !important;
+            display: none !important;
+        }
+
+        html, body {
+            background-color: var(--bg-void);
+            background-image: 
+                radial-gradient(circle at 50% -20%, rgba(var(--role-rgb), 0.14), transparent 60%),
+                linear-gradient(rgba(255, 255, 255, 0.012) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.012) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            transition: background-image 0.4s ease;
+        }
+
+        /* LAYOUT PRINCIPAL A PANTALLA COMPLETA */
+        .os-layout {
+            display: grid;
+            grid-template-columns: 270px 1fr;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        @media (max-width: 960px) {
+            .os-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+                min-height: 100vh;
+                overflow-y: auto;
+                padding-bottom: 135px;
+            }
+            html, body { height: auto !important; overflow-y: auto !important; }
+            .os-main { height: auto !important; overflow: visible !important; }
+            .os-workspace { overflow: visible !important; height: auto !important; padding: 14px 14px 40px 14px !important; justify-content: flex-start !important; }
+        }
+
+        /* SIDEBAR FIJO ESTRICTO (ESCRITORIO) */
+        .os-sidebar {
+            background: rgba(8, 11, 18, 0.95);
+            backdrop-filter: blur(24px);
+            border-right: 1px solid var(--border-subtle);
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 100vh;
+            z-index: 90;
+            overflow: hidden;
+        }
+
+        @media (max-width: 960px) { .os-sidebar { display: none !important; } }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            padding: 4px;
+            border-radius: 14px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            margin-bottom: 6px;
+        }
+
+        .brand-box:hover {
+            transform: scale(1.03);
+            filter: drop-shadow(0 0 16px var(--role-glow));
+        }
+
+        .brand-logo-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: var(--role-gradient);
+            color: #04060A;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 18px var(--role-glow);
+            transition: background 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .brand-text h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 1rem;
+            letter-spacing: 0.15em;
+            color: white;
+            line-height: 1;
+        }
+
+        .brand-text span {
+            font-size: 7.5px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--role-color);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            margin-top: 3px;
+            display: block;
+            transition: color 0.4s ease;
+        }
+
+        .sidebar-top-section { display: flex; flex-direction: column; }
+        .sidebar-bottom-section { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+
+        .side-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.015);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.83rem;
+            font-weight: 600;
+            height: 44px; 
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .side-link-left { display: flex; align-items: center; gap: 12px; z-index: 1; }
+
+        .side-link::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(150px circle at var(--mouse-x, -500px) var(--mouse-y, -500px), rgba(var(--role-rgb), 0.22), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .side-link:hover::before { opacity: 1; }
+        .side-link:hover {
+            color: var(--text-primary);
+            border-color: rgba(var(--role-rgb), 0.45);
+            transform: translateX(3px);
+        }
+
+        .side-link.active {
+            background: rgba(var(--role-rgb), 0.14);
+            border-color: var(--role-color);
+            color: var(--role-color);
+            box-shadow: 0 0 18px rgba(var(--role-rgb), 0.18);
+        }
+
+        .sidebar-ai-tip-box {
+            background: rgba(var(--role-rgb), 0.05);
+            border: 1px solid rgba(var(--role-rgb), 0.24);
+            border-radius: 12px;
+            padding: 9px 12px;
+            margin-bottom: 2px;
+            position: relative;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+        }
+
+        .sidebar-ai-tip-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.6rem;
+            color: var(--role-color);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 3px;
+            font-weight: 700;
+        }
+
+        .sidebar-ai-tip-text { font-size: 0.72rem; color: #CBD5E1; line-height: 1.35; }
+
+        /* ZONA PRINCIPAL */
+        .os-main { display: flex; flex-direction: column; min-width: 0; height: 100vh; overflow: hidden; }
+
+        .os-topbar {
+            background: rgba(6, 8, 14, 0.88);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        .mobile-brand { display: none; align-items: center; gap: 10px; text-decoration: none; color: white; }
+        @media (max-width: 960px) { .mobile-brand { display: flex; } .os-topbar { padding: 12px 16px; } }
+
+        .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+        .kinet-section-info-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(var(--role-rgb), 0.35);
+            color: var(--role-color);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.22s ease;
+        }
+        .kinet-section-info-btn:hover {
+            background: var(--role-gradient);
+            color: #04060A;
+            box-shadow: 0 0 14px var(--role-glow);
+            transform: scale(1.08);
+        }
+
+        .active-role-indicator {
+            display: flex;
+            align-items: center;
+            background: rgba(13, 17, 26, 0.95);
+            border: 1px solid rgba(var(--role-rgb), 0.45);
+            border-radius: 999px;
+            padding: 6px 14px;
+            gap: 8px;
+        }
+
+        .active-role-indicator .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--role-color);
+            box-shadow: 0 0 8px var(--role-color);
+        }
+
+        .active-role-text {
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.68rem;
+            color: var(--text-primary);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        /* WORKSPACE */
+        .os-workspace {
+            max-width: 1280px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 14px 24px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+            animation: pageEnter 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes pageEnter {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .context-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 13px;
+            flex-wrap: wrap;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .context-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--role-color);
+            text-transform: uppercase;
+            letter-spacing: 0.18em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+
+        .context-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.35rem, 2.15vw, 1.85rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            color: white;
+            line-height: 1.1;
+        }
+
+        .header-badges-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .verified-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: rgba(var(--role-rgb), 0.12);
+            border: 1px solid rgba(var(--role-rgb), 0.38);
+            color: var(--role-color);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bento-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 15px; align-items: stretch; }
+        .col-5 { grid-column: span 5; }
+        .col-7 { grid-column: span 7; }
+        @media (max-width: 1024px) { .col-5, .col-7 { grid-column: span 12; } }
+
+        .kinet-panel {
+            background: var(--bg-panel);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 17px 20px;
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease, height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        @media (max-width: 640px) {
+            .kinet-panel { padding: 15px 14px; }
+        }
+
+        .kinet-panel::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(220px circle at var(--mouse-x, -500px) var(--mouse-y, -500px), rgba(var(--role-rgb), 0.18), transparent 70%);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .kinet-panel > * { position: relative; z-index: 1; }
+        .kinet-panel:hover::before { opacity: 1; }
+        .kinet-panel:hover {
+            border-color: rgba(var(--role-rgb), 0.48);
+            box-shadow: 0 16px 36px rgba(0,0,0,0.6), 0 0 22px rgba(var(--role-rgb), 0.14);
+        }
+
+        .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 11px; gap: 10px; flex-wrap: wrap; }
+        .panel-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: var(--text-secondary); letter-spacing: 0.14em; text-transform: uppercase; }
+
+        .btn-primary {
+            background: var(--role-gradient);
+            color: #04060A;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            font-size: 0.73rem;
+            letter-spacing: 0.06em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+            box-shadow: 0 0 18px var(--role-glow);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: center;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 0 24px var(--role-glow); filter: brightness(1.08); }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.04);
+            color: white;
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 9px 14px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.7rem;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+            transition: all 0.22s ease;
+            text-align: center;
+        }
+        .btn-secondary:hover { border-color: rgba(var(--role-rgb), 0.45); background: rgba(var(--role-rgb), 0.08); transform: translateY(-1px); }
+
+        .bar-group { margin-bottom: 9px; }
+        .bar-meta { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; color: #E2E8F0; gap: 8px; }
+        .bar-track { height: 7px; background: rgba(255, 255, 255, 0.06); border-radius: 99px; overflow: hidden; }
+        .bar-fill { height: 100%; background: var(--role-gradient); border-radius: 99px; box-shadow: 0 0 12px var(--role-glow); transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+
+        /* =====================================================================
+           KINET CARD 3D + GIRO 360° ANIMADO + CADENAS DE ESLABONES REALES Y CANDADO TRANSLÚCIDO SIN RECUADRO
+           ===================================================================== */
+        .card-3d-stage {
+            perspective: 1300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 0;
+        }
+
+        @keyframes kinetCard3DFlipMorph {
+            0%   { transform: rotateY(0deg) scale(1); }
+            45%  { transform: rotateY(180deg) scale(0.92); filter: brightness(1.35) drop-shadow(0 0 28px var(--role-color)); }
+            100% { transform: rotateY(360deg) scale(1); }
+        }
+        .kinet-athlete-card.card-flipping-3d {
+            animation: kinetCard3DFlipMorph 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+        }
+
+        #ai-locked-notice-box {
+            overflow: hidden;
+            transition: max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, margin-bottom 0.38s ease, padding 0.38s ease;
+            max-height: 180px;
+            opacity: 1;
+        }
+        #ai-locked-notice-box.collapsed-notice {
+            max-height: 0 !important;
+            opacity: 0 !important;
+            margin-bottom: 0 !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            border-width: 0 !important;
+            pointer-events: none;
+        }
+
+        .kinet-athlete-card {
+            --card-accent: var(--role-color);
+            --card-accent-rgb: var(--role-rgb);
+            --card-secondary: #00E5FF;
+            --card-bg: linear-gradient(155deg, rgba(var(--role-rgb), 0.22) 0%, #05080F 55%, rgba(var(--role-rgb), 0.12) 100%);
+            width: 100%;
+            max-width: 322px;
+            border-radius: 24px;
+            padding: 16px 17px 14px 17px;
+            position: relative;
+            background: var(--card-bg);
+            border: 2px solid var(--card-accent);
+            box-shadow: 0 20px 46px rgba(0, 0, 0, 0.85), 0 0 30px rgba(var(--card-accent-rgb), 0.36), inset 0 0 26px rgba(var(--card-accent-rgb), 0.15);
+            transform-style: preserve-3d;
+            transition: transform 0.16s ease-out, box-shadow 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+            cursor: grab;
+            overflow: hidden;
+        }
+
+        /* CAPA DE CADENAS DE ESLABONES REALES TRANSLÚCIDAS + CANDADO CENTRAL PURO (SIN RECUADRO) */
+        .kinet-card-chains-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.32s ease;
+        }
+        .kinet-athlete-card.chains-locked .kinet-card-chains-overlay {
+            opacity: 1;
+        }
+        .kinet-chains-svg {
+            position: absolute;
+            inset: -8%;
+            width: 116%;
+            height: 116%;
+            opacity: 0.38;
+            filter: drop-shadow(0 3px 8px rgba(0,0,0,0.8));
+            transition: opacity 0.28s ease, filter 0.28s ease;
+        }
+
+        /* CANDADO PURO TRANSLÚCIDO EN EL CENTRO (SIN CAJA NI BORDE EXTERIOR) */
+        .kinet-center-padlock-btn {
+            pointer-events: auto;
+            position: relative;
+            z-index: 30;
+            background: transparent !important;
+            border: none !important;
+            outline: none !important;
+            box-shadow: none !important;
+            padding: 8px;
+            cursor: pointer;
+            color: var(--role-color);
+            opacity: 0.68;
+            filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 14px rgba(var(--role-rgb), 0.45));
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.26s ease, filter 0.28s ease;
+        }
+        .kinet-center-padlock-btn svg {
+            width: 56px;
+            height: 56px;
+            display: block;
+            overflow: visible;
+        }
+        .kinet-center-padlock-btn:hover {
+            transform: scale(1.26);
+            opacity: 0.98;
+            filter: drop-shadow(0 0 22px var(--role-color)) drop-shadow(0 0 36px rgba(var(--role-rgb), 0.85));
+        }
+        .kinet-center-padlock-btn:hover ~ .kinet-chains-svg {
+            opacity: 0.62;
+            filter: drop-shadow(0 0 12px var(--role-color));
+        }
+
+        .kinet-athlete-card.mystery-locked {
+            border-style: dashed;
+        }
+        @keyframes pulseMysteryText {
+            0% { opacity: 0.55; transform: scale(0.98); }
+            100% { opacity: 1; transform: scale(1.03); }
+        }
+        .kinet-athlete-card.mystery-locked .card-grl-num,
+        .kinet-athlete-card.mystery-locked .card-stat-val {
+            animation: pulseMysteryText 1.2s ease-in-out infinite alternate;
+            color: var(--card-accent);
+        }
+
+        .kinet-athlete-card[data-rarity="bronze"] {
+            --card-accent: #D97736;
+            --card-accent-rgb: 217, 119, 54;
+            --card-secondary: #9A3412;
+            --card-bg: linear-gradient(155deg, #27150C 0%, #0E0806 60%, #1F1008 100%);
+        }
+
+        .kinet-athlete-card[data-rarity="silver"] {
+            --card-accent: #CBD5E1;
+            --card-accent-rgb: 203, 213, 225;
+            --card-secondary: #38BDF8;
+            --card-bg: linear-gradient(155deg, #1E293B 0%, #090D16 60%, #0F1E36 100%);
+        }
+
+        .kinet-athlete-card[data-rarity="gold"] {
+            --card-accent: #FFD700;
+            --card-accent-rgb: 255, 215, 0;
+            --card-secondary: #F59E0B;
+            --card-bg: linear-gradient(155deg, #2D2106 0%, #0C0903 58%, #261904 100%);
+        }
+
+        .kinet-athlete-card[data-rarity="holo"] {
+            --card-accent: var(--role-color);
+            --card-accent-rgb: var(--role-rgb);
+            --card-secondary: #00E5FF;
+            --card-bg: linear-gradient(155deg, rgba(var(--role-rgb), 0.24) 0%, #060913 52%, rgba(var(--role-rgb), 0.14) 100%);
+        }
+
+        .kinet-athlete-card::after {
+            content: '';
+            position: absolute;
+            inset: -40%;
+            background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, 0.09) 46%, rgba(var(--card-accent-rgb), 0.28) 50%, transparent 65%);
+            transform: rotate(15deg) translateX(-20%);
+            transition: transform 0.4s ease;
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+        .kinet-athlete-card:hover::after {
+            transform: rotate(15deg) translateX(25%);
+        }
+
+        .card-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(var(--card-accent-rgb), 0.22);
+            padding-bottom: 7px;
+            gap: 8px;
+        }
+
+        .card-grl-wrap {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .card-grl-num {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.32rem;
+            font-weight: 900;
+            line-height: 1;
+            color: var(--card-accent);
+            text-shadow: 0 0 18px rgba(var(--card-accent-rgb), 0.55);
+            transition: transform 0.25s ease, color 0.3s ease;
+        }
+
+        .card-form-pill {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.56rem;
+            font-weight: 800;
+            background: rgba(var(--card-accent-rgb), 0.16);
+            border: 1px solid rgba(var(--card-accent-rgb), 0.5);
+            color: var(--card-accent);
+            padding: 2px 6px;
+            border-radius: 6px;
+            white-space: nowrap;
+        }
+
+        .card-pos-tag {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.64rem;
+            font-weight: 700;
+            color: #F8FAFC;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-top: 3px;
+            display: block;
+            white-space: nowrap;
+        }
+
+        .card-avatar-ring {
+            width: 74px;
+            height: 74px;
+            border-radius: 20px;
+            margin: 3px auto 7px auto;
+            background: radial-gradient(circle at 50% 30%, rgba(var(--card-accent-rgb), 0.32), rgba(8, 12, 20, 0.96));
+            border: 2px solid var(--card-accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.62rem;
+            font-weight: 900;
+            color: white;
+            box-shadow: 0 0 22px rgba(var(--card-accent-rgb), 0.35), inset 0 0 12px rgba(var(--card-accent-rgb), 0.25);
+            position: relative;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .card-lvl-badge {
+            position: absolute;
+            bottom: -6px;
+            background: #04060A;
+            border: 1px solid var(--card-accent);
+            color: var(--card-accent);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.54rem;
+            font-weight: 900;
+            padding: 2px 8px;
+            border-radius: 99px;
+            letter-spacing: 0.08em;
+            box-shadow: 0 0 9px rgba(var(--card-accent-rgb), 0.4);
+        }
+
+        .card-player-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.05rem;
+            font-weight: 900;
+            text-align: center;
+            color: white;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .card-player-sub {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.56rem;
+            color: var(--card-accent);
+            text-align: center;
+            margin-top: 2px;
+            margin-bottom: 7px;
+            letter-spacing: 0.08em;
+        }
+
+        .card-xp-container {
+            background: rgba(4, 6, 10, 0.72);
+            border: 1px solid rgba(var(--card-accent-rgb), 0.25);
+            border-radius: 10px;
+            padding: 5px 8px;
+            margin-bottom: 8px;
+        }
+        .card-xp-header {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.53rem;
+            color: #CBD5E1;
+            margin-bottom: 3px;
+        }
+        .card-xp-track {
+            height: 4.5px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .card-xp-fill {
+            height: 100%;
+            width: 82%;
+            background: linear-gradient(90deg, var(--card-accent), var(--card-secondary));
+            box-shadow: 0 0 8px var(--card-accent);
+            transition: width 0.35s ease;
+        }
+
+        .card-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .card-stat-cell {
+            background: rgba(4, 6, 10, 0.82);
+            border: 1px solid rgba(var(--card-accent-rgb), 0.22);
+            border-radius: 10px;
+            padding: 5px 6px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-stat-cell.stat-elite {
+            border-color: var(--card-accent);
+            box-shadow: inset 0 0 10px rgba(var(--card-accent-rgb), 0.18);
+        }
+
+        .card-stat-lbl {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.55rem;
+            color: var(--text-secondary);
+            display: block;
+        }
+
+        .card-stat-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.94rem;
+            font-weight: 900;
+            color: white;
+            margin-top: 1px;
+            display: block;
+        }
+
+        .card-stat-mini-bar {
+            height: 3px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 99px;
+            margin-top: 3px;
+            overflow: hidden;
+        }
+        .card-stat-mini-fill {
+            height: 100%;
+            background: var(--card-accent);
+            transition: width 0.4s ease;
+        }
+
+        .card-playstyles-row {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .playstyle-badge {
+            background: rgba(var(--card-accent-rgb), 0.12);
+            border: 1px solid rgba(var(--card-accent-rgb), 0.45);
+            color: #F8FAFC;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.52rem;
+            font-weight: 700;
+            padding: 3px 7px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .card-verified-seal {
+            background: rgba(var(--card-accent-rgb), 0.16);
+            border: 1px solid var(--card-accent);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.57rem;
+            font-weight: 700;
+            color: var(--card-accent);
+            text-align: center;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            box-shadow: 0 0 12px rgba(var(--card-accent-rgb), 0.25);
+        }
+
+        .rarity-selector {
+            display: grid;
+            grid-template-columns: repeat(4, auto);
+            gap: 6px;
+            margin-top: 9px;
+            justify-content: center;
+            width: 100%;
+            max-width: 335px;
+            transition: opacity 0.25s ease;
+        }
+        .rarity-selector.locked-in-ai-mode .rarity-pill:not(.active) {
+            opacity: 0.42;
+        }
+        @media (max-width: 520px) {
+            .rarity-selector {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .rarity-pill {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.62rem;
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 99px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .rarity-pill[data-r="bronze"].active, .rarity-pill[data-r="bronze"]:hover {
+            border-color: #D97736; color: #D97736; background: rgba(217, 119, 54, 0.15);
+        }
+        .rarity-pill[data-r="silver"].active, .rarity-pill[data-r="silver"]:hover {
+            border-color: #CBD5E1; color: #F8FAFC; background: rgba(203, 213, 225, 0.15);
+        }
+        .rarity-pill[data-r="gold"].active, .rarity-pill[data-r="gold"]:hover {
+            border-color: #FFD700; color: #FFD700; background: rgba(255, 215, 0, 0.15);
+        }
+        .rarity-pill[data-r="holo"].active, .rarity-pill[data-r="holo"]:hover {
+            border-color: var(--role-color); color: var(--role-color); background: rgba(var(--role-rgb), 0.15);
+        }
+
+        /* SLIDERS */
+        .stat-slider-row {
+            display: grid;
+            grid-template-columns: 146px 1fr 36px;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 7px;
+        }
+        .stat-slider-row span:first-child {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .stat-slider-row input[type=range] {
+            width: 100%;
+            height: 6px;
+            accent-color: var(--role-color);
+            cursor: pointer;
+        }
+        .stat-slider-row input[type=range]:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        .ai-tendency-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-top: 8px;
+        }
+        @media (max-width: 640px) { .ai-tendency-grid { grid-template-columns: 1fr; } }
+
+        .tendency-card {
+            background: rgba(4, 6, 10, 0.78);
+            border: 1px solid rgba(var(--role-rgb), 0.32);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+        .tendency-card-lbl {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.58rem;
+            color: var(--role-color);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 3px;
+            display: block;
+        }
+        .tendency-card-val {
+            font-size: 0.77rem;
+            font-weight: 700;
+            color: white;
+            line-height: 1.35;
+        }
+
+        /* MODALES KINET */
+        .kinet-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(4, 6, 10, 0.88);
+            backdrop-filter: blur(18px);
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 14px;
+        }
+        .kinet-modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .kinet-modal-box {
+            background: rgba(13, 17, 26, 0.98);
+            border: 1px solid rgba(var(--role-rgb), 0.55);
+            border-radius: 22px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.92), 0 0 35px rgba(var(--role-rgb), 0.22);
+            transform: scale(0.95) translateY(12px);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .kinet-modal-overlay.open .kinet-modal-box { transform: scale(1) translateY(0); }
+
+        .req-clip-slot {
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            transition: border-color 0.25s ease, background 0.25s ease;
+        }
+        .req-clip-slot.uploaded {
+            border-color: var(--role-color);
+            background: rgba(var(--role-rgb), 0.1);
+        }
+
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 24px);
+            max-width: 440px;
+            background: rgba(8, 11, 18, 0.95);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border-subtle);
+            border-radius: 20px;
+            padding: 6px;
+            z-index: 120;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.85);
+            justify-content: space-around;
+        }
+
+        @media (max-width: 960px) { .mobile-bottom-nav { display: flex !important; } }
+
+        .m-nav-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: 'Inter', sans-serif;
+            font-size: 0.62rem;
+            font-weight: 700;
+            padding: 6px 8px;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.25s;
+        }
+        .m-nav-btn.active { color: var(--role-color); background: rgba(var(--role-rgb), 0.15); }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+    <script src="kinet-backend.js?v=50"></script>
+<script src="kinet-gestion.js?v=38"></script>
+    <script src="kinet-api-config.js?v=45"></script>
+    <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
+<link rel="stylesheet" href="kinet-fx.css?v=65">
+<script src="kinet-fx.js?v=54"></script>
+<script src="kinet-usage.js?v=46"></script>
+    <script src="kinet-ads.js?v=38"></script>
+<link rel="stylesheet" href="kinet-mobile.css?v=46">
+<script defer src="kinet-mobile.js?v=49"></script>
+    <script defer src="kinet-housekeeping.js?v=44"></script>
+<link rel="stylesheet" href="/kinet-pulido-app.css?v=1">
+</head>
+<body data-role="athlete">
+
+    <!-- INPUT OCULTO PARA SUBIR CADA MICRO-CLIP DE AUDITORÍA -->
+    <input type="file" id="hidden-clip-upload" accept="video/*" style="display:none;" onchange="handleClipFileUploaded(this)">
+
+    <div class="os-layout">
+        
+        <!-- SIDEBAR FIJO -->
+        <aside class="os-sidebar">
+            <div class="sidebar-top-section">
+                <a href="app.html" id="brand-logo-desktop" class="brand-box">
+                    <div class="brand-logo-icon">K</div>
+                    <div class="brand-text">
+                        <h1>KINET OS</h1>
+                        <span id="sidebar-sport-subtitle">AI PRECISION // FÚTBOL</span>
+                    </div>
+                </a>
+
+                <nav class="sidebar-nav">
+                    <a href="app.html" id="nav-vestuario" class="side-link" style="margin-bottom: 8px;">
+                        <span class="side-link-left"><span>⚡</span> <span>Vestuario</span></span>
+                        <span style="font-size:0.65rem;font-family:'JetBrains Mono';">HOY</span>
+                    </a>
+                    <a href="cuerpo-tecnico.html" id="nav-cuerpo-tecnico" class="side-link" style="margin-bottom: 8px;">
+                        <span class="side-link-left"><span>🧠</span> <span>Cuerpo Técnico IA</span></span>
+                        <span style="font-size:0.7rem;opacity:0.5;">→</span>
+                    </a>
+                    <a href="ficha-pro.html" id="nav-ficha-pro" class="side-link active" style="margin-bottom: 8px;">
+                        <span class="side-link-left"><span>🎴</span> <span>Ficha & KINET Card</span></span>
+                        <span style="font-size:0.7rem;color:var(--role-color);">●</span>
+                    </a>
+                    <a href="ojeador-live.html" id="nav-ojeador-live" class="side-link" style="margin-bottom: 8px;">
+                        <span class="side-link-left"><span>🎬</span> <span>Laboratorio Vídeo</span></span>
+                        <span style="font-size:0.7rem;opacity:0.5;">→</span>
+                    </a>
+                    <a href="analizador.html" id="nav-analizador" class="side-link" style="margin-bottom: 8px;">
+                        <span class="side-link-left"><span>🏟️</span> <span>Analizador & Pizarra 3D</span></span>
+                        <span style="font-size:0.7rem;opacity:0.5;">→</span>
+                    </a>
+                    <a href="comunidad.html" id="nav-comunidad" class="side-link" style="margin-bottom: 8px;">
+                        <span class="side-link-left"><span>🌐</span> <span>Comunidad / Red Social</span></span>
+                        <span style="font-size:0.7rem;opacity:0.5;">→</span>
+                    </a>
+                    <a href="media-studio.html" id="nav-media-studio" class="side-link">
+                        <span class="side-link-left"><span>🎵</span> <span>KINET Media Studio™</span></span>
+                        <span style="font-size:0.7rem;opacity:0.5;">→</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- BLOQUE INFERIOR SIDEBAR COMPLETO -->
+            <div class="sidebar-bottom-section">
+                <div class="sidebar-ai-tip-box" id="sidebar-dynamic-tip">
+                    <div class="sidebar-ai-tip-header">
+                        <span>💡</span> <span id="tip-title">Auditoría // Vision IA</span>
+                    </div>
+                    <div class="sidebar-ai-tip-text" id="tip-content">
+                        En modo AI Verified la carta solo se desbloquea subiendo tus micro-clips (~1.5 min de cuota).
+                    </div>
+                </div>
+
+                <a href="perfil.html" id="nav-perfil" class="side-link">
+                    <span class="side-link-left"><span>👤</span> <span>Mi Perfil</span></span>
+                    <span style="font-size:0.7rem;opacity:0.5;">→</span>
+                </a>
+                <a href="despacho.html" id="nav-despacho" class="side-link">
+                    <span class="side-link-left"><span>⚙️</span> <span>Despacho & Ajustes</span></span>
+                    <span style="font-size:0.7rem;opacity:0.5;">→</span>
+                </a>
+                <a href="comunidad.html?setup=true" id="nav-config-social" class="side-link" style="border-color: rgba(var(--role-rgb), 0.3); background: rgba(var(--role-rgb), 0.05);">
+                    <span class="side-link-left"><span>🌐</span> <span>Config. Red Social</span></span>
+                    <span style="font-size:0.7rem;color:var(--role-color);">⚡</span>
+                </a>
+                <a href="despacho.html?tab=subscription" id="nav-upgrade-pro" class="side-link" style="background: var(--role-gradient); color: #04060A; font-weight: 900; border: none;">
+                    <span class="side-link-left"><span>⚡</span> <span>Pásate a KINET PRO</span></span>
+                    <span style="font-size:0.7rem;">→</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- ZONA PRINCIPAL -->
+        <div class="os-main">
+            
+            <!-- TOPBAR -->
+            <header class="os-topbar">
+                <a href="app.html" id="brand-logo-mobile" class="mobile-brand">
+                    <div class="brand-logo-icon" style="width:32px;height:32px;font-size:0.95rem;">K</div>
+                    <span style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:1rem;letter-spacing:0.1em;">KINET OS</span>
+                </a>
+
+                <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--text-secondary);display:flex;align-items:center;gap:10px;">
+                    <span>FICHA & KINET CARD™</span>
+                    <span style="color:var(--role-color);font-weight:700;" id="topbar-sport-tag">● FÚTBOL</span>
+                </div>
+
+                <div class="topbar-actions">
+                    <button type="button" class="kinet-section-info-btn" onclick="openSectionInfoModal()" title="Guía de Ficha & KINET Card">i</button>
+                    <div class="active-role-indicator">
+                        <span class="dot"></span>
+                        <span class="active-role-text" id="topbar-role-title">ATLETA PRO</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- WORKSPACE -->
+            <main class="os-workspace">
+                <div class="context-header">
+                    <div>
+                        <span class="context-tag">
+                            <span>🎴</span> 
+                            <span id="header-tag-text">ESTATUS VISUAL & TELEMETRÍA VERIFICADA • FÚTBOL</span>
+                        </span>
+                        <h1 class="context-title">Ficha & KINET Athlete Card™</h1>
+                    </div>
+                    <div class="header-badges-group">
+                        <div class="verified-badge" id="card-verification-badge">🔒 MODO IA: PENDIENTE DE DESCUBRIR (??)</div>
+                        <div class="verified-badge" id="card-tier-pill">🏆 CATEGORÍA: HOLO NEÓN ÉLITE</div>
+                    </div>
+                </div>
+
+                <div class="bento-grid">
+                    <!-- COLUMNA IZQUIERDA: KINET CARD 3D -->
+                    <div class="col-5">
+                        <div class="kinet-panel" style="height:100%; display:flex; flex-direction:column; justify-content:space-between;">
+                            <div class="panel-head">
+                                <span class="panel-label" id="card-stage-instruction">CARTA INTERACTIVA 3D (PASA EL CURSOR)</span>
+                                <span style="font-family:'JetBrains Mono';font-size:0.66rem;color:var(--role-color);" id="card-mode-label">AI VERIFIED (??)</span>
+                            </div>
+
+                            <div class="card-3d-stage">
+                                <!-- TARJETA GAMIFICADA -->
+                                <div class="kinet-athlete-card mystery-locked" id="kinet-3d-card" data-rarity="holo">
+                                    
+                                    <!-- OVERLAY TRANSLÚCIDO CON CADENAS DE ESLABONES REALES (ESTILO IMAGEN 2) + CANDADO PURO SIN RECUADRO -->
+                                    <div class="kinet-card-chains-overlay" id="card-chains-overlay">
+                                        <button type="button" class="kinet-center-padlock-btn" onclick="handleCenterPadlockClick(event)" title="Desbloquear con KINET PRO">
+                                            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <!-- Arco superior del candado -->
+                                                <path d="M20 28V19C20 12.3726 25.3726 7 32 7C38.6274 7 44 12.3726 44 19V28" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/>
+                                                <!-- Cuerpo del candado translúcido sin caja exterior -->
+                                                <rect x="13" y="28" width="38" height="29" rx="8" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="4.2"/>
+                                                <!-- Ojo de la cerradura -->
+                                                <circle cx="32" cy="40" r="3.6" fill="#FFFFFF"/>
+                                                <path d="M32 43.5V49.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+                                            </svg>
+                                        </button>
+
+                                        <svg class="kinet-chains-svg" viewBox="0 0 400 520" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                                            <defs>
+                                                <!-- Eslabón ovalado de frente + barra conectora de perfil (idéntico al vector de referencia) -->
+                                                <pattern id="realChainPattern" width="68" height="36" patternUnits="userSpaceOnUse">
+                                                    <!-- Sombra interior y anillo del eslabón abierto -->
+                                                    <rect x="4" y="5" width="40" height="26" rx="13" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="6.5"/>
+                                                    <rect x="4" y="5" width="40" height="26" rx="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-opacity="0.85"/>
+                                                    <!-- Eslabón de perfil que une un anillo con el siguiente -->
+                                                    <rect x="34" y="13.5" width="38" height="9" rx="4.5" fill="rgba(226,232,240,0.82)" stroke="rgba(15,23,42,0.85)" stroke-width="2"/>
+                                                    <line x1="38" y1="16.5" x2="68" y2="16.5" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.9" stroke-linecap="round"/>
+                                                </pattern>
+                                            </defs>
+                                            <g style="color: var(--role-color);">
+                                                <!-- Cadena diagonal 1 (Arriba-Izquierda a Abajo-Derecha) -->
+                                                <g transform="translate(200, 260) rotate(52.4)">
+                                                    <rect x="-360" y="-18" width="720" height="36" fill="url(#realChainPattern)"/>
+                                                </g>
+                                                <!-- Cadena diagonal 2 (Arriba-Derecha a Abajo-Izquierda) -->
+                                                <g transform="translate(200, 260) rotate(-52.4)">
+                                                    <rect x="-360" y="-18" width="720" height="36" fill="url(#realChainPattern)"/>
+                                                </g>
+                                            </g>
+                                        </svg>
+                                    </div>
+
+                                    <div class="card-top-bar">
+                                        <div>
+                                            <div class="card-grl-wrap">
+                                                <span class="card-grl-num" id="card-grl-display">??</span>
+                                                <span class="card-form-pill" id="card-form-tag">🔍 SIN CALIBRAR</span>
+                                            </div>
+                                            <span class="card-pos-tag" id="card-pos-display">EXT. IZQ // PRO</span>
+                                        </div>
+                                        <div style="text-align:right;">
+                                            <span style="font-family:'Orbitron';font-size:0.72rem;font-weight:900;color:white;display:block;">KINET OS</span>
+                                            <span style="font-family:'JetBrains Mono';font-size:0.56rem;color:var(--card-accent);" id="card-sport-badge">⚽ FÚTBOL</span>
+                                            <span style="font-family:'JetBrains Mono';font-size:0.5rem;color:#94A3B8;display:block;margin-top:2px;" id="card-season-rank">DIVISIÓN ? // PENDIENTE</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-avatar-ring" id="card-avatar-ring-box">
+                                        <span id="card-initials-box">AV</span>
+                                        <span class="card-lvl-badge" id="card-lvl-tag">LVL ??</span>
+                                    </div>
+
+                                    <div class="card-player-name" id="card-name-display">ALEX VANCE</div>
+                                    <div class="card-player-sub" id="card-cat-display">★ HOLO NEÓN ÉLITE • S2026 ★</div>
+
+                                    <!-- BARRA DE XP GAMIFICADA -->
+                                    <div class="card-xp-container">
+                                        <div class="card-xp-header">
+                                            <span id="card-xp-rank">RANGO: OCULTO (SUBE CLIPS IA)</span>
+                                            <span id="card-xp-numbers">?? / 3,000 XP</span>
+                                        </div>
+                                        <div class="card-xp-track">
+                                            <div class="card-xp-fill" id="card-xp-bar" style="width:18%;"></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- GRID DE 6 ATRIBUTOS -->
+                                    <div class="card-stats-grid">
+                                        <div class="card-stat-cell" id="cell-s1">
+                                            <span class="card-stat-lbl" id="lbl-s1">PAC</span>
+                                            <span class="card-stat-val" id="val-s1">??</span>
+                                            <div class="card-stat-mini-bar"><div class="card-stat-mini-fill" id="bar-s1" style="width:20%"></div></div>
+                                        </div>
+                                        <div class="card-stat-cell" id="cell-s2">
+                                            <span class="card-stat-lbl" id="lbl-s2">DRI</span>
+                                            <span class="card-stat-val" id="val-s2">??</span>
+                                            <div class="card-stat-mini-bar"><div class="card-stat-mini-fill" id="bar-s2" style="width:20%"></div></div>
+                                        </div>
+                                        <div class="card-stat-cell" id="cell-s3">
+                                            <span class="card-stat-lbl" id="lbl-s3">SHO</span>
+                                            <span class="card-stat-val" id="val-s3">??</span>
+                                            <div class="card-stat-mini-bar"><div class="card-stat-mini-fill" id="bar-s3" style="width:20%"></div></div>
+                                        </div>
+                                        <div class="card-stat-cell" id="cell-s4">
+                                            <span class="card-stat-lbl" id="lbl-s4">PAS</span>
+                                            <span class="card-stat-val" id="val-s4">??</span>
+                                            <div class="card-stat-mini-bar"><div class="card-stat-mini-fill" id="bar-s4" style="width:20%"></div></div>
+                                        </div>
+                                        <div class="card-stat-cell" id="cell-s5">
+                                            <span class="card-stat-lbl" id="lbl-s5">PHY</span>
+                                            <span class="card-stat-val" id="val-s5">??</span>
+                                            <div class="card-stat-mini-bar"><div class="card-stat-mini-fill" id="bar-s5" style="width:20%"></div></div>
+                                        </div>
+                                        <div class="card-stat-cell" id="cell-s6">
+                                            <span class="card-stat-lbl" id="lbl-s6">IQ</span>
+                                            <span class="card-stat-val" id="val-s6">??</span>
+                                            <div class="card-stat-mini-bar"><div class="card-stat-mini-fill" id="bar-s6" style="width:20%"></div></div>
+                                        </div>
+                                    </div>
+
+                                    <!-- INSIGNIAS PLAYSTYLES+ -->
+                                    <div class="card-playstyles-row" id="card-playstyles-box">
+                                        <span class="playstyle-badge">❓ PLAYSTYLE OCULTO</span>
+                                        <span class="playstyle-badge">❓ TENDENCIA IA</span>
+                                    </div>
+
+                                    <div class="card-verified-seal" id="card-bottom-seal">🔍 PENDIENTE AUDITORÍA VÍDEO IA</div>
+                                </div>
+
+                                <!-- BOTONES DE RAREZA -->
+                                <div class="rarity-selector locked-in-ai-mode" id="rarity-selector-bar">
+                                    <button class="rarity-pill" id="btn-rarity-bronze" data-r="bronze" onclick="setCardRarity('bronze', 'AMATEUR / BRONCE COBRE', this)">🥉 1. Bronce</button>
+                                    <button class="rarity-pill" id="btn-rarity-silver" data-r="silver" onclick="setCardRarity('silver', 'NACIONAL / PLATA CROMO', this)">🥈 2. Plata</button>
+                                    <button class="rarity-pill" id="btn-rarity-gold" data-r="gold" onclick="setCardRarity('gold', 'SEMIPRO / ORO 24K', this)">🥇 3. Oro 24K</button>
+                                    <button class="rarity-pill active" id="btn-rarity-holo" data-r="holo" onclick="setCardRarity('holo', 'HOLO NEÓN ÉLITE', this)">💎 4. Holo Élite</button>
+                                </div>
+                            </div>
+
+                            <!-- BOTÓN PRINCIPAL "DESCUBRIR TU KINET CARD" + DESCARGAS PDF -->
+                            <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+                                <button class="btn-primary" id="btn-discover-card-main" onclick="openDiscoveryModal()" style="width:100%; padding:11px; font-size:0.74rem;">
+                                    🔍 Descubrir tu KINET Card (Auditoría IA ~1.5 min)
+                                </button>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                    <button class="btn-secondary" id="btn-download-card-pdf" onclick="downloadCardOnlyPDF()">📥 Descargar Carta PDF</button>
+                                    <button class="btn-secondary" id="btn-export-cv-pdf" onclick="exportFullDossierPDF()">📄 Exportar CV + Informe PDF</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA: AUDITORÍA IA + INFORME COMPLETO DE TENDENCIAS -->
+                    <div class="col-7">
+                        <div style="display:flex; flex-direction:column; gap:15px; height:100%;">
+                            
+                            <!-- BLOQUE SUPERIOR: MODO IA VERIFIED VS MODO CUSTOM MANUAL -->
+                            <div class="kinet-panel" id="right-calibrator-panel">
+                                <div class="panel-head">
+                                    <span class="panel-label" id="calibrator-panel-title">AUDITORÍA BIOMECÁNICA IA (EDICIÓN MANUAL BLOQUEADA)</span>
+                                    <span class="verified-badge" id="custom-vs-ai-toggle" style="cursor:pointer;padding:5px 11px;font-size:0.64rem;" onclick="toggleVerifiedMode()">🔄 CAMBIAR A MODO CUSTOM MANUAL</span>
+                                </div>
+
+                                <!-- AVISO EXPLICATIVO EN MODO IA VERIFICADA -->
+                                <div id="ai-locked-notice-box" style="background:rgba(var(--role-rgb),0.08); border:1px solid rgba(var(--role-rgb),0.38); border-radius:14px; padding:11px 14px; margin-bottom:11px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                                    <div style="flex:1; min-width:210px;">
+                                        <div style="font-family:'Orbitron'; font-size:0.76rem; font-weight:900; color:var(--role-color);" id="ai-notice-headline">
+                                            🔒 ATRIBUTOS IA PROTEGIDOS CONTRA EDICIÓN MANUAL
+                                        </div>
+                                        <div style="font-size:0.74rem; color:#CBD5E1; margin-top:3px; line-height:1.4;" id="ai-notice-sub">
+                                            Tus atributos han sido calculados por IA y están bloqueados contra alteraciones manuales para garantizar su validez ante Scouts. Puedes recalibrarla subiendo nuevos clips.
+                                        </div>
+                                    </div>
+                                    <button class="btn-primary" id="btn-discover-inline" onclick="openDiscoveryModal()" style="padding:9px 14px; font-size:0.68rem;">
+                                        🔍 Descubrir Ahora
+                                    </button>
+                                </div>
+
+                                <div class="stat-slider-row">
+                                    <span style="font-family:'JetBrains Mono';font-size:0.74rem;color:#E2E8F0;" id="sl-lbl-1">PAC (Ritmo)</span>
+                                    <input type="range" id="sl-input-1" min="50" max="99" value="86" disabled oninput="updateCardStat(1, this.value)">
+                                    <span style="font-family:'Orbitron';font-size:0.82rem;font-weight:800;color:var(--role-color);text-align:right;" id="sl-val-1">??</span>
+                                </div>
+                                <div class="stat-slider-row">
+                                    <span style="font-family:'JetBrains Mono';font-size:0.74rem;color:#E2E8F0;" id="sl-lbl-2">DRI (Técnica)</span>
+                                    <input type="range" id="sl-input-2" min="50" max="99" value="85" disabled oninput="updateCardStat(2, this.value)">
+                                    <span style="font-family:'Orbitron';font-size:0.82rem;font-weight:800;color:var(--role-color);text-align:right;" id="sl-val-2">??</span>
+                                </div>
+                                <div class="stat-slider-row">
+                                    <span style="font-family:'JetBrains Mono';font-size:0.74rem;color:#E2E8F0;" id="sl-lbl-3">SHO (Definición)</span>
+                                    <input type="range" id="sl-input-3" min="50" max="99" value="84" disabled oninput="updateCardStat(3, this.value)">
+                                    <span style="font-family:'Orbitron';font-size:0.82rem;font-weight:800;color:var(--role-color);text-align:right;" id="sl-val-3">??</span>
+                                </div>
+                                <div class="stat-slider-row">
+                                    <span style="font-family:'JetBrains Mono';font-size:0.74rem;color:#E2E8F0;" id="sl-lbl-4">PAS (Asociación)</span>
+                                    <input type="range" id="sl-input-4" min="50" max="99" value="83" disabled oninput="updateCardStat(4, this.value)">
+                                    <span style="font-family:'Orbitron';font-size:0.82rem;font-weight:800;color:var(--role-color);text-align:right;" id="sl-val-4">??</span>
+                                </div>
+                                <div class="stat-slider-row">
+                                    <span style="font-family:'JetBrains Mono';font-size:0.74rem;color:#E2E8F0;" id="sl-lbl-5">PHY (Potencia)</span>
+                                    <input type="range" id="sl-input-5" min="50" max="99" value="85" disabled oninput="updateCardStat(5, this.value)">
+                                    <span style="font-family:'Orbitron';font-size:0.82rem;font-weight:800;color:var(--role-color);text-align:right;" id="sl-val-5">??</span>
+                                </div>
+                                <div class="stat-slider-row" style="margin-bottom:0;">
+                                    <span style="font-family:'JetBrains Mono';font-size:0.74rem;color:#E2E8F0;" id="sl-lbl-6">IQ (Táctica IA)</span>
+                                    <input type="range" id="sl-input-6" min="50" max="99" value="87" disabled oninput="updateCardStat(6, this.value)">
+                                    <span style="font-family:'Orbitron';font-size:0.82rem;font-weight:800;color:var(--role-color);text-align:right;" id="sl-val-6">??</span>
+                                </div>
+                            </div>
+
+                            <!-- BLOQUE INFERIOR: INFORME COMPLETO DE TENDENCIAS TÁCTICAS, ZONAS Y PERCENTILES -->
+                            <div class="kinet-panel" style="flex-grow:1; display:flex; flex-direction:column; justify-content:space-between;">
+                                <div>
+                                    <div class="panel-head">
+                                        <span class="panel-label" id="report-panel-title">📊 INFORME COMPLETO DE TENDENCIAS & BIOMECÁNICA IA</span>
+                                        <span style="font-family:'JetBrains Mono';font-size:0.65rem;color:var(--role-color);" id="report-status-tag">PENDIENTE DE CLIPS (??)</span>
+                                    </div>
+
+                                    <!-- VISTA PREVIA ANTES DE DESCUBRIR LA CARTA -->
+                                    <div id="tendency-locked-placeholder" style="background:rgba(4,6,10,0.65); border:1px dashed rgba(var(--role-rgb),0.35); border-radius:14px; padding:15px 16px; text-align:center; margin-bottom:11px;">
+                                        <div style="font-family:'Orbitron'; font-size:0.86rem; font-weight:800; color:white; margin-bottom:5px;">
+                                            🔍 INFORME TÁCTICO Y MAPA DE TENDENCIAS OCULTO
+                                        </div>
+                                        <p style="font-size:0.76rem; color:#94A3B8; line-height:1.45; max-width:540px; margin:0 auto 10px auto;">
+                                            Completa la auditoría de vídeo (~1.5 min de tu cuota) para que <strong>KINET Vision Analytics™</strong> determine tu arquetipo real, a qué zonas tiendes a moverte, tu perfil de aceleración y tus percentiles frente al mercado.
+                                        </p>
+                                        <button class="btn-secondary" onclick="openDiscoveryModal()" style="border-color:var(--role-color); color:var(--role-color); padding:8px 14px; font-size:0.68rem;">
+                                            📹 Ver Requisitos de Vídeo de mi Deporte y Posición →
+                                        </button>
+                                    </div>
+
+                                    <!-- INFORME REVELADO TRAS ANALIZAR LOS MICRO-CLIPS -->
+                                    <div id="tendency-revealed-box" style="display:none; margin-bottom:11px;">
+                                        <div class="ai-tendency-grid">
+                                            <div class="tendency-card">
+                                                <span class="tendency-card-lbl">🧬 ARQUETIPO & TENDENCIA DE JUEGO</span>
+                                                <div class="tendency-card-val" id="rep-archetype">—</div>
+                                            </div>
+                                            <div class="tendency-card">
+                                                <span class="tendency-card-lbl">📍 ZONAS DE INFLUENCIA / TENDENCIA DE CARRERA</span>
+                                                <div class="tendency-card-val" id="rep-zones">—</div>
+                                            </div>
+                                            <div class="tendency-card">
+                                                <span class="tendency-card-lbl">⚡ PATRÓN BIOMECÁNICO & APOYOS IA</span>
+                                                <div class="tendency-card-val" id="rep-biomech">—</div>
+                                            </div>
+                                            <div class="tendency-card">
+                                                <span class="tendency-card-lbl">🧠 DIRECTIVA DEL CUERPO TÉCNICO IA</span>
+                                                <div class="tendency-card-val" id="rep-advice">—</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- BARRAS DE PERCENTILES SCOUT -->
+                                    <div class="bar-group">
+                                        <div class="bar-meta"><span id="pct-lbl-1">Velocidad Punta & Sprints Repetidos</span><span id="pct-val-1">??%</span></div>
+                                        <div class="bar-track"><div class="bar-fill" id="pct-bar-1" style="width:15%"></div></div>
+                                    </div>
+                                    <div class="bar-group">
+                                        <div class="bar-meta"><span id="pct-lbl-2">Índice de Disponibilidad Física</span><span id="pct-val-2">??%</span></div>
+                                        <div class="bar-track"><div class="bar-fill" id="pct-bar-2" style="width:15%"></div></div>
+                                    </div>
+                                    <div class="bar-group" style="margin-bottom:0;">
+                                        <div class="bar-meta"><span id="pct-lbl-3">Toma de Decisiones Bajo Presión (Vision IA)</span><span id="pct-val-3">??%</span></div>
+                                        <div class="bar-track"><div class="bar-fill" id="pct-bar-3" style="width:15%"></div></div>
+                                    </div>
+                                </div>
+
+                                <div style="margin-top:11px; padding-top:10px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                    <span style="font-size:0.75rem; color:var(--text-secondary);">Estatus en Radar Scout Matrix: <strong style="color:var(--role-color);" id="radar-status-lbl">PENDIENTE DE AUDITORÍA</strong></span>
+                                    <a href="comunidad.html" id="btn-share-community" class="btn-secondary" style="padding:7px 12px; font-size:0.68rem;">🌐 Publicar Carta en Comunidad →</a>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+                <div data-kinet-ad="slim"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL KINET 1: DESCUBRIR TU KINET CARD (REQUISITOS DE MICRO-CLIPS POR DEPORTE Y POSICIÓN)
+         ========================================================================= -->
+    <div id="discovery-requirements-modal" class="kinet-modal-overlay" onclick="if(event.target===this)closeDiscoveryModal()">
+        <div class="kinet-modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-family:'Orbitron';font-size:0.94rem;font-weight:900;color:var(--role-color);display:flex;align-items:center;gap:8px;">
+                    <span>🔍</span> <span>DESCUBRIR TU KINET CARD // REQUISITOS IA</span>
+                </div>
+                <button onclick="closeDiscoveryModal()" style="background:none;border:none;color:white;font-size:1.15rem;cursor:pointer;">✕</button>
+            </div>
+
+            <div style="background:rgba(var(--role-rgb),0.08);border:1px solid rgba(var(--role-rgb),0.35);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div>
+                    <span style="font-family:'JetBrains Mono';font-size:0.62rem;color:var(--role-color);display:block;" id="disc-sport-pos-tag">DEPORTE: — • POSICIÓN: —</span>
+                    <span style="font-size:0.74rem;color:#E2E8F0;">Micro-clips optimizados para gastar solo <strong>~1.5 min</strong> de tu cuota mensual.</span>
+                </div>
+                <span style="font-family:'Orbitron';font-size:0.72rem;font-weight:800;color:white;background:#04060A;border:1px solid var(--role-color);padding:5px 10px;border-radius:8px;" id="disc-quota-badge">
+                    Cuota Disp: 90 min
+                </span>
+            </div>
+
+            <p style="font-size:0.78rem;color:#CBD5E1;line-height:1.45;">
+                Para desbloquear tus estadísticas reales (quitar las interrogaciones <strong>??</strong>), activar el sello <strong>✓ KINET AI Verified</strong> y generar tu <strong>Informe de Tendencias</strong>, sube estos 3 micro-clips específicos de tu posición:
+            </p>
+
+            <!-- LISTA DINÁMICA DE LOS 3 MICRO-CLIPS REQUERIDOS SEGÚN DEPORTE Y POSICIÓN -->
+            <div style="display:flex;flex-direction:column;gap:9px;" id="required-clips-list"></div>
+
+            <!-- BARRA DE PROGRESO DE ESCANEO IA -->
+            <div id="discovery-progress-wrap" style="display:none;background:rgba(4,6,10,0.85);border:1px solid var(--role-color);border-radius:12px;padding:12px;">
+                <div style="display:flex;justify-content:space-between;font-family:'JetBrains Mono';font-size:0.66rem;color:var(--role-color);margin-bottom:6px;">
+                    <span id="discovery-progress-txt">🔬 Escaneando biomecánica con IA y mapa de calor...</span>
+                    <span id="discovery-progress-pct">0%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" id="discovery-progress-bar" style="width:0%"></div></div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:4px;flex-wrap:wrap;">
+                <span style="font-family:'JetBrains Mono';font-size:0.64rem;color:#94A3B8;" id="clips-counter-status">0 / 3 Micro-clips listos (Consumo total: 1.5 min)</span>
+                <div style="display:flex;gap:8px;">
+                    <button class="btn-secondary" onclick="closeDiscoveryModal()">Cancelar</button>
+                    <button class="btn-primary" id="btn-run-ai-discovery" onclick="runAiCardDiscovery()">⚡ Procesar Clips y Descubrir Carta (-1.5 min)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL KINET 2: AVISO PRO CON BOTÓN "USAR MODO CUSTOM MANUAL" 100% FUNCIONAL
+         ========================================================================= -->
+    <div id="pro-card-modal" class="kinet-modal-overlay" onclick="if(event.target===this)closeProCardModal()">
+        <div class="kinet-modal-box">
+            <div style="font-family:'Orbitron';font-size:0.95rem;font-weight:900;color:var(--role-color);display:flex;align-items:center;gap:8px;">
+                <span>🔒</span> <span id="pro-modal-title-txt">SE REQUIERE LICENCIA PRO O BONO DE VÍDEO IA</span>
+            </div>
+            <div style="font-size:0.82rem;color:#CBD5E1;line-height:1.6;" id="pro-modal-desc-txt">
+                Para descubrir tu <strong>KINET Card Verificada (Oro 24K & Holo Élite)</strong> y generar el informe biomecánico de tendencias se consumen <strong>1.5 minutos de procesamiento en KINET Vision Analytics™</strong> y contar con una suscripción <strong>Pro Player o Club & Scout</strong> activa.<br><br>
+                Actualiza a <strong>Pro Player (11,99€/mes — 90 min/mes + 50% dto. en bonos)</strong> en el Despacho. En el Plan Gratuito puedes usar libremente el <strong>Modo Custom Manual (Bronce y Plata)</strong>.
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:6px;flex-wrap:wrap;">
+                <button type="button" class="btn-secondary" onclick="switchToCustomModeFromModal()">⚙️ Usar Modo Custom Manual</button>
+                <a href="despacho.html?tab=subscription" id="modal-upgrade-link" class="btn-primary">⚡ Ver Planes →</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL KINET 3: GUÍA INTERACTIVA DE LA SECCIÓN (BOTÓN ⓘ)
+         ========================================================================= -->
+    <div id="section-info-modal" class="kinet-modal-overlay" onclick="if(event.target===this)closeSectionInfoModal()">
+        <div class="kinet-modal-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-subtle);padding-bottom:10px;">
+                <div>
+                    <span style="font-family:'JetBrains Mono';font-size:0.62rem;color:var(--role-color);">ⓘ GUÍA OFICIAL DE SECCIÓN // KINET OS</span>
+                    <h3 style="font-family:'Orbitron';font-size:1rem;font-weight:900;color:white;margin-top:2px;">¿Cómo funciona Ficha & KINET Card 3D?</h3>
+                </div>
+                <button type="button" onclick="closeSectionInfoModal()" style="background:none;border:none;color:white;font-size:1.15rem;cursor:pointer;">✕</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:0.78rem;color:#CBD5E1;line-height:1.45;">
+                <div style="background:rgba(255,255,255,0.03);border-left:3px solid var(--role-color);padding:10px 12px;border-radius:10px;">
+                    <strong style="color:white;display:block;margin-bottom:2px;">🔒 1. Modo KINET AI Verified (Oro 24K & Holo Élite)</strong>
+                    Tus 6 estadísticas permanecen ocultas (<strong>??</strong>) hasta que subes los 3 micro-clips de tu posición (~1.5 min). Así los Scouts saben que tu media es 100% real.
+                </div>
+                <div style="background:rgba(255,255,255,0.03);border-left:3px solid var(--role-color);padding:10px 12px;border-radius:10px;">
+                    <strong style="color:white;display:block;margin-bottom:2px;">⚙️ 2. Modo Custom Manual (Bronce y Plata Gratis)</strong>
+                    Pulsa en <em>🔄 Cambiar a Modo Custom Manual</em> para girar la carta en 3D y ajustar libremente tus 6 barras para simular tu nivel o usar tu carta en la Pizarra 3D.
+                </div>
+                <div style="background:rgba(255,255,255,0.03);border-left:3px solid var(--role-color);padding:10px 12px;border-radius:10px;">
+                    <strong style="color:white;display:block;margin-bottom:2px;">📄 3. Exportación Oficial en PDF HD</strong>
+                    Descarga tu carta individual o el Dossier Completo con logo oficial KINET OS arriba a la izquierda para enviarlo a clubes y directores deportivos.
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;">
+                <button type="button" class="btn-primary" onclick="closeSectionInfoModal()">Entendido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MENÚ DESPLEGABLE MÓVIL (DRAWER) -->
+    <div id="mobile-menu-drawer" style="position:fixed;inset:0;background:rgba(6,8,14,0.97);backdrop-filter:blur(28px);z-index:200;display:flex;flex-direction:column;padding:20px 16px;justify-content:space-between;transform:translateY(-100%);transition:transform 0.35s cubic-bezier(0.16,1,0.3,1);border-bottom:1px solid rgba(var(--role-rgb),0.2);">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border-subtle);padding-bottom:12px;margin-bottom:12px;">
+            <div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:0.95rem;color:white;">KINET OS // MENÚ COMPLETO</div>
+            <button onclick="toggleMobileDrawer()" style="background:none;border:none;color:white;font-size:1.3rem;cursor:pointer;">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:4px 0;max-height:calc(100vh - 160px);">
+            <a href="app.html" id="drawer-vestuario" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>⚡ Vestuario</span><span>HOY</span></a>
+            <a href="cuerpo-tecnico.html" id="drawer-cuerpo-tecnico" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>🧠 Cuerpo Técnico IA</span><span>→</span></a>
+            <a href="ficha-pro.html" id="drawer-ficha-pro" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(var(--role-rgb),0.15);border:1px solid var(--role-color);color:var(--role-color);text-decoration:none;font-weight:600;"><span>🎴 Ficha & KINET Card</span><span>●</span></a>
+            <a href="ojeador-live.html" id="drawer-ojeador-live" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>🎬 Laboratorio Vídeo</span><span>→</span></a>
+            <a href="analizador.html" id="drawer-analizador" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>🏟️ Analizador & Pizarra 3D</span><span>→</span></a>
+            <a href="comunidad.html" id="drawer-comunidad" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>🌐 Comunidad / Red Social</span><span>→</span></a>
+            <a href="media-studio.html" id="drawer-media-studio" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>🎵 KINET Media Studio™</span><span>→</span></a>
+            <a href="perfil.html" id="drawer-perfil" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>👤 Mi Perfil</span><span>→</span></a>
+            <a href="despacho.html" id="drawer-despacho" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>⚙️ Despacho & Ajustes</span><span>→</span></a>
+            <a href="comunidad.html?setup=true" id="drawer-config-social" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(var(--role-rgb),0.05);border:1px solid rgba(var(--role-rgb),0.3);color:#F8FAFC;text-decoration:none;font-weight:600;"><span>🌐 Config. Red Social</span><span>⚡</span></a>
+            <a href="despacho.html?tab=subscription" id="drawer-upgrade-pro" style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:var(--role-gradient);color:#04060A;font-weight:900;text-decoration:none;"><span>⚡ Pásate a KINET PRO</span><span>→</span></a>
+        </div>
+        <div style="text-align:center;font-size:0.65rem;color:var(--text-secondary);font-family:'JetBrains Mono';margin-top:10px;">
+            KINET OS • MOBILE VIEWPORT
+        </div>
+    </div>
+
+    <!-- NAVEGACIÓN MÓVIL INFERIOR -->
+    <nav class="mobile-bottom-nav">
+        <a href="app.html" id="mob-vestuario" class="m-nav-btn">
+            <span style="font-size:1rem;">⚡</span>
+            <span>Vestuario</span>
+        </a>
+        <a href="cuerpo-tecnico.html" id="mob-cuerpo-tecnico" class="m-nav-btn">
+            <span style="font-size:1rem;">🧠</span>
+            <span>Técnicos</span>
+        </a>
+        <a href="ficha-pro.html" id="mob-ficha-pro" class="m-nav-btn active">
+            <span style="font-size:1rem;">🎴</span>
+            <span>Ficha</span>
+        </a>
+        <a href="ojeador-live.html" id="mob-ojeador-live" class="m-nav-btn">
+            <span style="font-size:1rem;">📡</span>
+            <span>Ojeador</span>
+        </a>
+        <button onclick="toggleMobileDrawer()" class="m-nav-btn">
+            <span style="font-size:1rem;">☰</span>
+            <span>Menú</span>
+        </button>
+    </nav>
+
+    <script>
+        const SPORT_CARD_SCHEMAS = {
+            'fútbol': {
+                icon: '⚽',
+                defaultPos: 'EXT. IZQ // PRO',
+                stats: [
+                    { code: 'PAC', full: 'PAC (Ritmo)', val: 75, badge: '⚡ VELOCISTA+' },
+                    { code: 'SHO', full: 'SHO (Definición)', val: 75, badge: '🎯 FRANCOTIRADOR+' },
+                    { code: 'PAS', full: 'PAS (Asociación)', val: 75, badge: '📐 PLAYMAKER+' },
+                    { code: 'DRI', full: 'DRI (Regate)', val: 75, badge: '🪄 REGATEADOR+' },
+                    { code: 'DEF', full: 'DEF (Defensa)', val: 75, badge: '🛡️ MURO+' },
+                    { code: 'PHY', full: 'PHY (Potencia)', val: 75, badge: '🔋 MOTOR FÍSICO+' }
+                ],
+                requiredClips: [
+                    { id: 'c1', title: 'Clip 1: Transición Ofensiva, Duelo 1v1 o Jugada de Gol', duration: '30 seg', desc: 'Mide velocidad punta (PAC), conducción (DRI) y golpeo (SHO).' },
+                    { id: 'c2', title: 'Clip 2: Movimiento sin Balón y Basculación en Fase Defensiva', duration: '45 seg', desc: 'Mide lectura táctica (DEF), repliegue y cobertura de zonas.' },
+                    { id: 'c3', title: 'Clip 3: Asociación en Corto / Cambio de Orientación bajo Presión', duration: '25 seg', desc: 'Mide precisión de pase (PAS) y resistencia al choque (PHY).' }
+                ],
+                tendencyReport: {
+                    archetype: 'Extremo Invertido de Ruptura Interior (Perfil Explosivo 1v1)',
+                    zones: '74% de impacto en carril izquierdo alto con diagonal hacia frontal del área (Zona 14).',
+                    biomech: 'Aceleración inicial 0-15m en 2.18s con centro de gravedad bajo y 0% asimetría valgo.',
+                    advice: 'Potenciar el disparo cruzado con pierna menos hábil tras amago exterior para ser impredecible.'
+                },
+                percentiles: [
+                    { label: 'Velocidad Punta & Sprints Repetidos', pct: 96 },
+                    { label: 'Índice de Disponibilidad Física (0 Lesiones Musculares)', pct: 98 },
+                    { label: 'Toma de Decisiones en Último Tercio (Vision Analytics™)', pct: 91 }
+                ]
+            },
+            'boxeo': {
+                icon: '🥊',
+                defaultPos: 'STRIKER // WELTER',
+                stats: [
+                    { code: 'PWR', full: 'PWR (Potencia)', val: 75, badge: '🥊 PEGADOR+' },
+                    { code: 'SPD', full: 'SPD (Velocidad)', val: 75, badge: '⚡ RÁPIDO+' },
+                    { code: 'STA', full: 'STA (Resistencia)', val: 75, badge: '🔋 FONDISTA+' },
+                    { code: 'DEF', full: 'DEF (Defensa)', val: 75, badge: '🛡️ ESQUIVA+' },
+                    { code: 'CHN', full: 'CHN (Aguante)', val: 75, badge: '🧱 DURO+' },
+                    { code: 'IQ', full: 'IQ (Táctica IA)', val: 75, badge: '🧠 VISIÓN IA+' }
+                ],
+                requiredClips: [
+                    { id: 'c1', title: 'Clip 1: Serie de Combinaciones Explosivas en Saco o Manoplas', duration: '30 seg', desc: 'Mide velocidad de manos (SPD) y transferencia de potencia (PWR).' },
+                    { id: 'c2', title: 'Clip 2: Desplazamiento en Ring, Guardia y Esquiva en Fase Defensiva', duration: '45 seg', desc: 'Mide juego de piernas, defensa de contragolpes (DEF) y Ring IQ.' },
+                    { id: 'c3', title: 'Clip 3: Salida de Cuerdas / Clinch y Ritmo de Último Minuto', duration: '25 seg', desc: 'Mide fuerza en clinch (CHN) y reserva aeróbica (STA).' }
+                ],
+                tendencyReport: {
+                    archetype: 'Counter-Striker de Presión Media-Larga (Alto Volumen de Jabs)',
+                    zones: 'Dominio del centro del ring (68% del tiempo) con salidas angulares por el lado exterior del jab.',
+                    biomech: 'Retorno de guardia en 0.19s tras recto de derecha; rotación óptima de cadera sin pérdida de base.',
+                    advice: 'Cerrar 3 cm el codo adelantado al lanzar el gancho al hígado para evitar contragolpes curvos.'
+                },
+                percentiles: [
+                    { label: 'Potencia de Impacto & Velocidad de Jabs', pct: 95 },
+                    { label: 'Efectividad de Esquiva & Defensa de Golpes Significativos', pct: 94 },
+                    { label: 'Recuperación Cardíaca Entre Asaltos (FC < 125 ppm)', pct: 97 }
+                ]
+            },
+            'baloncesto': {
+                icon: '🏀',
+                defaultPos: 'COMBO GUARD // PRO',
+                stats: [
+                    { code: 'PTS', full: 'PTS (Anotación)', val: 75, badge: '🏀 ANOTADOR+' },
+                    { code: '3PT', full: '3PT (Triple)', val: 75, badge: '🎯 TIRADOR+' },
+                    { code: 'AST', full: 'AST (Asistencias)', val: 75, badge: '📐 CREADOR+' },
+                    { code: 'REB', full: 'REB (Rebote)', val: 75, badge: '💪 REBOTEADOR+' },
+                    { code: 'DEF', full: 'DEF (Defensa)', val: 75, badge: '🛡️ DEFENSOR+' },
+                    { code: 'ATH', full: 'ATH (Atletismo)', val: 75, badge: '⚡ ATLETA+' }
+                ],
+                requiredClips: [
+                    { id: 'c1', title: 'Clip 1: Pick & Roll, Penetración o Tiro tras Bote (Pull-Up)', duration: '30 seg', desc: 'Mide manejo de balón (AST), mecánica de tiro (3PT) y finalización (PTS).' },
+                    { id: 'c2', title: 'Clip 2: Desplazamiento Lateral Defensivo y Ayudas en Pista', duration: '45 seg', desc: 'Mide reactividad de pies, envergadura defensiva y salto (REB).' },
+                    { id: 'c3', title: 'Clip 3: Lectura de Transición Rápida y Pase a Jugador Abierto', duration: '25 seg', desc: 'Mide visión de pista (DEF) y velocidad de pase (AST).' }
+                ],
+                tendencyReport: {
+                    archetype: 'Combo Guard Generador en Pick & Roll y Amenaza de Triple (Pull-Up)',
+                    zones: 'Alta eficiencia desde cabecera y 45° izquierda (64% TS%) con tendencia a penetrar hacia mano derecha.',
+                    biomech: 'Liberación de tiro en 0.42s con arco de 47° y aterrizaje equilibrado de bajo estrés rotuliano.',
+                    advice: 'Incrementar las fintas de pase en penetración para castigar ayudas del pívot en esquina débil.'
+                },
+                percentiles: [
+                    { label: 'True Shooting % & Eficiencia en Catch-and-Shoot', pct: 94 },
+                    { label: 'Explosividad Vertical & Primer Paso en Penetración', pct: 96 },
+                    { label: 'Ratio Asistencias / Pérdidas en Transición Rápida', pct: 92 }
+                ]
+            },
+            'pádel': {
+                icon: '🎾',
+                defaultPos: 'DRIVE / REVÉS PRO',
+                stats: [
+                    { code: 'SRV', full: 'SRV (Saque)', val: 75, badge: '🎾 SAQUE+' },
+                    { code: 'VOL', full: 'VOL (Volea)', val: 75, badge: '🏓 VOLEADOR+' },
+                    { code: 'BND', full: 'BND (Bandeja)', val: 75, badge: '🎯 BANDEJA+' },
+                    { code: 'DEF', full: 'DEF (Defensa)', val: 75, badge: '🛡️ MURO+' },
+                    { code: 'SPD', full: 'SPD (Velocidad)', val: 75, badge: '⚡ ÁGIL+' },
+                    { code: 'MNT', full: 'MNT (Mentalidad)', val: 75, badge: '🧠 MENTAL+' }
+                ],
+                requiredClips: [
+                    { id: 'c1', title: 'Clip 1: Secuencia en Red (Voleas tensas + Bandeja o Remate X3)', duration: '30 seg', desc: 'Mide agresividad en red (VOL) y técnica de golpeo aéreo (BND).' },
+                    { id: 'c2', title: 'Clip 2: Defensa en Fondo de Pista, Salida de Doble Pared y Globo', duration: '45 seg', desc: 'Mide lectura de rebotes (DEF), split-step (SPD) y paciencia táctica (MNT).' },
+                    { id: 'c3', title: 'Clip 3: Saque + Transición a Red y Resto Bajo Presión', duration: '25 seg', desc: 'Mide consistencia de servicio/resto (SRV) y toma de red.' }
+                ],
+                tendencyReport: {
+                    archetype: 'Jugador de Presión Aérea y Transición Rápida Fondo-Red',
+                    zones: '81% de puntos cerrados desde zona media de red volcando el juego sobre el rincón del revés rival.',
+                    biomech: 'Armado compacto de volea en 0.24s; punto de impacto de bandeja a 2.48m con rotación limpia de hombro.',
+                    advice: 'Utilizar más el globo paralelo tenso cuando te cierren el centro para recuperar la red sin riesgo.'
+                },
+                percentiles: [
+                    { label: 'Eficacia de Winners en Volea y Remate Por Tres (X3)', pct: 95 },
+                    { label: 'Precisión de Globos Profundos & Salida de Pared', pct: 93 },
+                    { label: 'Velocidad de Reacción en Split-Step y Cobertura de Red', pct: 96 }
+                ]
+            },
+            'running': {
+                icon: '🏃',
+                defaultPos: 'FONDO // MARATÓN PRO',
+                stats: [
+                    { code: 'VO2', full: 'VO2 (Capacidad Aeróbica)', val: 75, badge: '🫁 MOTOR AERÓBICO+' },
+                    { code: 'PAC', full: 'PAC (Ritmo)', val: 75, badge: '⚡ RITMO+' },
+                    { code: 'CAD', full: 'CAD (Cadencia)', val: 75, badge: '🦶 CADENCIA+' },
+                    { code: 'STA', full: 'STA (Resistencia)', val: 75, badge: '🔋 FONDISTA+' },
+                    { code: 'REC', full: 'REC (Recuperación)', val: 75, badge: '♻️ RECUPERA+' },
+                    { code: 'MNT', full: 'MNT (Mentalidad)', val: 75, badge: '🧠 MENTAL+' }
+                ],
+                requiredClips: [
+                    { id: 'c1', title: 'Clip 1: Serie a Ritmo de Competición (Vista Lateral de Zancada)', duration: '30 seg', desc: 'Mide economía de zancada (CAD), cadencia (CAD) y tiempo de contacto.' },
+                    { id: 'c2', title: 'Clip 2: Carrera Continua en Ritmo de Umbral (Vista Frontal/Trasera)', duration: '45 seg', desc: 'Mide alineación de cadera-rodilla-tobillo, braceo y estabilidad (STA).' },
+                    { id: 'c3', title: 'Clip 3: Cambio de Ritmo / Sprint Final de Últimos 200m', duration: '25 seg', desc: 'Mide reactividad elástica de tobillo (PAC) y potencia aeróbica (VO2).' }
+                ],
+                tendencyReport: {
+                    archetype: 'Fondista de Alta Cadencia y Especialista en Negative Split (2ª Mitad más rápida)',
+                    zones: 'Máxima eficiencia biomecánica en ritmos sostenidos de Zona 4 (Umbral Anaeróbico a 186 spm).',
+                    biomech: 'Apoyo de mediopié reactivo (tiempo de contacto 172 ms) con oscilación vertical mínima (6.1 cm).',
+                    advice: 'Fortalecer excéntricamente el sóleo para mantener la longitud de zancada intacta a partir del km 15.'
+                },
+                percentiles: [
+                    { label: 'Economía de Carrera & VO2 Máx Estimado (82 ml/kg/min)', pct: 97 },
+                    { label: 'Estabilidad de Cadencia (186 spm) y Tiempo de Contacto', pct: 94 },
+                    { label: 'Sostenimiento en Zona 4 (Umbral Anaeróbico)', pct: 96 }
+                ]
+            }
+        };
+
+        SPORT_CARD_SCHEMAS['otros'] = {
+            icon: '🏅',
+            defaultPos: 'POLIVALENTE // DEPORTISTA',
+            stats: [
+                { code: 'VEL', full: 'VEL (Velocidad)', val: 75, badge: '⚡ VELOZ+' },
+                { code: 'FZA', full: 'FZA (Fuerza)', val: 75, badge: '💪 POTENTE+' },
+                { code: 'TEC', full: 'TEC (Técnica)', val: 75, badge: '🎯 TÉCNICO+' },
+                { code: 'RES', full: 'RES (Resistencia)', val: 75, badge: '🔋 FONDO+' },
+                { code: 'TAC', full: 'TAC (Táctica)', val: 75, badge: '📐 ESTRATEGA+' },
+                { code: 'MEN', full: 'MEN (Mentalidad)', val: 75, badge: '🧠 MENTAL+' }
+            ],
+            requiredClips: [
+                { id: 'c1', title: 'Clip 1: Ejecución técnica principal de tu deporte', duration: '30 seg', desc: 'Mide técnica (TEC) y velocidad (VEL).' },
+                { id: 'c2', title: 'Clip 2: Situación de competición o juego real', duration: '45 seg', desc: 'Mide táctica (TAC) y mentalidad (MEN).' },
+                { id: 'c3', title: 'Clip 3: Esfuerzo sostenido o repetido', duration: '25 seg', desc: 'Mide fuerza (FZA) y resistencia (RES).' }
+            ],
+            tendencyReport: { archetype: '', zones: '', biomech: '', advice: '' },
+            percentiles: [
+                { label: 'Velocidad y Reacción', pct: 0 },
+                { label: 'Condición Física General', pct: 0 },
+                { label: 'Toma de Decisiones (Vision Analytics™)', pct: 0 }
+            ]
+        };
+
+        let activeSportSchema = SPORT_CARD_SCHEMAS['fútbol'];
+        let isAiVerifiedMode = true;
+        let isCardDiscovered = false;
+        let previewingLockedRarityInCustom = false;
+        let uploadedClipsMap = { c1: false, c2: false, c3: false };
+        let uploadedClipFiles = {};
+        let pendingClipSlotId = null;
+
+        function openSectionInfoModal() {
+            document.getElementById('section-info-modal').classList.add('open');
+        }
+        function closeSectionInfoModal() {
+            document.getElementById('section-info-modal').classList.remove('open');
+        }
+
+        function resolveSportSchema(sportName) {
+            const s = (sportName || 'fútbol').toLowerCase();
+            if (s.includes('boxeo') || s.includes('mma') || s.includes('combate')) return SPORT_CARD_SCHEMAS['boxeo'];
+            if (s.includes('baloncesto') || s.includes('basket')) return SPORT_CARD_SCHEMAS['baloncesto'];
+            if (s.includes('pádel') || s.includes('padel') || s.includes('tenis')) return SPORT_CARD_SCHEMAS['pádel'];
+            if (s.includes('running') || s.includes('atletismo') || s.includes('carrera')) return SPORT_CARD_SCHEMAS['running'];
+            if (s.includes('otro')) return SPORT_CARD_SCHEMAS['otros'];
+            return SPORT_CARD_SCHEMAS['fútbol'];
+        }
+
+        function sanitizePositionForSport(rawPos, schema, roleKey) {
+            if (roleKey === 'scout') return 'SCOUT B2B // PRO';
+            if (roleKey === 'staff') return 'HEAD COACH // STAFF';
+            if (!rawPos) return schema.defaultPos;
+            const upper = rawPos.toUpperCase().trim();
+            if (
+                upper.includes('DETECCIÓN') ||
+                upper.includes('DETECCION') ||
+                upper.includes('ANOMA') ||
+                upper.includes('PREVENCIÓN') ||
+                upper.includes('SUPERCOMPENSACIÓN') ||
+                upper.length > 18
+            ) {
+                return schema.defaultPos;
+            }
+            if (schema !== SPORT_CARD_SCHEMAS['fútbol'] && (upper.includes('EXT.') || upper.includes('DELANTERO') || upper.includes('MEDIOCENTRO'))) {
+                return schema.defaultPos;
+            }
+            return upper;
+        }
+
+        function toggleMobileDrawer() {
+            const drawer = document.getElementById('mobile-menu-drawer');
+            if (drawer.style.transform === 'translateY(0px)') {
+                drawer.style.transform = 'translateY(-100%)';
+            } else {
+                drawer.style.transform = 'translateY(0px)';
+            }
+        }
+
+        function normalizeRole(val) {
+            if (!val) return null;
+            const v = String(val).toLowerCase().trim();
+            if (v === 'athlete' || v === 'atleta') return 'athlete';
+            if (v === 'staff') return 'staff';
+            if (v === 'scout') return 'scout';
+            if (v.includes('atleta') || v.includes('jugador')) return 'athlete';
+            if (v.includes('entrenador') || v.includes('coach') || v.includes('fisio') || v.includes('preparador') || v.includes('analista') || v.includes('staff')) return 'staff';
+            if (v.includes('director') || v.includes('ojeador') || v.includes('agencia') || v.includes('scout')) return 'scout';
+            return null;
+        }
+
+        // La KINET Card AI Verified (Oro 24K y Holo Élite) exige estrictamente suscripción activa Pro Player o Club & Scout
+        function isStrictProOrClub() {
+            const tier = (localStorage.getItem('kinet_account_tier') || 'free').toLowerCase();
+            return tier === 'pro' || tier === 'club';
+        }
+
+        function isPaidOrBonusAccount() {
+            return isStrictProOrClub();
+        }
+
+        function getAvailableVideoMinutes() {
+            const tier = (localStorage.getItem('kinet_account_tier') || 'free').toLowerCase();
+            const isPro = (tier === 'pro' || tier === 'club');
+            const base = tier === 'club' ? 300 : (tier === 'pro' ? 90 : 0);
+            const used = isPro ? parseFloat(localStorage.getItem('kinet_video_mins_used') || '0') : 0;
+            const remPlan = Math.max(0, +(base - used).toFixed(1));
+            const bonus = Math.min(595, Math.max(0, parseFloat(localStorage.getItem('kinet_bonus_video_mins') || '0')));
+            return +(remPlan + bonus).toFixed(1);
+        }
+
+        function consumeCardDiscoveryMinutes(minsToSpend) {
+            const tier = (localStorage.getItem('kinet_account_tier') || 'free').toLowerCase();
+            const isPro = (tier === 'pro' || tier === 'club');
+            const base = tier === 'club' ? 300 : (tier === 'pro' ? 90 : 0);
+            const used = isPro ? parseFloat(localStorage.getItem('kinet_video_mins_used') || '0') : 0;
+            const remPlan = Math.max(0, +(base - used).toFixed(1));
+            let toDeduct = parseFloat(minsToSpend || 1.5);
+
+            if (isPro && remPlan > 0) {
+                const fromPlan = Math.min(remPlan, toDeduct);
+                localStorage.setItem('kinet_video_mins_used', String(+(used + fromPlan).toFixed(1)));
+                toDeduct = +(toDeduct - fromPlan).toFixed(1);
+            }
+            if (toDeduct > 0) {
+                const bonus = Math.min(595, Math.max(0, parseFloat(localStorage.getItem('kinet_bonus_video_mins') || '0')));
+                localStorage.setItem('kinet_bonus_video_mins', String(Math.max(0, +(bonus - toDeduct).toFixed(1))));
+            }
+            if (window.KinetBackend && typeof window.KinetBackend.pushLocalStateToCloud === 'function') {
+                window.KinetBackend.pushLocalStateToCloud();
+            }
+        }
+
+        function triggerCard3DFlipAnimation() {
+            const cardEl = document.getElementById('kinet-3d-card');
+            if (!cardEl) return;
+            cardEl.classList.remove('card-flipping-3d');
+            void cardEl.offsetWidth;
+            cardEl.classList.add('card-flipping-3d');
+            setTimeout(() => {
+                cardEl.classList.remove('card-flipping-3d');
+            }, 700);
+        }
+
+        function handleCenterPadlockClick(event) {
+            if (event) event.stopPropagation();
+            document.getElementById('pro-card-modal').classList.add('open');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const sportParam = urlParams.get('sport') || urlParams.get('deporte');
+            const roleParam = urlParams.get('role');
+
+            if (sportParam && !localStorage.getItem('kinet_sport')) localStorage.setItem('kinet_sport', sportParam); /* la URL nunca pisa el deporte de la cuenta */
+
+            const fromUrl = normalizeRole(roleParam);
+            const fromActiveStorage = normalizeRole(localStorage.getItem('kinet_active_role'));
+            const fromLegacyRole = normalizeRole(localStorage.getItem('kinet_role'));
+
+            const activeRoleKey = fromUrl || fromActiveStorage || fromLegacyRole || 'athlete';
+            document.body.setAttribute('data-role', activeRoleKey);
+            localStorage.setItem('kinet_active_role', activeRoleKey);
+            localStorage.setItem('kinet_role', activeRoleKey);
+
+            const roleLabels = {
+                athlete: 'ATLETA PRO',
+                staff: 'ENTRENADOR / STAFF',
+                scout: 'DIRECTOR DEPORTIVO / SCOUT'
+            };
+            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA PRO';
+
+            const sportChosen = localStorage.getItem('kinet_sport') || localStorage.getItem('sport') || 'Fútbol';
+            document.getElementById('sidebar-sport-subtitle').textContent = `AI PRECISION // ${sportChosen.toUpperCase()}`;
+            document.getElementById('topbar-sport-tag').textContent = `● ${sportChosen.toUpperCase()}`;
+
+            if (window.innerWidth <= 960) {
+                document.getElementById('card-stage-instruction').textContent = 'CARTA INTERACTIVA 3D (TOCA LA CARTA)';
+            }
+
+            const queryParams = `?role=${activeRoleKey}&sport=${encodeURIComponent(sportChosen)}`;
+            const navMap = {
+                'brand-logo-desktop': 'app.html', 'brand-logo-mobile': 'app.html',
+                'nav-vestuario': 'app.html', 'drawer-vestuario': 'app.html', 'mob-vestuario': 'app.html',
+                'nav-cuerpo-tecnico': 'cuerpo-tecnico.html', 'drawer-cuerpo-tecnico': 'cuerpo-tecnico.html', 'mob-cuerpo-tecnico': 'cuerpo-tecnico.html',
+                'nav-ficha-pro': 'ficha-pro.html', 'drawer-ficha-pro': 'ficha-pro.html', 'mob-ficha-pro': 'ficha-pro.html',
+                'nav-ojeador-live': 'ojeador-live.html', 'drawer-ojeador-live': 'ojeador-live.html', 'mob-ojeador-live': 'ojeador-live.html',
+                'nav-analizador': 'analizador.html', 'drawer-analizador': 'analizador.html',
+                'nav-comunidad': 'comunidad.html', 'drawer-comunidad': 'comunidad.html', 'btn-share-community': 'comunidad.html',
+                'nav-media-studio': 'media-studio.html', 'drawer-media-studio': 'media-studio.html',
+                'nav-perfil': 'perfil.html', 'drawer-perfil': 'perfil.html',
+                'nav-despacho': 'despacho.html', 'drawer-despacho': 'despacho.html'
+            };
+            Object.keys(navMap).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.href = `${navMap[id]}${queryParams}`;
+            });
+
+            const subUrl = `despacho.html${queryParams}&tab=subscription`;
+            ['nav-upgrade-pro', 'drawer-upgrade-pro', 'modal-upgrade-link'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.href = subUrl;
+            });
+
+            const socialSetupUrl = `comunidad.html${queryParams}&setup=true`;
+            ['nav-config-social', 'drawer-config-social'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.href = socialSetupUrl;
+            });
+
+            if (localStorage.getItem('kinet_social_configured') === 'true') {
+                const navSoc = document.getElementById('nav-config-social');
+                const drwSoc = document.getElementById('drawer-config-social');
+            }
+
+            if (isStrictProOrClub()) {
+                const navUp = document.getElementById('nav-upgrade-pro');
+                const drwUp = document.getElementById('drawer-upgrade-pro');
+                if (navUp) navUp.style.setProperty('display', 'none', 'important');
+                if (drwUp) drwUp.style.setProperty('display', 'none', 'important');
+            }
+
+            document.querySelectorAll('.kinet-panel, .side-link').forEach(el => {
+                el.addEventListener('mousemove', (e) => {
+                    const rect = el.getBoundingClientRect();
+                    el.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                    el.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+                });
+            });
+
+            initPageModule(activeRoleKey, sportChosen);
+        });
+
+        window.addEventListener('kinet:cloud-synced', () => {
+            const sportChosen = localStorage.getItem('kinet_sport') || 'Fútbol';
+            const discoveredSportKey = `kinet_card_discovered_${sportChosen.toLowerCase()}`;
+            isCardDiscovered = isStrictProOrClub() && (localStorage.getItem(discoveredSportKey) === 'true');
+            renderCardAndPanelState();
+        });
+
+        function initPageModule(roleKey, sportChosen) {
+            activeSportSchema = resolveSportSchema(sportChosen);
+
+            document.getElementById('header-tag-text').textContent = `ESTATUS VISUAL & TELEMETRÍA VERIFICADA • ${sportChosen.toUpperCase()}`;
+            document.getElementById('card-sport-badge').textContent = `${activeSportSchema.icon} ${sportChosen.toUpperCase()}`;
+
+            const userName = localStorage.getItem('kinet_user_name') || 'ATLETA KINET';
+            document.getElementById('card-name-display').textContent = userName.toUpperCase();
+            const parts = userName.trim().split(' ');
+            const initials = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : userName.slice(0,2).toUpperCase();
+            document.getElementById('card-initials-box').textContent = initials;
+
+            const savedAvatar = localStorage.getItem('kinet_user_avatar');
+            if (savedAvatar) {
+                const avatarRing = document.getElementById('card-avatar-ring-box');
+                avatarRing.style.backgroundImage = `url(${savedAvatar})`;
+                document.getElementById('card-initials-box').style.display = 'none';
+            }
+
+            const rawSavedPos = localStorage.getItem('kinet_position') || '';
+            const cleanPos = sanitizePositionForSport(rawSavedPos, activeSportSchema, roleKey);
+            document.getElementById('card-pos-display').textContent = cleanPos;
+
+            let savedCustomStats = null;
+            try {
+                savedCustomStats = JSON.parse(localStorage.getItem('kinet_custom_card_stats') || 'null');
+            } catch (e) {}
+
+            activeSportSchema.stats.forEach((st, idx) => {
+                const n = idx + 1;
+                document.getElementById(`lbl-s${n}`).textContent = st.code;
+                document.getElementById(`sl-lbl-${n}`).textContent = st.full;
+                const initVal = (Array.isArray(savedCustomStats) && savedCustomStats[idx]) ? savedCustomStats[idx] : st.val;
+                document.getElementById(`sl-input-${n}`).value = initVal;
+            });
+
+            activeSportSchema.percentiles.forEach((p, idx) => {
+                const n = idx + 1;
+                document.getElementById(`pct-lbl-${n}`).textContent = p.label;
+            });
+
+            const discoveredSportKey = `kinet_card_discovered_${sportChosen.toLowerCase()}`;
+            isCardDiscovered = isStrictProOrClub() && (localStorage.getItem(discoveredSportKey) === 'true');
+
+            // Si es cuenta gratuita, limpiar bandera residual kinet_is_pro
+            if (!isStrictProOrClub()) {
+                localStorage.setItem('kinet_is_pro', 'false');
+            }
+
+            isAiVerifiedMode = true;
+            renderCardAndPanelState();
+
+            const card3d = document.getElementById('kinet-3d-card');
+            if (card3d) {
+                card3d.addEventListener('mousemove', (e) => {
+                    if (card3d.classList.contains('card-flipping-3d')) return;
+                    const r = card3d.getBoundingClientRect();
+                    const x = e.clientX - r.left - r.width / 2;
+                    const y = e.clientY - r.top - r.height / 2;
+                    const rotX = (-y / 12).toFixed(2);
+                    const rotY = (x / 12).toFixed(2);
+                    card3d.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(1.02)`;
+                });
+                card3d.addEventListener('mouseleave', () => {
+                    if (card3d.classList.contains('card-flipping-3d')) return;
+                    card3d.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+                });
+            }
+        }
+
+        function renderCardAndPanelState() {
+            const cardEl = document.getElementById('kinet-3d-card');
+            const rarityBar = document.getElementById('rarity-selector-bar');
+            const toggleBtn = document.getElementById('custom-vs-ai-toggle');
+            const panelTitle = document.getElementById('calibrator-panel-title');
+            const noticeBox = document.getElementById('ai-locked-notice-box');
+            const noticeHead = document.getElementById('ai-notice-headline');
+            const noticeSub = document.getElementById('ai-notice-sub');
+            const btnDiscoverMain = document.getElementById('btn-discover-card-main');
+            const btnDiscoverInline = document.getElementById('btn-discover-inline');
+            const lockedPlaceholder = document.getElementById('tendency-locked-placeholder');
+            const revealedBox = document.getElementById('tendency-revealed-box');
+            const reportStatusTag = document.getElementById('report-status-tag');
+
+            const isProUser = isStrictProOrClub();
+            if (!isProUser) {
+                isCardDiscovered = false;
+            }
+
+            if (isAiVerifiedMode) {
+                previewingLockedRarityInCustom = false;
+                for (let i = 1; i <= 6; i++) {
+                    document.getElementById(`sl-input-${i}`).disabled = true;
+                }
+                toggleBtn.textContent = '🔄 CAMBIAR A MODO CUSTOM MANUAL';
+                panelTitle.textContent = 'AUDITORÍA BIOMECÁNICA IA (EDICIÓN MANUAL BLOQUEADA)';
+                noticeBox.classList.remove('collapsed-notice');
+
+                if (!isCardDiscovered) {
+                    cardEl.classList.add('mystery-locked');
+                    rarityBar.classList.add('locked-in-ai-mode');
+
+                    // EN CUENTA PRO NUNCA SALEN LAS CADENAS NI EL CANDADO (SOLO EN PLAN GRATUITO)
+                    if (isProUser) {
+                        cardEl.classList.remove('chains-locked');
+                    } else {
+                        cardEl.classList.add('chains-locked');
+                    }
+
+                    cardEl.setAttribute('data-rarity', 'holo');
+                    document.querySelectorAll('.rarity-pill').forEach(b => b.classList.remove('active'));
+                    document.getElementById('btn-rarity-holo')?.classList.add('active');
+
+                    document.getElementById('card-grl-display').textContent = '??';
+                    document.getElementById('card-form-tag').textContent = '🔍 SIN CALIBRAR';
+                    document.getElementById('card-season-rank').textContent = 'DIVISIÓN ? // PENDIENTE';
+                    document.getElementById('card-lvl-tag').textContent = 'LVL ??';
+                    document.getElementById('card-xp-rank').textContent = 'RANGO: OCULTO (SUBE CLIPS IA)';
+                    document.getElementById('card-xp-numbers').textContent = '?? / 3,000 XP';
+                    document.getElementById('card-xp-bar').style.width = '18%';
+
+                    for (let i = 1; i <= 6; i++) {
+                        document.getElementById(`val-s${i}`).textContent = '??';
+                        document.getElementById(`sl-val-${i}`).textContent = '??';
+                        document.getElementById(`bar-s${i}`).style.width = '20%';
+                        document.getElementById(`cell-s${i}`).classList.remove('stat-elite');
+                    }
+
+                    document.getElementById('card-playstyles-box').innerHTML = `
+                        <span class="playstyle-badge">❓ PLAYSTYLE OCULTO</span>
+                        <span class="playstyle-badge">❓ TENDENCIA IA</span>
+                    `;
+                    document.getElementById('card-bottom-seal').textContent = '🔍 PENDIENTE AUDITORÍA VÍDEO IA';
+                    document.getElementById('card-verification-badge').textContent = '🔒 MODO IA: PENDIENTE DE DESCUBRIR (??)';
+                    document.getElementById('card-mode-label').textContent = 'AI VERIFIED (??)';
+                    document.getElementById('radar-status-lbl').textContent = 'PENDIENTE DE AUDITORÍA IA';
+
+                    noticeHead.textContent = '🔍 TU KINET CARD VERIFICADA ESTÁ OCULTA (??)';
+                    noticeSub.innerHTML = 'En el modo <strong>KINET AI Verified</strong> nadie puede modificar su nota ni su color manualmente. Pulsa en <strong>"Descubrir Ahora"</strong> para subir tus micro-clips (~1.5 min) o pasa a <strong>Modo Custom Manual</strong>.';
+                    btnDiscoverMain.innerHTML = '🔍 Descubrir tu KINET Card (Auditoría IA ~1.5 min)';
+                    btnDiscoverInline.innerHTML = '🔍 Descubrir Ahora';
+
+                    lockedPlaceholder.style.display = 'block';
+                    revealedBox.style.display = 'none';
+                    reportStatusTag.textContent = 'PENDIENTE DE CLIPS (??)';
+
+                    for (let i = 1; i <= 3; i++) {
+                        document.getElementById(`pct-val-${i}`).textContent = 'Percentil ??%';
+                        document.getElementById(`pct-bar-${i}`).style.width = '14%';
+                    }
+                } else {
+                    cardEl.classList.remove('mystery-locked');
+                    cardEl.classList.remove('chains-locked');
+                    rarityBar.classList.remove('locked-in-ai-mode');
+
+                    let sum = 0;
+                    const badges = [];
+                    activeSportSchema.stats.forEach((st, idx) => {
+                        const n = idx + 1;
+                        sum += st.val;
+                        document.getElementById(`val-s${n}`).textContent = st.val;
+                        document.getElementById(`sl-val-${n}`).textContent = st.val;
+                        document.getElementById(`sl-input-${n}`).value = st.val;
+                        document.getElementById(`bar-s${n}`).style.width = `${st.val}%`;
+                        const cell = document.getElementById(`cell-s${n}`);
+                        if (st.val >= 90) {
+                            cell.classList.add('stat-elite');
+                            badges.push(`<span class="playstyle-badge">${st.badge}</span>`);
+                        } else {
+                            cell.classList.remove('stat-elite');
+                        }
+                    });
+
+                    const avg = Math.round(sum / 6);
+                    document.getElementById('card-grl-display').textContent = avg;
+                    document.getElementById('card-form-tag').textContent = '🔥 +2 FORMA IA';
+                    document.getElementById('card-season-rank').textContent = 'DIVISIÓN 1 // TOP 3%';
+                    document.getElementById('card-lvl-tag').textContent = 'LVL 28';
+                    document.getElementById('card-xp-rank').textContent = 'RANGO: LEYENDA VERIFICADA';
+                    document.getElementById('card-xp-numbers').textContent = '2,760 / 3,000 XP';
+                    document.getElementById('card-xp-bar').style.width = '92%';
+                    document.getElementById('card-playstyles-box').innerHTML = badges.slice(0, 3).join('');
+
+                    document.getElementById('card-bottom-seal').textContent = '✓ KINET AI VERIFIED DATA';
+                    document.getElementById('card-verification-badge').textContent = '✓ KINET AI VERIFIED DATA';
+                    document.getElementById('card-mode-label').textContent = 'AI VERIFIED';
+                    document.getElementById('radar-status-lbl').textContent = 'ACTIVA (VERIFICADA POR IA)';
+
+                    noticeHead.textContent = '✓ CARTA AUDITADA POR VISIÓN ARTIFICIAL (PROTEGIDA)';
+                    noticeSub.innerHTML = 'Tus atributos han sido calculados por IA y están bloqueados contra alteraciones manuales para garantizar su validez ante Scouts. Puedes recalibrarla subiendo nuevos clips.';
+                    btnDiscoverMain.innerHTML = '🔄 Recalibrar KINET Card con Nuevos Clips (~1.5 min)';
+                    btnDiscoverInline.innerHTML = '📹 Recalibrar IA';
+
+                    lockedPlaceholder.style.display = 'none';
+                    revealedBox.style.display = 'block';
+                    reportStatusTag.textContent = '✓ AUDITORÍA IA COMPLETADA';
+
+                    const _vk = (localStorage.getItem('kinet_sport') || 'Fútbol').toLowerCase(); let _vs = {}; try { _vs = JSON.parse(localStorage.getItem('kinet_verified_report_' + _vk) || '{}') || {}; } catch (e) {} const rep = Object.assign({ archetype: 'Sin informe: recalibra con tus clips', zones: '—', biomech: '—', advice: '—' }, _vs.report || {});
+                    document.getElementById('rep-archetype').textContent = rep.archetype;
+                    document.getElementById('rep-zones').textContent = rep.zones;
+                    document.getElementById('rep-biomech').textContent = rep.biomech;
+                    document.getElementById('rep-advice').textContent = rep.advice;
+
+                    activeSportSchema.percentiles.forEach((p, idx) => {
+                        const n = idx + 1;
+                        const pv = (_vs.percentiles && isFinite(+_vs.percentiles[idx])) ? +_vs.percentiles[idx] : null;
+                        document.getElementById(`pct-val-${n}`).textContent = pv === null ? 'Sin datos' : `Percentil ${pv}%`;
+                        document.getElementById(`pct-bar-${n}`).style.width = `${pv === null ? 0 : pv}%`;
+                    });
+                }
+            } else {
+                // MODO CUSTOM MANUAL
+                cardEl.classList.remove('mystery-locked');
+                rarityBar.classList.remove('locked-in-ai-mode');
+
+                const curRarity = cardEl.getAttribute('data-rarity');
+                if (!isProUser && !previewingLockedRarityInCustom && (curRarity === 'holo' || curRarity === 'gold')) {
+                    cardEl.setAttribute('data-rarity', 'silver');
+                    document.getElementById('card-cat-display').textContent = '★ NACIONAL / PLATA CROMO • S2026 ★';
+                    document.getElementById('card-tier-pill').textContent = '🏆 CATEGORÍA: NACIONAL / PLATA CROMO';
+                    document.querySelectorAll('.rarity-pill').forEach(b => b.classList.remove('active'));
+                    document.getElementById('btn-rarity-silver')?.classList.add('active');
+                }
+
+                if (isProUser || !previewingLockedRarityInCustom) {
+                    cardEl.classList.remove('chains-locked');
+                }
+
+                for (let i = 1; i <= 6; i++) {
+                    document.getElementById(`sl-input-${i}`).disabled = false;
+                }
+                toggleBtn.textContent = '🔄 VOLVER A MODO IA VERIFIED';
+                panelTitle.textContent = 'SIMULADOR MANUAL EN MODO CUSTOM (SIN VALIDEZ SCOUT)';
+                noticeBox.classList.add('collapsed-notice');
+
+                document.getElementById('card-bottom-seal').textContent = '⚙️ MODO CUSTOM MANUAL (NO VERIFICADO)';
+                document.getElementById('card-verification-badge').textContent = '⚙️ MODO EDICIÓN CUSTOM';
+                document.getElementById('card-mode-label').textContent = 'CUSTOM MODE';
+                document.getElementById('radar-status-lbl').textContent = 'SIMULACIÓN CUSTOM ACTIVA';
+
+                updateCardStat(1, document.getElementById('sl-input-1').value);
+            }
+        }
+
+        function openDiscoveryModal() {
+            if (!isPaidOrBonusAccount()) {
+                document.getElementById('pro-card-modal').classList.add('open');
+                return;
+            }
+
+            const sportChosen = (localStorage.getItem('kinet_sport') || 'Fútbol').toUpperCase();
+            const posText = document.getElementById('card-pos-display').textContent;
+            document.getElementById('disc-sport-pos-tag').textContent = `DEPORTE: ${sportChosen} • POSICIÓN: ${posText}`;
+            document.getElementById('disc-quota-badge').textContent = `Cuota Disp: ${getAvailableVideoMinutes()} min`;
+
+            renderRequiredClipsList();
+            document.getElementById('discovery-requirements-modal').classList.add('open');
+        }
+
+        function closeDiscoveryModal() {
+            document.getElementById('discovery-requirements-modal').classList.remove('open');
+        }
+
+        function renderRequiredClipsList() {
+            const container = document.getElementById('required-clips-list');
+            const clips = activeSportSchema.requiredClips;
+
+            container.innerHTML = clips.map(c => {
+                const isUp = uploadedClipsMap[c.id];
+                return `
+                    <div class="req-clip-slot ${isUp ? 'uploaded' : ''}">
+                        <div style="flex:1;">
+                            <div style="font-weight:800;font-size:0.8rem;color:white;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span>${isUp ? '✓' : '🎥'} ${c.title}</span>
+                                <span style="font-family:'JetBrains Mono';font-size:0.6rem;color:var(--role-color);border:1px solid rgba(var(--role-rgb),0.4);padding:1px 6px;border-radius:6px;">Máx ${c.duration}</span>
+                            </div>
+                            <div style="font-size:0.7rem;color:#94A3B8;margin-top:2px;">${c.desc}</div>
+                        </div>
+                        <button class="btn-secondary" style="padding:7px 12px;font-size:0.64rem;${isUp ? 'border-color:var(--role-color);color:var(--role-color);' : ''}" onclick="triggerClipUpload('${c.id}')">
+                            ${isUp ? '✓ Clip Cargado' : '📂 Subir Clip'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            const count = Object.values(uploadedClipsMap).filter(Boolean).length;
+            document.getElementById('clips-counter-status').textContent = `${count} / 3 Micro-clips listos (Consumo total: 1.5 min de cuota)`;
+        }
+
+        function triggerClipUpload(clipId) {
+            pendingClipSlotId = clipId;
+            const input = document.getElementById('hidden-clip-upload');
+            if (input) input.click();
+        }
+
+        function handleClipFileUploaded(input) {
+            if (!pendingClipSlotId) return;
+            const f = input.files && input.files[0];
+            if (!f) return;
+            if (!/^video\//.test(f.type)) { alert('Selecciona un archivo de vídeo.'); input.value = ''; return; }
+            uploadedClipFiles[pendingClipSlotId] = f;
+            uploadedClipsMap[pendingClipSlotId] = true;
+            input.value = '';
+            renderRequiredClipsList();
+        }
+
+        async function runAiCardDiscovery() {
+            if (!isStrictProOrClub() || getAvailableVideoMinutes() < 1.5) {
+                closeDiscoveryModal();
+                document.getElementById('pro-card-modal').classList.add('open');
+                return;
+            }
+            const clips = activeSportSchema.requiredClips;
+            const missing = clips.filter(c => !uploadedClipFiles[c.id]);
+            if (missing.length) {
+                alert('Sube los ' + clips.length + ' clips requeridos antes de verificar. Faltan: ' + missing.map(c => c.id.toUpperCase()).join(', ') + '.');
+                return;
+            }
+            if (!window.KinetAPIs || typeof window.KinetAPIs.analyzeTacticalVideoClip !== 'function') {
+                alert('El motor de IA no está disponible. Revisa tu clave en el botón "API IA" del Cuerpo Técnico.');
+                return;
+            }
+            const progWrap = document.getElementById('discovery-progress-wrap');
+            const progBar = document.getElementById('discovery-progress-bar');
+            const progPct = document.getElementById('discovery-progress-pct');
+            const progTxt = document.getElementById('discovery-progress-txt');
+            const runBtn = document.getElementById('btn-run-ai-discovery');
+            const setProg = (p, t) => { progBar.style.width = p + '%'; progPct.textContent = p + '%'; if (t) progTxt.textContent = t; };
+            const resetUi = () => { progWrap.style.display = 'none'; runBtn.disabled = false; };
+
+            progWrap.style.display = 'block';
+            runBtn.disabled = true;
+            const results = [];
+            try {
+                for (let i = 0; i < clips.length; i++) {
+                    setProg(Math.round((i / clips.length) * 90), '🎬 Analizando clip ' + (i + 1) + ' de ' + clips.length + '...');
+                    const r = await window.KinetAPIs.analyzeTacticalVideoClip({
+                        videoFileOrElement: uploadedClipFiles[clips[i].id],
+                        clipTitle: clips[i].title,
+                        blockType: clips[i].title,
+                        matchContext: 'Auditoría de KINET Card',
+                        userNotes: clips[i].desc || '',
+                        subjectName: localStorage.getItem('kinet_user_name') || 'Jugador',
+                        subjectPos: localStorage.getItem('kinet_position') || '',
+                        durationMinutes: 0.5,
+                        alreadyDeductedQuota: true
+                    });
+                    if (!r || !r.ok) throw new Error((r && (r.message || r.error)) || 'Análisis no disponible');
+                    results.push(r);
+                }
+            } catch (e) {
+                resetUi();
+                alert('No se pudo verificar tu carta: ' + e.message + '\nNo se ha descontado ningún minuto.');
+                return;
+            }
+            const stats = [0, 0, 0, 0, 0, 0]; let cnt = 0;
+            results.forEach(r => {
+                if (Array.isArray(r.cardStats) && r.cardStats.length === 6 && r.cardStats.every(v => isFinite(+v))) {
+                    r.cardStats.forEach((v, i) => { stats[i] += +v; }); cnt++;
+                }
+            });
+            if (!cnt) { resetUi(); alert('La IA no devolvió atributos válidos. No se ha descontado cuota; inténtalo de nuevo.'); return; }
+            const finalStats = stats.map(v => Math.max(40, Math.min(99, Math.round(v / cnt))));
+            const pcts = [0, 0, 0]; let pc = 0;
+            results.forEach(r => { if (Array.isArray(r.percentiles) && r.percentiles.length >= 3 && r.percentiles.every(v => isFinite(+v))) { r.percentiles.slice(0, 3).forEach((v, i) => { pcts[i] += +v; }); pc++; } });
+            const report = (results.find(r => r.report && r.report.archetype) || {}).report || {};
+
+            setProg(100, '✅ Carta verificada');
+            consumeCardDiscoveryMinutes(1.5);
+            const sportKey = (localStorage.getItem('kinet_sport') || 'Fútbol').toLowerCase();
+            localStorage.setItem('kinet_custom_card_stats', JSON.stringify(finalStats));
+            localStorage.setItem('kinet_verified_report_' + sportKey, JSON.stringify({
+                report: report,
+                percentiles: pc ? pcts.map(v => Math.max(1, Math.min(99, Math.round(v / pc)))) : null
+            }));
+            localStorage.setItem('kinet_card_discovered_' + sportKey, 'true');
+            isCardDiscovered = true;
+            isAiVerifiedMode = true;
+            setTimeout(() => {
+                resetUi();
+                closeDiscoveryModal();
+                triggerCard3DFlipAnimation();
+                renderCardAndPanelState();
+            }, 350);
+        }
+
+        function setCardRarity(rarityKey, labelTxt, btn) {
+            const card = document.getElementById('kinet-3d-card');
+            const isProUser = isStrictProOrClub() || isPaidOrBonusAccount();
+
+            // 1. En modo IA Verified sin descubrir (??), no deja cambiar el color de la carta
+            if (isAiVerifiedMode && !isCardDiscovered) {
+                openDiscoveryModal();
+                return;
+            }
+
+            card.setAttribute('data-rarity', rarityKey);
+            document.getElementById('card-cat-display').textContent = `★ ${labelTxt} • S2026 ★`;
+            document.getElementById('card-tier-pill').textContent = `🏆 CATEGORÍA: ${labelTxt}`;
+
+            document.querySelectorAll('.rarity-pill').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            // 2. Si NO es cuenta Pro y toca Oro 24K o Holo en modo Custom, muestra las cadenas translúcidas con el candado puro
+            if (!isProUser && (rarityKey === 'gold' || rarityKey === 'holo')) {
+                previewingLockedRarityInCustom = true;
+                card.classList.add('chains-locked');
+            } else {
+                previewingLockedRarityInCustom = false;
+                card.classList.remove('chains-locked');
+            }
+        }
+
+        function updateCardStat(index, val) {
+            if (isAiVerifiedMode) return;
+            const v = parseInt(val, 10);
+            document.getElementById(`val-s${index}`).textContent = v;
+            document.getElementById(`sl-val-${index}`).textContent = v;
+            document.getElementById(`bar-s${index}`).style.width = `${v}%`;
+
+            const cell = document.getElementById(`cell-s${index}`);
+            if (v >= 90) cell.classList.add('stat-elite');
+            else cell.classList.remove('stat-elite');
+
+            let sum = 0;
+            const stats = [];
+            for (let i = 1; i <= 6; i++) {
+                const sv = parseInt(document.getElementById(`sl-input-${i}`).value, 10);
+                document.getElementById(`val-s${i}`).textContent = sv;
+                document.getElementById(`sl-val-${i}`).textContent = sv;
+                document.getElementById(`bar-s${i}`).style.width = `${sv}%`;
+                sum += sv;
+                stats.push(sv);
+            }
+            localStorage.setItem('kinet_custom_card_stats', JSON.stringify(stats));
+
+            const avg = Math.round(sum / 6);
+            document.getElementById('card-grl-display').textContent = avg;
+            document.getElementById('card-form-tag').textContent = '⚙️ SIMULACIÓN';
+
+            const lvl = Math.max(1, Math.round((avg - 50) * 0.65));
+            const xp = avg * 30;
+            const xpPct = Math.min(100, Math.max(15, Math.round(((avg - 50) / 49) * 100)));
+            document.getElementById('card-lvl-tag').textContent = `LVL ${lvl}`;
+            document.getElementById('card-xp-numbers').textContent = `${xp.toLocaleString()} / 3,000 XP`;
+            document.getElementById('card-xp-bar').style.width = `${xpPct}%`;
+
+            const badges = [];
+            stats.forEach((sv, idx) => {
+                if (sv >= 90 && activeSportSchema.stats[idx]) {
+                    badges.push(`<span class="playstyle-badge">${activeSportSchema.stats[idx].badge}</span>`);
+                }
+            });
+            if (badges.length === 0) badges.push('<span class="playstyle-badge">📈 MODO CUSTOM</span>');
+            document.getElementById('card-playstyles-box').innerHTML = badges.slice(0, 3).join('');
+        }
+
+        function toggleVerifiedMode() {
+            isAiVerifiedMode = !isAiVerifiedMode;
+            triggerCard3DFlipAnimation();
+            renderCardAndPanelState();
+        }
+
+        function closeProCardModal() {
+            document.getElementById('pro-card-modal').classList.remove('open');
+        }
+
+        function switchToCustomModeFromModal() {
+            closeProCardModal();
+            isAiVerifiedMode = false;
+            previewingLockedRarityInCustom = false;
+            triggerCard3DFlipAnimation();
+            renderCardAndPanelState();
+        }
+
+        // Captura la carta 3D sin transformaciones (si no, sale torcida) y la devuelve a su estado
+        async function captureKinetCard() {
+            const cardEl = document.getElementById('kinet-3d-card');
+            const prevTransform = cardEl.style.transform;
+            const wasChainsVisible = cardEl.classList.contains('chains-locked');
+            cardEl.style.transform = 'none';
+            if (wasChainsVisible && !isAiVerifiedMode) cardEl.classList.remove('chains-locked');
+            try {
+                return await KinetPDF.capture(cardEl, { scale: 3, bg: '#06080E' });
+            } finally {
+                cardEl.style.transform = prevTransform;
+                if (wasChainsVisible) cardEl.classList.add('chains-locked');
+            }
+        }
+        function kinetPdfFail(e, what) {
+            console.error('[KINET PDF]', e);
+            alert('No se pudo generar ' + what + '.\n\nMotivo: ' + ((e && e.message) || e) + '\n\nComprueba tu conexión y vuelve a intentarlo.');
+        }
+        function kinetAthleteBrief() {
+            const g = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
+            return { name: g('kinet_user_name', 'Atleta KINET'), sub: g('kinet_sport', 'Fútbol') };
+        }
+
+        async function downloadCardOnlyPDF() {
+            const btn = document.getElementById('btn-download-card-pdf');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ Generando PDF...';
+            btn.disabled = true;
+            try {
+                if (!window.KinetPDF || !(window.jspdf && window.jspdf.jsPDF)) throw new Error('el generador de PDF aún no se ha cargado');
+                const canvas = await captureKinetCard();
+                const d = KinetPDF.create({ title: 'Carta oficial KINET', subtitle: 'Tarjeta de atleta verificada por KINET Vision', tag: 'Official athlete card', athlete: kinetAthleteBrief() });
+                const maxW = d.cw(), avail = d.H - d.bottom - d.y - 4, r = canvas.width / canvas.height;
+                const w = Math.min(maxW * 0.78, avail * r), h = w / r;
+                d.pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', d.mx + (maxW - w) / 2, d.y, w, h, undefined, 'FAST');
+                const playerName = (localStorage.getItem('kinet_user_name') || 'Atleta_KINET').replace(/\s+/g, '_');
+                d.save(`KINET_Card_${playerName}.pdf`, 'Carta oficial generada por KINET OS');
+            } catch (err) { kinetPdfFail(err, 'el PDF de la carta'); }
+            finally { btn.innerHTML = originalText; btn.disabled = false; }
+        }
+
+        async function exportFullDossierPDF() {
+            const btn = document.getElementById('btn-export-cv-pdf');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '⏳ Maquetando PDF...';
+            btn.disabled = true;
+            try {
+                if (!window.KinetPDF || !(window.jspdf && window.jspdf.jsPDF)) throw new Error('el generador de PDF aún no se ha cargado');
+                const canvas = await captureKinetCard();
+                const sportChosen = (localStorage.getItem('kinet_sport') || 'Fútbol');
+                const userName = (localStorage.getItem('kinet_user_name') || 'Atleta KINET');
+                const grl = document.getElementById('card-grl-display').textContent;
+                const pos = document.getElementById('card-pos-display').textContent;
+                const rep = activeSportSchema.tendencyReport;
+                const d = KinetPDF.create({ title: 'Informe biomecánico y KINET Card', subtitle: 'Tendencias tácticas, zonas de influencia y percentiles del atleta', tag: 'Dossier del atleta', athlete: { name: userName, sub: sportChosen + ' • ' + pos } });
+
+                d.heading('Ficha del atleta');
+                d.kv([['Atleta', userName], ['Disciplina', sportChosen], ['Demarcación', pos], ['GRL', String(grl)]], 4);
+
+                d.heading('KINET Card e informe de tendencias');
+                d.ensure(110);
+                const y0 = d.y, imgW = 70, r = canvas.width / canvas.height, imgH = imgW / r;
+                d.pdf.addImage(canvas.toDataURL('image/jpeg', 0.94), 'JPEG', d.mx, y0, imgW, imgH, undefined, 'FAST');
+                const x2 = d.mx + imgW + 8, w2 = d.cw() - imgW - 8;
+                d.y = y0 + 3;
+                [['Arquetipo detectado', rep.archetype], ['Zonas de influencia / carrera', rep.zones], ['Patrón biomecánico IA', rep.biomech], ['Recomendación del cuerpo técnico', rep.advice]].forEach(([k, v]) => {
+                    d.paragraph(String(k).toUpperCase(), { x: x2, w: w2, size: 7, bold: true, color: [100, 116, 139], gap: 0.8 });
+                    d.paragraph(v, { x: x2, w: w2, size: 8.8, gap: 4.5 });
+                });
+                d.y = Math.max(d.y, y0 + imgH) + 6;
+
+                d.heading('Percentiles en la base de datos Scout Matrix');
+                d.bars(activeSportSchema.percentiles.map(p => ({ label: p.label, pct: p.pct, unit: ' %' })));
+                const cleanName = userName.replace(/\s+/g, '_');
+                d.save(`Dossier_KINET_${cleanName}_${sportChosen.toUpperCase()}.pdf`, 'Documento generado y auditado por KINET Vision Analytics');
+            } catch (err) { kinetPdfFail(err, 'el dossier PDF'); }
+            finally { btn.innerHTML = originalText; btn.disabled = false; }
+        }
+
+     /* v62: faltaba esta función y el arcoíris fallaba en silencio */
+     function hslToHexRgb(h, s, l) {
+         s /= 100; l /= 100;
+         const k = n => (n + h / 30) % 12;
+         const a = s * Math.min(l, 1 - l);
+         const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+         const r = Math.round(255 * f(0)), g = Math.round(255 * f(8)), b = Math.round(255 * f(4));
+         const hex = '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+         return { r, g, b, hex };
+     }
+     
+     function forceUpdateTabFavicon(hexColor) {
+         try {
+             const clean = String(hexColor || '#00FF88').replace('#', '');
+             const svgHref = `data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2226%22 fill=%22%23${clean}%22/><path d=%22M30 28H40V47L57 28H71L50 50L72 72H58L40 53V72H30Z%22 fill=%22%2304060A%22/></svg>`;
+             let fav = document.getElementById('dynamic-favicon');
+             if (!fav) { fav = document.createElement('link'); fav.id = 'dynamic-favicon'; fav.rel = 'icon'; document.head.appendChild(fav); }
+             fav.href = svgHref;
+         } catch (e) { /* favicon opcional */ }
+     }
+          function applyDespachoThemeSettings() {
+                const navSoc = document.getElementById('nav-config-social');
+                const drwSoc = document.getElementById('drawer-config-social');
+
+                document.querySelectorAll('.kinet-panel, .side-link, .wizard-option-card, .wizard-subblock-card').forEach(el => {
+                    if (el._spotBound) return;
+                    el._spotBound = true;
+                    el.addEventListener('mousemove', (e) => {
+                        const rect = el.getBoundingClientRect();
+                        el.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                        el.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+                    });
+                });
+
+                const scanlinesOn = localStorage.getItem('kinet_scanlines') === 'true';
+                document.body.classList.toggle('scanlines-active', scanlinesOn);
+
+                const urlRole = new URLSearchParams(window.location.search).get('role');
+                const activeRole = normalizeRole(urlRole) || localStorage.getItem('kinet_active_role') || document.body.getAttribute('data-role') || 'athlete';
+                const roleHexMap = { athlete: '#00FF88', staff: '#F59E0B', scout: '#3B82F6' };
+                const defaultRoleHex = roleHexMap[activeRole] || '#00FF88';
+
+                let isReset = localStorage.getItem('kinet_theme_color_reset') === 'true';
+                let savedAccent = isReset ? null : (localStorage.getItem('kinet_custom_accent_override') || localStorage.getItem('kinet_accent_color'));
+                const rainbowOn = localStorage.getItem('kinet_rainbow_mode') === 'true';
+
+                if (rainbowOn) {
+                    document.body.classList.add('rainbow-mode');
+                    let hue = 0, lastFav = 0, lastStep = 0;
+                    function stepRainbow(ts) {
+                        if (localStorage.getItem('kinet_rainbow_mode') !== 'true') return;
+                        if (ts - lastStep < 66 || document.hidden) { requestAnimationFrame(stepRainbow); return; }
+                        lastStep = ts;
+                        hue = (ts * 0.03) % 360;
+                        const c1 = hslToHexRgb(hue, 100, 54);
+                        const c2 = hslToHexRgb((hue + 60) % 360, 100, 48);
+                        document.body.style.setProperty('--role-color', c1.hex);
+                        document.body.style.setProperty('--role-rgb', `${c1.r}, ${c1.g}, ${c1.b}`);
+                        document.body.style.setProperty('--role-glow', `rgba(${c1.r}, ${c1.g}, ${c1.b}, 0.45)`);
+                        document.body.style.setProperty('--role-gradient', `linear-gradient(135deg, ${c1.hex} 0%, ${c2.hex} 100%)`);
+                        if (ts - lastFav > 500) { forceUpdateTabFavicon(c1.hex); lastFav = ts; }
+                        requestAnimationFrame(stepRainbow);
+                    }
+                    requestAnimationFrame(stepRainbow);
+                } else if (savedAccent && savedAccent.startsWith('#')) {
+                    document.body.classList.remove('rainbow-mode');
+                    const clean = savedAccent.replace('#', '');
+                    const num = parseInt(clean, 16);
+                    const r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+                    document.body.style.setProperty('--role-color', savedAccent);
+                    document.body.style.setProperty('--role-rgb', `${r}, ${g}, ${b}`);
+                    document.body.style.setProperty('--role-glow', `rgba(${r}, ${g}, ${b}, 0.42)`);
+                    document.body.style.setProperty('--role-gradient', `linear-gradient(135deg, ${savedAccent} 0%, rgba(${r},${g},${b},0.75) 100%)`);
+                    forceUpdateTabFavicon(savedAccent);
+                } else {
+                    const zf = document.getElementById('kinet-zero-flash-override');
+                    if (zf) zf.remove();
+                    [document.documentElement, document.body].forEach(el => {
+                        if (!el) return;
+                        el.style.removeProperty('--role-color');
+                        el.style.removeProperty('--role-rgb');
+                        el.style.removeProperty('--role-glow');
+                        el.style.removeProperty('--role-gradient');
+                    });
+                    forceUpdateTabFavicon(defaultRoleHex);
+                }
+
+                const savedBg = localStorage.getItem('kinet_bg_intensity');
+                const bgMap = { deep: '#020305', contrast: '#0B1222', emerald: '#04120E', crimson: '#120509', standard: '#06080E' };
+                if (savedBg && bgMap[savedBg]) document.documentElement.style.setProperty('--bg-void', bgMap[savedBg]);
+
+                const savedPanelStyle = localStorage.getItem('kinet_panel_style');
+                if (savedPanelStyle === 'carbon') {
+                    document.documentElement.style.setProperty('--bg-panel', 'rgba(8, 10, 15, 0.98)');
+                    document.documentElement.style.setProperty('--border-subtle', 'rgba(255, 255, 255, 0.14)');
+                } else if (savedPanelStyle === 'neon-border') {
+                    document.documentElement.style.setProperty('--bg-panel', 'rgba(10, 14, 22, 0.92)');
+                    document.documentElement.style.setProperty('--border-subtle', 'rgba(var(--role-rgb), 0.38)');
+                }
+
+                const savedRadius = localStorage.getItem('kinet_corner_radius');
+                if (savedRadius) {
+                    document.querySelectorAll('.kinet-panel').forEach(p => p.style.borderRadius = savedRadius);
+                }
+            }
+
+            window.addEventListener('DOMContentLoaded', applyDespachoThemeSettings);
+            window.addEventListener('kinet:cloud-synced', () => {
+                applyDespachoThemeSettings();
+                if (typeof refreshVideoQuotaUI === 'function') refreshVideoQuotaUI();
+            });
+    </script>
+<script src="/kinet-pulido-app.js?v=1" defer></script>
+</body>
+</html>

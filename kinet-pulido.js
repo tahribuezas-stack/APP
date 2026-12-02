@@ -1,0 +1,38 @@
+/* KINET OS · pulido visual (versión de prueba): hilo de galaxia con el scroll, la KINET Card que se forma y la barra de la app tras la portada */
+(function () {
+  'use strict';
+  var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.kxGuest = function () { var go = function () { location.href = 'fase1.html?guest=true'; }; try { if (window.KinetBackend && KinetBackend.resetAndStartCleanGuestSession) return KinetBackend.resetAndStartCleanGuestSession().then(go, go); } catch (e) {} go(); };
+  function boot() {
+    var root = document.documentElement, hero = document.getElementById('hero-section');
+    /* hilo de galaxia */
+    if (!root.classList.contains('kx-low')) {
+      var th = document.createElement('div'); th.id = 'kx-thread'; th.setAttribute('aria-hidden', 'true'); th.innerHTML = '<i></i><i></i><i></i><b></b>'; document.body.insertBefore(th, document.body.firstChild);
+    }
+    var tk = false;
+    function onScroll() {
+      tk = false; var m = root.scrollHeight - innerHeight, p = m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0;
+      if (!rm) root.style.setProperty('--p', p.toFixed(4));
+      var past = hero ? hero.getBoundingClientRect().bottom < innerHeight * .35 : scrollY > innerHeight; root.classList.toggle('kx-past-hero', past);
+    }
+    addEventListener('scroll', function () { if (!tk) { tk = true; requestAnimationFrame(onScroll); } }, { passive: true }); onScroll();
+    /* la KINET Card se forma una vez, cuando su sección entra en pantalla */
+    var card = document.getElementById('index-preview-card');
+    if (card && !rm) {
+      card.classList.add('kx-form'); var sh = document.createElement('i'); sh.className = 'kx-sheen'; card.appendChild(sh);
+      card.querySelectorAll('.grid>div,#preview-playstyles span').forEach(function (e, i) { e.style.setProperty('--k', i); });
+      var nums = [].slice.call(card.querySelectorAll('[id^="p-val-"]')), big = card.querySelector('.font-display.text-3xl');
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return; io.disconnect(); card.classList.add('kx-on');
+          (big ? [big] : []).concat(nums).forEach(function (el, i) {
+            var to = parseInt(el.textContent, 10); if (isNaN(to)) return; var t0 = performance.now() + 350 + i * 70;
+            (function step(now) { var k = Math.min(1, Math.max(0, (now - t0) / 900)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(performance.now());
+          });
+        });
+      }, { threshold: .45 });
+      io.observe(card);
+    }
+  }
+  if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
+})();
