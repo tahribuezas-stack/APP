@@ -1753,6 +1753,16 @@
       try {
         const cleanId = String(sbPostId || '').replace(/^sb_/, '');
         if (!cleanId || cleanId.startsWith('u_') || cleanId.startsWith('kinet_')) return { ok: false };
+        // v90 · Cada persona da o quita un único respeto; la cuenta la lleva el servidor (kinet_like_post, 18_seguridad.sql)
+        let liked = true;
+        try { liked = !!JSON.parse(localStorage.getItem('kinet_liked_post_ids') || '{}')[sbPostId]; } catch (e) {}
+        try {
+          const count = await supabaseRestRequest('rpc/kinet_like_post', 'POST', { p_post: cleanId, p_like: liked }, false);
+          return { ok: true, likes: typeof count === 'number' ? count : null };
+        } catch (e) {
+          if (!/PGRST202|Could not find the function|404/.test(String((e && e.message) || e))) throw e;
+        }
+        // Servidor aún sin la función: comportamiento anterior
         await supabaseRestRequest(`posts?id=eq.${encodeURIComponent(cleanId)}`, 'PATCH', {
           likes_count: Math.max(0, newLikesCount)
         }, false);

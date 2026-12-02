@@ -31,7 +31,7 @@
     
     <!-- SDK Oficial de Supabase + Motor Central KINET Backend + Config APIs -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=47"></script>
+    <script src="kinet-backend.js?v=50"></script>
 <script src="kinet-gestion.js?v=38"></script>
     <script src="kinet-positions.js?v=38"></script>
     <script src="kinet-api-config.js?v=45"></script>
@@ -4951,6 +4951,13 @@
                     if (res && res.data && res.data.id) {
                         msgObj._sbId = res.data.id;
                         persistDmsToLocalCache();
+                    } else if (res && res.error && /no admite mensajes|Protecci[oó]n de menores/i.test(String((res.error && res.error.message) || res.error))) {
+                        // v90 · El servidor no admite el mensaje (protección de menores): se quita del chat y se explica, en vez de fingir que se envió
+                        Object.keys(DM_CONVERSATIONS).forEach(function (k) { const arr = DM_CONVERSATIONS[k]; const i = Array.isArray(arr) ? arr.indexOf(msgObj) : -1; if (i >= 0) arr.splice(i, 1); });
+                        persistDmsToLocalCache();
+                        try { renderDmMessages(true); } catch (e) {}
+                        const why = /tutor/i.test(String(res.error.message || '')) ? 'Por tu seguridad, los mensajes con ojeadores y entrenadores adultos los gestiona tu tutor.' : 'Esta cuenta no admite mensajes directos.';
+                        if (window.KinetMinors && KinetMinors.notice) KinetMinors.notice('Mensaje no enviado', why);
                     }
                 }).catch(e => console.warn(e));
             }
@@ -6035,6 +6042,13 @@
                     if (res && res.data && res.data.id) {
                         msgObj._sbId = res.data.id;
                         persistDmsToLocalCache();
+                    } else if (res && res.error && /no admite mensajes|Protecci[oó]n de menores/i.test(String((res.error && res.error.message) || res.error))) {
+                        // v90 · El servidor no admite el mensaje (protección de menores): se quita del chat y se explica, en vez de fingir que se envió
+                        Object.keys(DM_CONVERSATIONS).forEach(function (k) { const arr = DM_CONVERSATIONS[k]; const i = Array.isArray(arr) ? arr.indexOf(msgObj) : -1; if (i >= 0) arr.splice(i, 1); });
+                        persistDmsToLocalCache();
+                        try { renderDmMessages(true); } catch (e) {}
+                        const why = /tutor/i.test(String(res.error.message || '')) ? 'Por tu seguridad, los mensajes con ojeadores y entrenadores adultos los gestiona tu tutor.' : 'Esta cuenta no admite mensajes directos.';
+                        if (window.KinetMinors && KinetMinors.notice) KinetMinors.notice('Mensaje no enviado', why);
                     }
                 }).catch(e => console.warn(e));
             }
