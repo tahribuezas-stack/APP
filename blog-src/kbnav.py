@@ -5,7 +5,7 @@ import re, os
 ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 CARET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>'
 BRAND = ('<a class="brand" href="/" aria-label="KINET OS, inicio"><span class="bk" aria-hidden="true">K</span>'
-         '<span class="bt"><b>KINET OS</b><small>AI PRECISION</small></span></a>')
+         '<span class="bt"><b>KINET OS</b></span></a>')
 def _i(p): return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{p}</svg>'
 PRODUCT = [
     ('/#ecosistema', 'Agentes IA', 'Tu cuerpo técnico de 4 especialistas', _i('<circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6"/>')),
@@ -25,7 +25,7 @@ def header_html(active=''):
             f'<nav class="top-nav" aria-label="Principal"><div class="kn-dd"><button class="kn-b" type="button" aria-haspopup="true" aria-expanded="false">Producto{CARET}</button>'
             f'<div class="kn-menu" role="menu">{items}</div></div>'
             f'<a href="/#precios">Planes</a><a href="/blog/"{on("blog")}>Blog</a><a href="/soporte.html"{on("help")}>Ayuda</a></nav>\n'
-            f'<a class="btn hd" href="/login.html">Acceder al sistema {ARROW}</a>\n'
+            f'<a class="btn hd" href="/login.html">Entrar {ARROW}</a>\n'
             f'<button class="kn-burger" type="button" aria-label="Abrir menú" aria-expanded="false"><svg class="m" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>\n'
             f'</div><div class="kn-m" id="kn-m"><div class="kn-m-in"><div style="padding:6px 10px 2px;font:600 11px/1 \'JetBrains Mono\',monospace;letter-spacing:.14em;color:#64748B;text-transform:uppercase">Producto</div>{mob}'
             f'<a href="/#precios">Planes</a><a href="/blog/"{on("blog")}>Blog</a><a href="/soporte.html"{on("help")}>Ayuda</a></div></div></header>')

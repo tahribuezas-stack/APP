@@ -39,7 +39,7 @@ ICON = ('<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" typ
 FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@800;900&display=swap" rel="stylesheet">'
 
 BRAND = ('<a class="brand" href="/" aria-label="KINET OS, inicio"><span class="bk" aria-hidden="true">K</span>'
-         '<span class="bt"><b>KINET OS</b><small>AI PRECISION</small></span></a>')
+         '<span class="bt"><b>KINET OS</b></span></a>')
 ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
 BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>'
 TICON = {
@@ -229,11 +229,12 @@ def main():
 
 
     # ───── sección de la landing (index.html) ─────
-    ICON = {'calculadora-1rm': '🏋️', 'zonas-frecuencia-cardiaca': '❤️‍🔥', 'generador-alineacion': '⚽'}
+    _sv = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    ICON = {'calculadora-1rm': _sv + '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>', 'zonas-frecuencia-cardiaca': _sv + '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/><path d="M5 12h3l2-3 2 5 2-2h5"/></svg>', 'generador-alineacion': _sv + '<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/></svg>'}
     tl = ''
     for s_, t_ in tools.items():
         c_ = ACC.get(t_['cat'], '#22D3EE')
-        tl += (f'          <a class="t" style="--c:{c_}" href="herramientas/{s_}.html"><span class="free">GRATIS</span><div class="ic">{ICON.get(s_, "🧮")}</div>'
+        tl += (f'          <a class="t" style="--c:{c_}" href="herramientas/{s_}.html"><span class="free">GRATIS</span><div class="ic">{ICON.get(s_, "")}</div>'
                f'<strong>{html.escape(t_["title"].split(" · ")[0])}</strong><span>{html.escape(t_["desc"][:92].rsplit(" ", 1)[0])}…</span><em>Usar ahora →</em></a>\n')
     pl = ''
     for i_, m_ in enumerate(items[:5]):
@@ -285,7 +286,7 @@ def main():
 <div class="crumbs"><a href="/">KINET OS</a> › <a href="/blog/">Blog</a> › {cname}</div>
 <span class="kicker">{cname}</span>
 <h1>{html.escape(m['title'])}</h1>
-<div class="meta"><span>📅 {d_fmt(d)}</span><span>⏱ {m.get('mins', '6')} min de lectura</span><span>✍ Equipo KINET OS</span></div>
+<div class="meta"><span>{d_fmt(d)}</span><span>{m.get('mins', '6')} min de lectura</span><span>Equipo KINET OS</span></div>
 <div class="art-hero led">{cover(m['cat'], slug, cname, f'{order.index(slug) + 1:02d}', 'w', True)}</div>
 </div>
 <article>
@@ -366,7 +367,7 @@ document.getElementById('chips').addEventListener('click',function(e){{var b=e.t
 <div class="tool led" id="tool"><div class="tool-bar"><span class="dots"><i></i><i></i><i></i></span><span>KINET·TOOL // {html.escape(slug.replace('-', '_'))}</span><span class="st">LISTO</span></div>
 <div class="tool-body">{t['tool']}
 <div class="tool-cta"><p><b style="color:#fff">¿Quieres que tu cuerpo técnico de IA use este resultado?</b><br>Guárdalo en tu perfil y recibe un plan personalizado.</p><a class="btn sm" href="{utm(slug, 'herramienta')}">Abrir KINET OS {ARROW}</a></div>
-<p class="privacy">🔒 Tus datos se guardan solo en esta pestaña del navegador: se conservan si recargas y se borran al cerrarla. No se envían a ningún servidor.</p></div></div>
+<p class="privacy">Tus datos se guardan solo en esta pestaña del navegador: se conservan si recargas y se borran al cerrarla. No se envían a ningún servidor.</p></div></div>
 </div>
 <article>
 {art_html}
