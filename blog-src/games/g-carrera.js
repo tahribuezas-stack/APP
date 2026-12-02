@@ -1,7 +1,7 @@
 /* KINET OS · Juego 8 · Modo carrera: temporada rápida (~12 min). Sin registro; nada se guarda salvo tu récord en este navegador. */
 (function () {
   'use strict';
-  var stage = KG.$('#kg-stage'), S = null, ROUNDS = 5, shotRaf = 0;
+  var stage = KG.$('#kg-stage'), S = null, ROUNDS = 10, shotRaf = 0;   /* liga a doble vuelta contra 5 rivales + semifinal y final */
   function C() { return KGC.cfg[KG.sport]; }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function avg(arr, idx) { var s = 0; idx.forEach(function (i) { s += arr[i].r; }); return s / idx.length; }
@@ -29,10 +29,10 @@
   function root(html, cls) { stage.innerHTML = '<div class="cr ' + (cls || '') + '">' + html + '</div>'; }
   function intro() {
     cancelAnimationFrame(shotRaf); if (window.KGP) KGP.stop(); if (window.KGT) KGT.stop(); var c = C(), best = KG.get('carrera_' + KG.sport, 0); S = { name: '', picks: [], rerolls: 1, table: null, round: 0, rec: { w: 0, d: 0, l: 0, gf: 0, ga: 0 }, score: 0 };
-    root('<div class="cr-intro"><small class="kg-mono">' + c.season + ' · ' + KG.sports[KG.sport].n + '</small><h2>Tu <em>carrera</em> en 12 minutos</h2>' +
-      '<p>Monta tu equipo con cartas al azar, juega <b>5 jornadas</b> contra clubes reales e inventados y pelea por la final. Cada partido se <b>juega de verdad</b>: mueves a tu jugador, pasas, robas y defiendes, y cada disparo se ejecuta con <b>3 barras</b> (dirección, altura y potencia) que paras con un toque. Las jugadas perfectas suman puntos extra.</p>' +
+    root('<div class="cr-intro"><small class="kg-mono">' + c.season + ' · ' + KG.sports[KG.sport].n + '</small><h2>Tu <em>temporada</em> completa</h2>' +
+      '<p>Monta tu equipo con cartas al azar, juega una <b>liga a doble vuelta de 10 jornadas</b> contra clubes reales e inventados y, si acabas entre los cuatro primeros, la <b>semifinal y la final</b> (con prórroga y penaltis). Cada partido se <b>juega de verdad</b>: mueves a tu jugador, pasas, robas y defiendes, y cada disparo se ejecuta con <b>3 barras</b> (dirección, altura y potencia) que paras con un toque. Las jugadas perfectas suman puntos extra.</p>' +
       '<label class="cr-name"><span class="kg-mono">Nombre de tu equipo</span><input id="cr-nm" maxlength="20" placeholder="' + c.team + '" autocomplete="off"></label>' +
-      '<div class="tr-meta"><span><b>5</b>jornadas</span><span><b>1</b>final</span><span><b>' + (best || '—') + '</b>tu récord</span></div>' +
+      '<div class="tr-meta"><span><b>10</b>jornadas</span><span><b>2</b>eliminatorias</span><span><b>' + (best || '—') + '</b>tu récord</span></div>' +
       '<button class="kg-btn pri" id="cr-go" type="button">Elegir mi equipo</button><p class="cr-fine">Los clubes y selecciones se nombran solo como referencia. Las plantillas, valoraciones y resultados son ficticios y no oficiales.</p></div>');
     KG.$('#cr-go').addEventListener('click', function () { S.name = clean(KG.$('#cr-nm').value) || c.team; draft(0); });
   }
@@ -61,26 +61,35 @@
   }
   function sorted() { return S.table.slice().sort(function (a, b) { return b.p - a.p || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf; }); }
   function hub() {
-    var c = C(), opp = S.final ? S.final : S.opps[S.round], rank = sorted();
-    root('<div class="cr-hub"><div class="cr-ht"><div><small class="kg-mono">' + c.season + ' · ' + (S.final ? 'Gran final' : 'Jornada ' + (S.round + 1) + ' de ' + ROUNDS) + '</small><h2>' + (S.final ? 'La <em>final</em>' : 'Siguiente <em>rival</em>') + '</h2></div></div>' +
+    var c = C(), opp = S.final ? S.final : S.opps[S.round % S.opps.length], rank = sorted(), ko = S.final ? (S.koStage === 'semi' ? 'Semifinal' : 'Gran final') : '', leg = !S.final && S.round >= S.opps.length ? ' · vuelta' : '';
+    root('<div class="cr-hub"><div class="cr-ht"><div><small class="kg-mono">' + c.season + ' · ' + (S.final ? ko : 'Jornada ' + (S.round + 1) + ' de ' + ROUNDS + leg) + '</small><h2>' + (S.final ? (S.koStage === 'semi' ? 'La <em>semifinal</em>' : 'La <em>final</em>') : 'Siguiente <em>rival</em>') + '</h2></div></div>' +
       '<div class="cr-opp"><b>' + KG.esc(opp.n) + '</b><span>Valoración ' + Math.round(opp.r) + (opp.inv ? ' · club inventado' : '') + '</span><small>Estrella: ' + KG.esc(opp.star) + '</small></div>' +
-      '<table class="cr-tb"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead><tbody>' + rank.map(function (t, k) { return '<tr class="' + (t.me ? 'me' : '') + (k < 2 ? ' top' : '') + '"><td>' + (k + 1) + '</td><td>' + KG.esc(t.n) + '</td><td>' + (t.w + t.d + t.l) + '</td><td>' + (t.gf - t.ga) + '</td><td><b>' + t.p + '</b></td></tr>'; }).join('') + '</tbody></table><p class="cr-fine">Los dos primeros tras cinco jornadas juegan la final.</p>' +
-      '<div class="cr-plan"><small class="kg-mono">Plan de partido</small><div>' + [['press', 'Ofensivo', '+5 ataque · −4 defensa'], ['bal', 'Equilibrado', 'sin cambios'], ['low', 'Defensivo', '+5 defensa · −4 ataque']].map(function (p) { return '<button type="button" class="cr-pb' + ((S.plan || 'bal') === p[0] ? ' on' : '') + '" data-p="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div></div>' + '<button class="kg-btn pri" id="cr-pl" type="button">' + (S.final ? 'Jugar la final' : 'Jugar la jornada ' + (S.round + 1)) + '</button></div>');
+      '<table class="cr-tb"><thead><tr><th>#</th><th>Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr></thead><tbody>' + rank.map(function (t, k) { return '<tr class="' + (t.me ? 'me' : '') + (k < 4 ? ' top' : '') + '"><td>' + (k + 1) + '</td><td>' + KG.esc(t.n) + '</td><td>' + (t.w + t.d + t.l) + '</td><td>' + (t.gf - t.ga) + '</td><td><b>' + t.p + '</b></td></tr>'; }).join('') + '</tbody></table><p class="cr-fine">Los cuatro primeros tras diez jornadas juegan la fase final. Los rivales que van arriba en la tabla y los de la vuelta te lo ponen más difícil.</p>' +
+      '<div class="cr-plan"><small class="kg-mono">Plan de partido</small><div>' + [['press', 'Ofensivo', '+5 ataque · −4 defensa'], ['bal', 'Equilibrado', 'sin cambios'], ['low', 'Defensivo', '+5 defensa · −4 ataque']].map(function (p) { return '<button type="button" class="cr-pb' + ((S.plan || 'bal') === p[0] ? ' on' : '') + '" data-p="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>'; }).join('') + '</div></div>' + '<button class="kg-btn pri" id="cr-pl" type="button">' + (S.final ? (S.koStage === 'semi' ? 'Jugar la semifinal' : 'Jugar la final') : 'Jugar la jornada ' + (S.round + 1)) + '</button>' + (S.final ? '' : '<button class="kg-btn" id="cr-sim" type="button">Simular esta jornada</button>') + '</div>');
     KG.$$('.cr-pb').forEach(function (b) { b.addEventListener('click', function () { S.plan = b.dataset.p; KG.$$('.cr-pb').forEach(function (x) { x.classList.toggle('on', x === b); }); KG.beep(520, .05, 'triangle', .04); }); });
     KG.$('#cr-pl').addEventListener('click', function () { startMatch(opp); });
+    var simB = KG.$('#cr-sim'); if (simB) simB.addEventListener('click', function () { var e = effOpp(opp), sc = sim(S.my.r, e.r); M = { opp: opp, gf: sc[0], ga: sc[1], shots: 0, poss: 50, simulated: true }; endMatch(); });
   }
 
   /* ───── partido ───── */
   var M = null;
+  /* Dificultad dinámica: el rival rinde más si va arriba en la tabla, en la vuelta, en la fase final y si vienes lanzado */
+  function effOpp(opp) {
+    var rank = sorted(), row = S.table.filter(function (x) { return x.n === opp.n; })[0], pos = row ? rank.indexOf(row) : 2, n = rank.length;
+    var adj = (pos <= 1 ? 3 : pos >= n - 2 ? -2 : 0) + (S.final ? 3 : S.round >= S.opps.length ? 2 : 0) + ((S.streak || 0) >= 2 ? 2 : (S.streak || 0) <= -2 ? -2 : 0);
+    return { n: opp.n, r: opp.r + adj, att: (opp.att || opp.r) + adj, def: (opp.def || opp.r) + adj, gk: (opp.gk || opp.r) + Math.round(adj / 2), star: opp.star, inv: opp.inv, adj: adj };
+  }
   function startMatch(opp) {
     var pl = S.plan || 'bal', pa = pl === 'press' ? 5 : pl === 'low' ? -4 : 0, pd = pl === 'press' ? -4 : pl === 'low' ? 5 : 0;
     M = { opp: opp, gf: 0, ga: 0, shots: 0, poss: 50 }; root('', 'cr-match'); var host = stage.querySelector('.cr');
-    KGP.play({ sport: KG.sport, host: host, label: S.final ? 'Gran final' : 'Jornada ' + (S.round + 1), me: { name: S.name, att: S.my.att + pa, def: S.my.def + pd, gk: S.my.gk, r: S.my.r }, opp: { n: opp.n, att: opp.att, def: opp.def, gk: opp.gk, r: opp.r }, val: function (col) { return C().val(col); }, shot: function (mode, info, cb) { shotView(mode, info, cb); } },
+    var eo = effOpp(opp);
+    KGP.play({ sport: KG.sport, host: host, half: KG.sport === 'futbol' || KG.sport === 'baloncesto', label: S.final ? (S.koStage === 'semi' ? 'Semifinal' : 'Gran final') : 'Jornada ' + (S.round + 1), me: { name: S.name, att: S.my.att + pa, def: S.my.def + pd, gk: S.my.gk, r: S.my.r }, opp: { n: opp.n, att: eo.att, def: eo.def, gk: eo.gk, r: eo.r }, val: function (col) { return C().val(col); }, shot: function (mode, info, cb) { shotView(mode, info, cb); } },
       function (r) { M.gf = r.gf; M.ga = r.ga; M.shots = r.shots; M.poss = r.poss; S.perf = (S.perf || 0) + (r.perf || 0); endMatch(); });
   }
   function endMatch() {
     var res = M.gf > M.ga ? 'w' : M.gf < M.ga ? 'l' : 'd', t = S.table, me = t[0], op = t.filter(function (x) { return x.n === M.opp.n; })[0], c = C();
-    if (S.final) { if (res === 'd') return shootout(); return finish(res === 'w'); }
+    S.streak = res === 'w' ? Math.max(1, (S.streak || 0) + 1) : res === 'l' ? Math.min(-1, (S.streak || 0) - 1) : 0;
+    if (S.final) { if (res === 'd') return extraTime(); return koResult(res === 'w'); }
     me.gf += M.gf; me.ga += M.ga; op.gf += M.ga; op.ga += M.gf; me.p += res === 'w' ? 3 : res === 'd' ? 1 : 0; op.p += res === 'l' ? 3 : res === 'd' ? 1 : 0; me[res]++; op[res === 'w' ? 'l' : res === 'l' ? 'w' : 'd']++;
     S.rec[res]++; S.rec.gf += M.gf; S.rec.ga += M.ga;
     /* el resto de la jornada: dos partidos simulados entre los demás equipos */
@@ -89,10 +98,31 @@
     root('<div class="cr-end"><small class="kg-mono">Final del partido · jornada ' + (S.round + 1) + '</small><div class="cr-fin ' + res + '"><span>' + KG.esc(S.name) + '</span><b>' + M.gf + ' – ' + M.ga + '</b><span>' + KG.esc(M.opp.n) + '</span></div><h2>' + word + '</h2><p>' + (KG.sport === 'running' ? 'Relevos 4×100' : KG.sport === 'tenis' ? M.shots + ' puntos jugados' : 'Posesión ' + M.poss + ' % · ' + M.shots + ' ' + (M.shots === 1 ? 'ocasión' : 'ocasiones') + ' propias') + '.</p><button class="kg-btn pri" id="cr-c" type="button">Continuar</button></div>');
     if (res === 'w') { KG.sfx.win(); } KG.$('#cr-c').addEventListener('click', function () { S.round++; if (S.round >= ROUNDS) leagueEnd(); else hub(); });
   }
+  function asOpp(row) { var o = row.o || { n: row.n, r: row.r, att: row.r, def: row.r, gk: row.r, star: KG.person(Math.random).full, inv: true }; if (!o.star) o.star = starOf(o); o.att = o.att || o.r; o.def = o.def || o.r; o.gk = o.gk || o.r; return o; }
+  /* Fase final: 1º contra 4º y 2º contra 3º; quien gane su semifinal juega la final */
   function leagueEnd() {
-    var r = sorted(), pos = r.indexOf(S.table[0]);
-    if (pos < 2) { var rival = r[pos === 0 ? 1 : 0]; S.final = rival.o || { n: rival.n, r: rival.r, att: rival.r, def: rival.r, gk: rival.r, star: KG.person(Math.random).full, inv: true }; if (!S.final.star) S.final.star = starOf(S.final); S.final.att = S.final.att || S.final.r; S.final.def = S.final.def || S.final.r; S.final.gk = S.final.gk || S.final.r; S.rank = pos + 1; hub(); }
-    else { S.rank = pos + 1; finish(null); }
+    var r = sorted(), pos = r.indexOf(S.table[0]); S.rank = pos + 1;
+    if (pos < 4) { S.koStage = 'semi'; S.final = asOpp(r[3 - pos]); var o2 = [0, 1, 2, 3].filter(function (k) { return k !== pos && k !== 3 - pos; }); S.otherSemi = [r[o2[0]], r[o2[1]]]; hub(); }
+    else finish(null);
+  }
+  function koResult(won) {
+    if (!won) return finish(false);
+    if (S.koStage === 'semi') {
+      var a = S.otherSemi[0], b = S.otherSemi[1], sc = sim(a.r, b.r), w = sc[0] > sc[1] ? a : sc[0] < sc[1] ? b : (Math.random() < .5 ? a : b);
+      S.koStage = 'final'; S.final = asOpp(w);
+      root('<div class="cr-end"><small class="kg-mono">Fase final</small><h2>¡A la <em>final</em>!</h2><p>En la otra semifinal, ' + KG.esc(a.n) + ' ' + sc[0] + ' – ' + sc[1] + ' ' + KG.esc(b.n) + '. Tu rival será ' + KG.esc(w.n) + '.</p><button class="kg-btn pri" id="cr-c" type="button">Preparar la final</button></div>');
+      KG.$('#cr-c').addEventListener('click', hub); return;
+    }
+    finish(true);
+  }
+  /* Empate en una eliminatoria: prórroga corta y, si sigue empatado, penaltis */
+  function extraTime() {
+    root('<div class="cr-end"><small class="kg-mono">' + (S.koStage === 'semi' ? 'Semifinal' : 'Gran final') + ' · ' + M.gf + ' – ' + M.ga + '</small><h2><em>Prórroga</em></h2><p>Empate al final del tiempo reglamentario. Se juega una prórroga y, si nadie marca la diferencia, penaltis.</p><button class="kg-btn pri" id="cr-c" type="button">Jugar la prórroga</button></div>');
+    KG.$('#cr-c').addEventListener('click', function () {
+      var opp = M.opp, eo = effOpp(opp), base = { gf: M.gf, ga: M.ga }; root('', 'cr-match'); var host = stage.querySelector('.cr');
+      KGP.play({ sport: KG.sport, host: host, T: 26, half: false, label: 'Prórroga', me: { name: S.name, att: S.my.att, def: S.my.def, gk: S.my.gk, r: S.my.r }, opp: { n: opp.n, att: eo.att, def: eo.def, gk: eo.gk, r: eo.r }, val: function (col) { return C().val(col); }, shot: function (mode, info, cb) { shotView(mode, info, cb); } },
+        function (r) { M.gf = base.gf + r.gf; M.ga = base.ga + r.ga; S.perf = (S.perf || 0) + (r.perf || 0); if (M.gf === M.ga) return shootout(); koResult(M.gf > M.ga); });
+    });
   }
   function shootout() {
     var c = C(), i = 0, me = 0, op = 0, round = 0;
@@ -101,17 +131,17 @@
       if (i % 2 === 0) { root('<div class="cr-end"><small class="kg-mono">Desempate</small><h2>Tanda de ' + (KG.sport === 'futbol' ? 'penaltis' : 'desempate') + '</h2><p>Tú ' + me + ' – ' + op + ' ' + KG.esc(M.opp.n) + ' · ronda ' + (round + 1) + '</p><button class="kg-btn pri" id="cr-x" type="button">' + c.shoot + ' ▸</button></div>'); KG.$('#cr-x').addEventListener('click', function () { shotView('shoot', { rating: M.opp.gk }, function (r) { if (r.out === 'gol') me++; i++; next(); }); }); }
       else { root('<div class="cr-end"><small class="kg-mono">Desempate</small><h2>Turno del rival</h2><p>Tú ' + me + ' – ' + op + ' ' + KG.esc(M.opp.n) + '</p><button class="kg-btn pri" id="cr-x" type="button">' + c.save + ' ▸</button></div>'); KG.$('#cr-x').addEventListener('click', function () { shotView('save', { rating: S.my.gk }, function (r) { if (r.out === 'gol') op++; i++; round++; next(); }); }); }
     }
-    function done() { if (me === op) { round = 2; return next(); } finish(me > op); }
+    function done() { if (me === op) { round = 2; return next(); } koResult(me > op); }
     next();
   }
   function finish(champ) {
-    var rec = S.rec, c = C(), pts = S.table[0].p, gd = rec.gf - rec.ga, fin = S.final != null, sc = pts * 80 + gd * 20 + (champ ? 800 : fin ? 300 : 0) + Math.round((S.my.r - 60) * 5) + (S.perf || 0) * 60;
+    var rec = S.rec, c = C(), pts = S.table[0].p, gd = rec.gf - rec.ga, fin = S.koStage === 'final' && champ !== null, sc = pts * 80 + gd * 20 + (champ ? 1200 : fin ? 500 : S.koStage ? 250 : 0) + Math.round((S.my.r - 60) * 5) + (S.perf || 0) * 60;
     sc = Math.max(0, sc); var key = 'carrera_' + KG.sport, best = KG.get(key, 0), recd = sc > best; if (recd) KG.set(key, sc);
-    var title = champ ? '¡Campeón!' : fin ? 'Subcampeón' : 'Puesto ' + S.rank + ' en la liga';
+    var title = champ ? '¡Campeón!' : fin ? 'Subcampeón' : S.koStage === 'semi' ? 'Semifinalista' : 'Puesto ' + S.rank + ' en la liga';
     root('<div class="cr-champ' + (champ ? ' on' : '') + '">' + (champ ? '<svg class="cr-trophy" viewBox="0 0 120 140" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M34 16h52v34a26 26 0 01-52 0zM34 24H14v10a20 20 0 0020 20M86 24h20v10a20 20 0 01-20 20M60 76v26M38 124h44M46 102h28v22H46z"/></svg>' : '') + '<h2>' + title + '</h2></div>');
     if (champ) { KG.sfx.win(); var rr = KG.$('.cr-champ').getBoundingClientRect(); [.2, .4, .6, .8, .5].forEach(function (f, i) { setTimeout(function () { KG.burst(rr.left + rr.width * f, rr.top + rr.height * .4, KG.sports[KG.sport].c, 34); }, i * 220); }); }
     setTimeout(function () {
-      KG.sheet({ game: 'modo-carrera', kicker: c.season + ' · ' + KG.sports[KG.sport].n, big: sc, title: title, lines: [KG.esc(S.name).replace(/&amp;/g, '&') + ': ' + rec.w + ' V · ' + rec.d + ' E · ' + rec.l + ' D', 'Diferencia ' + (gd >= 0 ? '+' : '') + gd + ' · ' + pts + ' puntos', champ ? '🏆 Has ganado la final' : fin ? 'Perdiste la final' : 'No te clasificaste para la final', (S.perf || 0) + ' jugadas perfectas (+' + (S.perf || 0) * 60 + ')', recd ? '🏆 ¡Nuevo récord!' : 'Tu récord: ' + best],
+      KG.sheet({ game: 'modo-carrera', kicker: c.season + ' · ' + KG.sports[KG.sport].n, big: sc, title: title, lines: [KG.esc(S.name).replace(/&amp;/g, '&') + ': ' + rec.w + ' V · ' + rec.d + ' E · ' + rec.l + ' D', 'Diferencia ' + (gd >= 0 ? '+' : '') + gd + ' · ' + pts + ' puntos', champ ? 'Has ganado la final' : fin ? 'Perdiste la final' : S.koStage === 'semi' ? 'Caíste en la semifinal' : 'No te clasificaste para la fase final', (S.perf || 0) + ' jugadas perfectas (+' + (S.perf || 0) * 60 + ')', recd ? '🏆 ¡Nuevo récord!' : 'Tu récord: ' + best],
         tip: '<b>Consejo:</b> la mejor decisión suele ser la que aprovecha el espacio libre y el momento del rival. Prueba otro equipo y otro deporte.', shareText: title + ' en el Modo carrera de KINET OS (' + KG.sports[KG.sport].n + ') con ' + sc + ' puntos. ¿Lo mejoras?', shareUrl: location.origin + '/juegos/modo-carrera.html?d=' + KG.sport, again: intro, againLabel: 'Nueva temporada', ctaTitle: 'Lleva esto a tu equipo real', ctaText: 'Análisis táctico y cuerpo técnico con IA para tu deporte.', win: !!champ });
     }, champ ? 2400 : 400);
   }
