@@ -170,6 +170,23 @@
     return wrap(c, 'jy', obj);
   }
 
-  var MAP = { ball: ball, gear: gear, dumbbell: dumbbell, heart: heart, trophy: trophy, calc: calc, racket: racket, joystick: joystick };
+  /* ───── estadio ───── */
+  function stadium(c) {
+    var seats = '', k;
+    for (k = 0; k < 4; k++) seats += '<ellipse cx="50" cy="' + (52 - k * 1.2) + '" rx="' + (26 + k * 4.2) + '" ry="' + (12 + k * 2.2) + '" fill="none" stroke="' + c + '" stroke-opacity="' + (.25 + k * .1) + '" stroke-width="1"/>';
+    var obj = '<defs>' + glass(c, 'sd') + '<radialGradient id="sdg" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#22c55e" stop-opacity=".95"/><stop offset="1" stop-color="#0b3d22"/></radialGradient></defs>' +
+      '<path d="M8 52V64C8 73 27 80 50 80S92 73 92 64V52" fill="url(#sdf)" ' + stroke(c, 2.2) + '/>' +
+      '<ellipse cx="50" cy="52" rx="42" ry="20" fill="' + dk(c, .82) + '" ' + stroke(lt(c, .2), 2.4) + '/>' + seats +
+      '<ellipse cx="50" cy="53" rx="22" ry="9.5" fill="url(#sdg)" stroke="#fff" stroke-opacity=".6" stroke-width=".9"/>' +
+      '<path d="M50 43.5V62.5M28 53H72" stroke="#fff" stroke-opacity=".45" stroke-width=".8"/><ellipse cx="50" cy="53" rx="4.5" ry="2" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/>' +
+      '<path d="M14 64V72M30 70V78M50 72V80M70 70V78M86 64V72" stroke="' + c + '" stroke-opacity=".5" stroke-width="1.2"/>' +
+      '<path d="M16 40V20M84 40V20" ' + stroke(lt(c, .2), 2.2) + '/>' +
+      '<g class="a-flood"><rect x="9" y="12" width="14" height="8" rx="2" fill="#fff"/><rect x="77" y="12" width="14" height="8" rx="2" fill="#fff"/>' +
+      '<path d="M23 18L44 50M77 18L56 50" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/></g>' +
+      '<path d="M14 52C20 40 34 33 50 33" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>';
+    return wrap(c, 'sd', obj);
+  }
+
+  var MAP = { stadium: stadium, ball: ball, gear: gear, dumbbell: dumbbell, heart: heart, trophy: trophy, calc: calc, racket: racket, joystick: joystick };
   window.KBArt = { svg: function (name, c) { return (MAP[name] || calc)(c || '#22D3EE'); } };
 })();

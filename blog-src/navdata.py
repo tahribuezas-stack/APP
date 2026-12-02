@@ -47,7 +47,12 @@ def _gear():
             p.append(f'{32 + r * math.cos(math.radians(ang)):.1f},{32 + r * math.sin(math.radians(ang)):.1f}')
     return f'<g class="i-gear"><polygon points="{" ".join(p)}" stroke-linejoin="round"/><circle cx="32" cy="32" r="8"/><circle cx="32" cy="32" r="2.5" fill="currentColor"/></g>'
 
-ICONS = {'ball': _ball(), 'racket': _racket(), 'dumbbell': _dumbbell(), 'heart': _heart(), 'trophy': _trophy(), 'calc': _calc(), 'gear': _gear(), 'joystick': _joystick()}
+def _stadium():
+    return ('<g class="i-st"><ellipse cx="32" cy="38" rx="24" ry="11"/><ellipse cx="32" cy="36" rx="15" ry="6" fill="currentColor" fill-opacity=".25"/>'
+            '<path d="M8 38V44C8 50 19 55 32 55S56 50 56 44V38"/><path d="M14 28V16M50 28V16"/>'
+            '<rect class="i-fl" x="10" y="11" width="8" height="5" rx="1.5" fill="currentColor"/><rect class="i-fl" x="46" y="11" width="8" height="5" rx="1.5" fill="currentColor"/></g>')
+
+ICONS = {'stadium': _stadium(), 'ball': _ball(), 'racket': _racket(), 'dumbbell': _dumbbell(), 'heart': _heart(), 'trophy': _trophy(), 'calc': _calc(), 'gear': _gear(), 'joystick': _joystick()}
 
 def icon(name):
     return f'<svg class="ic ic-{name}" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{ICONS[name]}</svg>'
@@ -64,6 +69,7 @@ TOPICS = [
      'items': ['zonas-frecuencia-cardiaca-guia', 'zonas-frecuencia-cardiaca']},
     {'id': 'carrera', 'n': 'Carrera deportiva', 'c': '#A78BFA', 'ico': 'trophy', 'sub': 'Que los ojeadores te lean: ficha deportiva y presentación de tu equipo.',
      'items': ['ficha-deportiva-ojeadores', 'generador-alineacion']},
+    {'id': 'estadios', 'n': 'Estadios', 'c': '#38BDF8', 'ico': 'stadium', 'sub': 'Recorre los estadios KINET en 3D y consigue tu ticket para la inauguración.', 'href': '/estadios.html'},
     {'id': 'juegos', 'n': 'Juegos', 'c': '#00FF88', 'ico': 'joystick', 'sub': 'Quizzes y minijuegos deportivos, gratis y sin registro.', 'href': '/juegos/'},
     {'id': 'tools', 'n': 'Herramientas', 'c': '#22D3EE', 'ico': 'calc', 'sub': 'Calculadoras y generadores gratis. Se abren al instante y sin registro.', 'items': '*tools'},
     {'id': 'how', 'n': 'Cómo funciona', 'c': '#E2E8F0', 'ico': 'gear', 'sub': 'Así funciona KINET OS por dentro.', 'how': True},

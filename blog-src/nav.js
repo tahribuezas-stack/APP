@@ -33,8 +33,8 @@
   var HINT0 = FINE ? 'Arrastra para girar la órbita · pasa el cursor por un planeta' : 'Desliza para girar · toca un planeta para explorarlo';
 
   /* ───── planetas ───── */
-  var RING = { futbol: [1, 0], tenis: [1, 1], fuerza: [1, 2], carrera: [1, 3], tools: [0, 0], how: [0, 1], cardio: [0, 2], juegos: [0, 3] };
-  var RINGED = { fuerza: 1, tools: 1, how: 1 }, MOONS = { futbol: 1, tenis: 1, cardio: 1, carrera: 1, how: 0 };
+  var RING = { futbol: [1, 0], tenis: [1, 1], fuerza: [1, 2], carrera: [1, 3], estadios: [1, 4], tools: [0, 0], how: [0, 1], cardio: [0, 2], juegos: [0, 3] };
+  var RINGED = { fuerza: 1, tools: 1, how: 1, estadios: 1 }, MOONS = { futbol: 1, tenis: 1, cardio: 1, carrera: 1, how: 0 };
   var ringCount = [0, 0];
   var nodes = T.map(function (tp, i) {
     var cnt = tp.how ? 'Descúbrelo' : (tp.items ? tp.items.length + (tp.items.length === 1 ? ' contenido' : ' contenidos') : 'Abrir');
