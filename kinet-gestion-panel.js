@@ -284,8 +284,19 @@
   KGP.start = async function () {
     try { document.body.setAttribute('data-role', ['athlete', 'staff', 'scout'].indexOf(localStorage.getItem('kinet_active_role')) >= 0 ? localStorage.getItem('kinet_active_role') : 'athlete'); } catch (e) {}
     if (!B || !G) { lock('No se pudo cargar', 'Falta un archivo de la app. Recarga la página.'); return; }
-    var sess = await waitSession();
-    if (!sess) { lock('Necesitas iniciar sesión', 'Este panel solo se abre con una sesión válida de tu cuenta de equipo.', '<a class="btn" href="login.html" style="text-decoration:none;margin-right:8px">Iniciar sesión</a>'); return; }
+    // La sesión se pregunta una vez a Supabase (que espera a restaurarla y renovarla); sin red no se confunde con una sesión cerrada
+    var sess = null, st = null;
+    if (B.sessionState) {
+      for (var k = 0; k < 3 && !sess; k++) {
+        st = await B.sessionState(9000); sess = st && st.session;
+        if (sess || (st && st.state === 'ended')) break;
+        await new Promise(function (r) { setTimeout(r, 1500); });
+      }
+    } else { sess = await waitSession(); }
+    if (!sess) {
+      if (st && st.state === 'unknown') { lock('Sin conexión con el servidor', 'No hemos podido comprobar tu sesión. Revisa tu conexión y vuelve a intentarlo.', '<button type="button" class="btn" onclick="location.reload()" style="margin-right:8px">Reintentar</button>'); return; }
+      lock('Tu sesión ha terminado', 'Vuelve a entrar con tu cuenta de equipo y volverás directamente a este panel.', '<a class="btn" href="login.html?expired=1&next=gestion.html" style="text-decoration:none;margin-right:8px">Iniciar sesión</a>'); return;
+    }
     var r = '';
     try { r = await B.adminRpc('kinet_my_staff_role', {}); } catch (e) {
       if (/07_gestion/.test(e.message)) { lock('Falta preparar el servidor', 'Ejecuta supabase/07_gestion.sql en Supabase → SQL Editor y recarga esta página.'); return; }
