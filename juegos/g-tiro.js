@@ -107,10 +107,15 @@
 
   /* ───────── falta con efecto: barrera + curva ───────── */
   var WALL = { t: .42, hw: .15, h: .74 };
-  function fkPath(u, v, e, t, L) { return { xn: .5 + (u - .5) * t + e * .3 * Math.sin(Math.PI * t), h: v * t + (L == null ? 2.2 : L) * t * (1 - t) }; }
-  function freekick(u, v, p, e, kz) {
-    var w = fkPath(u, v, e, WALL.t);
-    if (Math.abs(w.xn - .5) < WALL.hw && w.h < WALL.h) return { out: 'fuera', why: 'barrera', perfect: false, exact: false };
+  /* side: -1 falta desde la izquierda · 0 frontal · 1 desde la derecha (el balón sale de fuera del ancho de la portería) */
+  var FK_SIDE = .45;
+  function fkStart(side) { return .5 + (side || 0) * FK_SIDE; }
+  function fkPath(u, v, e, t, L, side) { var xs = fkStart(side); return { xn: xs + (u - xs) * t + e * .3 * Math.sin(Math.PI * t), h: v * t + (L == null ? 2.2 : L) * t * (1 - t) }; }
+  /* la barrera tapa el palo cercano: va entre la línea balón-centro y la línea balón-palo cercano */
+  function wallX(side) { if (!side) return .5; var xs = fkStart(side), t = WALL.t, near = side < 0 ? 0 : 1; return ((xs + (.5 - xs) * t) + (xs + (near - xs) * t)) / 2; }
+  function freekick(u, v, p, e, kz, side) {
+    var w = fkPath(u, v, e, WALL.t, null, side);
+    if (Math.abs(w.xn - wallX(side)) < WALL.hw && w.h < WALL.h) return { out: 'fuera', why: 'barrera', perfect: false, exact: false };
     var r = penalty(u, v, p, kz, 1 - .25 * Math.abs(e)); r.perfect = r.out === 'gol' && !r.why && Math.abs(e) > .45 && Math.abs(u - .5) > .28 && v > .45; return r;
   }
   /* ───────── baloncesto: el rival se planta a una distancia; si la adivina, el tiro sale contestado ───────── */
@@ -128,14 +133,14 @@
     if (pr === row) reach = pc === sc || (adj && (dj ? p > .45 : bt === 1 ? p < .62 : p < .4)); else reach = pc === sc && p < .35;
     return { out: reach ? 'parada' : 'gol', why: '', perfect: !reach && q > .9 && (dj || u < .15 || u > .85), exact: pc === sc && pr === row, sc: sc, q: q, b: bt, pts: pts };
   }
-  function resolve(sp, kind, a, zi) {
+  function resolve(sp, kind, a, zi, side) {
     if (sp === 'baloncesto') return bball(a, zi); if (sp === 'tenis') return serve(a, zi);
-    var kz = { c: zi % 3, r: Math.floor(zi / 3) }; return kind === 'falta' ? freekick(a.u, a.v, a.p, a.e || 0, kz) : penalty(a.u, a.v, a.p, kz);
+    var kz = { c: zi % 3, r: Math.floor(zi / 3) }; return kind === 'falta' ? freekick(a.u, a.v, a.p, a.e || 0, kz, side || 0) : penalty(a.u, a.v, a.p, kz);
   }
 
   /* ───────── API ───────── */
   function shot(o) {
-    stop(); var sp = o.sport, mode = o.mode, host = o.host, col = KG.sports[sp].c, rgb = KG.sports[sp].rgb, rating = o.rating || 75, S, FK = sp === 'futbol' && o.kind === 'falta', stages = mode === 'shoot' ? (sp === 'tenis' && o.btype === 2 ? [STG.tenis[0], { k: 'p', n: 'TOQUE', zone: [.3, .62], sp: .9 }] : STG[FK ? 'falta' : sp]) : [], done0 = false;
+    stop(); var sp = o.sport, mode = o.mode, host = o.host, col = KG.sports[sp].c, rgb = KG.sports[sp].rgb, rating = o.rating || 75, S, FK = sp === 'futbol' && o.kind === 'falta', SIDE = FK ? (o.side | 0) : 0, stages = mode === 'shoot' ? (sp === 'tenis' && o.btype === 2 ? [STG.tenis[0], { k: 'p', n: 'TOQUE', zone: [.3, .62], sp: .9 }] : STG[FK ? 'falta' : sp]) : [], done0 = false;
     var btype = sp === 'baloncesto' ? (typeof o.btype === 'number' ? BTYPE[o.btype] : o.btype || BTYPE[(function () { var q = Math.random(); return q < .2 ? 0 : q < .6 ? 1 : 2; })()]) : null;
     var title = mode === 'reveal' ? (o.title || '') : mode === 'pick' ? (o.title || 'Elige tu lanzamiento') : mode === 'shoot' ? (sp === 'futbol' ? (FK ? 'Tu falta' : 'Tu disparo') : sp === 'baloncesto' ? btype.n + ' · ' + btype.pts + ' pts' : 'Tu saque') : (sp === 'futbol' ? 'Defiende el disparo' : 'Contesta el tiro');
     var chips = stages.map(function (s, i) { return '<i data-i="' + i + '"><em>' + (i + 1) + '</em>' + s.n + '</i>'; }).join('');
@@ -193,7 +198,7 @@
 
     /* ═════════ FÚTBOL ═════════ */
     function GL() { var w = Math.min(W * .56, H * 1.0); return { x: (W - w) / 2 - (yS ? 10 : 0), y: H * .15, w: w, h: Math.min(H * .34, w * .36) }; }
-    function ballStart() { return { x: GL().x + GL().w / 2, y: H * .86 }; }
+    function ballStart() { return { x: GL().x + GL().w / 2 + (SIDE ? (fkStart(SIDE) - .5) * GL().w * 1.5 : 0), y: H * .86 }; }
     function rgb2hex() { var q = rgb.split(',').map(Number); return '#' + q.map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join(''); }
     function crowd(top, bot) { for (var r = 0; r < 5; r++) for (var i = 0; i < 46; i++) { var h1 = hash(r * 77 + i), x = (i + (r % 2) * .5) * W / 46, y = top + r * (bot - top) / 5 + Math.sin(S.t * (2 + 11 * (S.cheer || 0)) + h1 * 6.3) * (1.2 + 12 * (S.cheer || 0)) - Math.max(0, Math.sin(S.t * 6 - i * .35 + r)) * 7 * (S.cheer || 0); g.fillStyle = ['#e11d48', '#2563eb', '#f1f5f9', '#f59e0b', '#16a34a', '#7c3aed'][Math.floor(h1 * 6)]; g.globalAlpha = .5; g.fillRect(x, y, W / 46 * .75, (bot - top) / 7); } g.globalAlpha = 1; if ((S.cheer || 0) > .25) { g.fillStyle = '#fff'; for (var fq = 0; fq < 9; fq++) if (Math.random() < S.cheer) g.fillRect(Math.random() * W, top + Math.random() * (bot - top), 3, 3); } }
     /* jugador: camiseta, pantalón corto, botas, pelo y guantes; pose por parámetros (st = zancada, arms 0..1, lean, rot) */
@@ -222,16 +227,17 @@
       g.restore();
     }
     function fkXY(xn, h, t) { var Gq = GL(), bs = ballStart(), sc = lerp(1.5, 1, t); return { x: Gq.x + Gq.w / 2 + (xn - .5) * Gq.w * sc, y: lerp(bs.y, Gq.y + Gq.h, t) - h * Gq.h * sc, s: sc }; }
-    function fPath(f, t) { return fkPath(f.u, f.v, f.e || 0, t, f.fk ? 2.2 : .28); }
+    function fPath(f, t) { return fkPath(f.u, f.v, f.e || 0, t, f.fk ? 2.2 : .28, f.fk ? SIDE : 0); }
     function ballR(t) { return Math.max(11, W * .026) * lerp(1, .64, t); }
     function fkScene() {
       var Gq = GL(), t = WALL.t, sc = lerp(1.5, 1, t), fy = fkXY(.5, 0, t).y, hop = 0, fl = S.fly;
       if (fl && fl.fk) hop = Math.sin(clamp((S.t - fl.t0) / .55, 0, 1) * Math.PI) * Gq.h * .14;
-      [-.11, -.055, 0, .055, .11].forEach(function (off, i) { person(Gq.x + Gq.w / 2 + off * Gq.w * sc, fy - hop, Gq.h * WALL.h * sc * .9, '#fb7185', 0, -.5, 0, { st: hop > 1 ? .15 * (i % 2 ? 1 : -1) : 0 }); });
+      var wx = wallX(SIDE);
+      [-.11, -.055, 0, .055, .11].forEach(function (off, i) { person(Gq.x + Gq.w / 2 + (wx - .5 + off) * Gq.w * sc, fy - hop, Gq.h * WALL.h * sc * .9, '#fb7185', 0, -.5, 0, { st: hop > 1 ? .15 * (i % 2 ? 1 : -1) : 0 }); });
       if (mode === 'shoot' && S.ph === 'aim' && S.st >= 2) {
         var s0 = stages[0], s1 = stages[1], u = (S.vals[0] - s0.inner[0]) / (s0.inner[1] - s0.inner[0]), v = (S.vals[1] - s1.inner[0]) / (s1.inner[1] - s1.inner[0]), e = S.st === 2 ? (S.cv - .5) * 2 : (S.vals[2] - .5) * 2;
         g.save(); g.strokeStyle = 'rgba(' + rgb + ',.8)'; g.lineWidth = 2.5; g.setLineDash([3, 6]); g.shadowColor = col; g.shadowBlur = 8; g.beginPath();
-        for (var i = 0; i <= 22; i++) { var tt = i / 22, pp = fkPath(u, v, e, tt), q = fkXY(pp.xn, pp.h, tt); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); } g.stroke(); g.restore();
+        for (var i = 0; i <= 22; i++) { var tt = i / 22, pp = fkPath(u, v, e, tt, null, SIDE), q = fkXY(pp.xn, pp.h, tt); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y); } g.stroke(); g.restore();
       }
     }
     /* red: malla con ondas al recibir el balón */
@@ -316,7 +322,7 @@
       if (FK) fkScene();
       /* tirador (en el revelado) y rival que se prepara (portero) */
       var bp = { x: bs.x, y: bs.y, r: r0 };
-      if (mode === 'reveal' && S.fly) { var kt = S.t - S.fly.t0, run = clamp(S.t / Math.max(.2, S.fly.t0), 0, 1), er = run * run * (3 - 2 * run), tx2 = lerp(bs.x - Math.min(W * .3, 170), bs.x - 46, er), ty2 = lerp(bs.y + 52, bs.y + 14, er), stp = kt < 0 ? Math.sin(S.t * 13) * (1 - er * .5) : (kt < .25 ? .9 : Math.max(.3, .9 - kt)); person(tx2, ty2, H * .3, col, kt > 0 ? .8 : .3, .25, 0, { st: stp }); }
+      if (mode === 'reveal' && S.fly) { var kt = S.t - S.fly.t0, run = clamp(S.t / Math.max(.2, S.fly.t0), 0, 1), er = run * run * (3 - 2 * run), kdir = SIDE < 0 ? -1 : 1, tx2 = lerp(bs.x - kdir * Math.min(W * .3, 170), bs.x - kdir * 46, er), ty2 = lerp(bs.y + 52, bs.y + 14, er), stp = kt < 0 ? Math.sin(S.t * 13) * (1 - er * .5) : (kt < .25 ? .9 : Math.max(.3, .9 - kt)); person(tx2, ty2, H * .3, col, kt > 0 ? .8 : .3, .25, 0, { st: stp }); }
       if (mode === 'save' || mode === 'pick') { var run2 = S.ph === 'wait' ? Math.min(1, S.t / 1.0) : 1; person(bs.x + (S.tell || 0) * 26 * run2, H * .9, Gq.h * .62, '#fb7185', (S.tell || 0) * run2, .1, 0, { st: S.ph === 'wait' && run2 < 1 ? Math.sin(S.t * 14) * .7 : 0 }); bp.y = bs.y - 4; }
       if (S.fly) {
         var f = S.fly, u2 = clamp((S.t - f.t0) / f.T, 0, 1), tt = u2 * (f.tmax || 1), pa = fPath(f, tt), q3 = fkXY(pa.xn, pa.h, tt), gq = fkXY(pa.xn, 0, tt); bp.x = q3.x; bp.y = q3.y; bp.r = ballR(tt); S.gy = gq.y + bp.r * .4;
@@ -373,7 +379,7 @@
       if (done0) return; done0 = true; var sel = S.sel || { c: Math.floor(Math.random() * 3), r: sp === 'futbol' ? Math.floor(Math.random() * 2) : 0 }; KG.beep(420, .08, 'triangle', .05); root.classList.add('out'); setTimeout(function () { var cb = o.done; stop(); if (cb) cb({ c: sel.c, r: sel.r }); }, 220);
     }
     function setupReveal() {
-      var sh = o.shot, zi = o.zi != null ? o.zi : (o.kz.c + 3 * o.kz.r), r = resolve(sp, o.kind, sh, zi);
+      var sh = o.shot, zi = o.zi != null ? o.zi : (o.kz.c + 3 * o.kz.r), r = resolve(sp, o.kind, sh, zi, SIDE);
       if (sp === 'baloncesto') {
         btype = BTYPE[r.b]; S.D = btype.D; S.sim = r.sim; S.dx = .9 + zi * 1.3;
         S.res = { out: r.out, col: btype.col, why: r.why, perfect: r.perfect, swish: r.perfect, contested: r.contested, p: sh.p }; S.ph = 'wait'; return;

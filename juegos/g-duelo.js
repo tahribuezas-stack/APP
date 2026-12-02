@@ -158,12 +158,15 @@
   var runT = 0;
   var SPI = { futbol: ['⚽', '🧤', '⭐'], baloncesto: ['🏀', '🛡️', '⭐'], tenis: ['🎾', '↩️', '⭐'], running: ['🥇', '🏅', '⚡'] };
   function nm(id) { return ((R && R.players[id]) || { n: '?' }).n; }
-  function kindOf(r) { return R && R.sport === 'futbol' && Math.floor(r / (R.np || 2)) % 2 === 1 ? 'falta' : 'std'; }
-  function unitOf(r) { var s = R.sport; return s === 'futbol' ? (kindOf(r) === 'falta' ? 'Falta' : 'Penalti') : s === 'baloncesto' ? 'Tiro' : s === 'tenis' ? 'Punto' : 'Carrera'; }
-  function roundsFor(n) { return R.sport === 'running' ? 3 : n <= 2 ? 6 : n * 2; }
+  /* Fútbol: cada jugador lanza 5 veces: 2 penaltis, falta frontal, falta desde la izquierda y falta desde la derecha */
+  function serieOf(r) { return Math.floor(r / (R.np || 2)) % 5; }
+  function kindOf(r) { return R && R.sport === 'futbol' && serieOf(r) >= 2 ? 'falta' : 'std'; }
+  function sideOf(r) { if (!R || R.sport !== 'futbol') return 0; var k = serieOf(r); return k === 3 ? -1 : k === 4 ? 1 : 0; }
+  function unitOf(r) { var s = R.sport, sd = sideOf(r); return s === 'futbol' ? (kindOf(r) === 'falta' ? (sd < 0 ? 'Falta desde la izquierda ·' : sd > 0 ? 'Falta desde la derecha ·' : 'Falta frontal ·') : 'Penalti') : s === 'baloncesto' ? 'Tiro' : s === 'tenis' ? 'Punto' : 'Carrera'; }
+  function roundsFor(n) { return R.sport === 'running' ? 3 : R.sport === 'futbol' ? Math.max(2, n) * 5 : n <= 2 ? 6 : n * 2; }
   function roundsText() {
     var n = Object.keys(R.players).length, s = R.sport;
-    return s === 'futbol' ? roundsFor(n) + ' jugadas (penaltis y faltas con efecto) · todos tiran y todos defienden · 3 puntos por gol y por parada.' : s === 'baloncesto' ? roundsFor(n) + ' tiros · eliges bandeja, media o triple y el rival se planta a una distancia · 2-3 puntos por canasta, 3 por defensa.' : s === 'tenis' ? roundsFor(n) + ' puntos · eliges golpe (potente, liftado, dejada) y el rival adivina lado y profundidad · 2-3 puntos por punto ganador, 3 por resto.' : '3 carreras de 50 m · todos a la vez · puntos por puesto.';
+    return s === 'futbol' ? roundsFor(n) + ' jugadas · cada uno lanza 5: 2 penaltis, falta frontal, falta desde la izquierda y desde la derecha · todos tiran y todos defienden · 3 puntos por gol y por parada.' : s === 'baloncesto' ? roundsFor(n) + ' tiros · eliges bandeja, media o triple y el rival se planta a una distancia · 2-3 puntos por canasta, 3 por defensa.' : s === 'tenis' ? roundsFor(n) + ' puntos · eliges golpe (potente, liftado, dejada) y el rival adivina lado y profundidad · 2-3 puntos por punto ganador, 3 por resto.' : '3 carreras de 50 m · todos a la vez · puntos por puesto.';
   }
   function roles(r) { var o = R.order, n = o.length, si = r % n, ki = (si + 1 + Math.floor(r / n)) % n; if (ki === si) ki = (ki + 1) % n; return { s: o[si], k: o[ki] }; }
   function hostStart() {
@@ -197,7 +200,7 @@
   function shooterUI() {
     var rd = R.round, sp = R.sport, k = kindOf(rd), lab = unitOf(rd) + ' ' + (rd + 1) + ' · contra ' + nm(R.cur.k);
     var go = function (b) {
-      KGT.shot({ host: document.body, fs: true, sport: sp, mode: 'shoot', defer: true, kind: k === 'falta' ? 'falta' : undefined, btype: b, box: rd % 2, rating: 75, label: lab, done: function (res) { if (res && res.aim) sendShot(rd, res.aim); } });
+      KGT.shot({ host: document.body, fs: true, sport: sp, mode: 'shoot', defer: true, kind: k === 'falta' ? 'falta' : undefined, side: sideOf(rd), btype: b, box: rd % 2, rating: 75, label: lab, done: function (res) { if (res && res.aim) sendShot(rd, res.aim); } });
     };
     if (sp === 'tenis') {
       root(head() + versus('<p class="du-wait big">Elige tu golpe</p><p class="du-sub">' + KG.esc(nm(R.cur.k)) + ' no sabe cuál elegirás: tendrá que adivinar lado y profundidad.</p><div class="du-ty">' + [['POTENTE', 'Rápido, al fondo. Ace si pisas la línea.', 3, 3, '🚀'], ['LIFTADO', 'Seguro y alto. Difícil de fallar.', 2, 1, '🌀'], ['DEJADA', 'Cae junto a la red. Si espera atrás, no llega.', 3, 2, '🪶']].map(function (x, i) { return '<button type="button" data-b="' + i + '"><span class="du-ic">' + x[4] + '</span><b>' + x[0] + '</b><span class="du-pt">' + x[2] + ' PTS</span><small>' + x[1] + '</small><em class="du-rs" aria-label="Riesgo">' + [1, 2, 3].map(function (n) { return '<i' + (n <= x[3] ? ' class="on"' : '') + '></i>'; }).join('') + '</em></button>'; }).join('') + '</div>' + emBar())); bindEm();
@@ -212,7 +215,7 @@
   function keeperUI() {
     var sp = R.sport, rd = R.round, k = kindOf(rd);
     waitScreen(sp === 'tenis' ? 'Vas a restar. Elige bien tu lado…' : sp === 'baloncesto' ? 'Defiendes. Adivina desde dónde va a tirar…' : 'Vas a defender. Elige bien tu lado…');
-    KGT.shot({ host: document.body, fs: true, sport: sp, mode: 'pick', kind: k === 'falta' ? 'falta' : undefined, box: rd % 2, time: PICK, title: (sp === 'tenis' ? 'Restas el saque de ' : 'Defiendes a ') + nm(R.cur.s), label: unitOf(rd) + ' ' + (rd + 1), done: function (z) {
+    KGT.shot({ host: document.body, fs: true, sport: sp, mode: 'pick', kind: k === 'falta' ? 'falta' : undefined, side: sideOf(rd), box: rd % 2, time: PICK, title: (sp === 'tenis' ? 'Restas el saque de ' : 'Defiendes a ') + nm(R.cur.s), label: unitOf(rd) + ' ' + (rd + 1), done: function (z) {
       if (!R || R.round !== rd || R.phase !== 'play' || !z) return; var zi = sp === 'futbol' || sp === 'tenis' ? z.c + 3 * z.r : z.c;
       if (R.host) { R.kz = zi; maybeFinish(); } else say({ t: 'an', r: rd, z: zi });
       waitScreen('Listo. Esperando el ' + unitOf(rd).toLowerCase() + ' de ' + nm(R.cur.s) + '…');
@@ -243,9 +246,9 @@
   }
   function showResult(d) {
     if (!R) return; clearTimeout(endT); if (window.KGT) KGT.stop(); R.phase = 'reveal'; var id; for (id in d.sc) { if (!R.players[id]) R.players[id] = { n: 'Míster', seen: Date.now(), score: 0 }; R.players[id].score = d.sc[id]; }
-    var shot = { u: d.u, v: d.v, p: d.p, e: d.e || 0, b: d.b || 0 }, res = KGT.resolve(R.sport, kindOf(d.r), shot, d.z), st = R.st = R.st || {}; [d.s, d.k].forEach(function (x) { st[x] = st[x] || { g: 0, s: 0, e: 0 }; });
+    var shot = { u: d.u, v: d.v, p: d.p, e: d.e || 0, b: d.b || 0 }, res = KGT.resolve(R.sport, kindOf(d.r), shot, d.z, sideOf(d.r)), st = R.st = R.st || {}; [d.s, d.k].forEach(function (x) { st[x] = st[x] || { g: 0, s: 0, e: 0 }; });
     if (res.out === 'gol') { st[d.s].g++; if (res.perfect) st[d.s].e++; } else if (res.out === 'parada') { st[d.k].s++; if (res.exact) st[d.k].e++; }
-    KGT.shot({ host: document.body, fs: true, sport: R.sport, kind: kindOf(d.r) === 'falta' ? 'falta' : undefined, mode: 'reveal', fav: res.out === 'gol' ? (d.s === me.id ? true : d.k === me.id ? false : undefined) : res.out === 'parada' ? (d.k === me.id ? true : d.s === me.id ? false : undefined) : undefined, shot: shot, zi: d.z, box: d.r % 2, title: unitOf(d.r) + ' ' + (d.r + 1), label: nm(d.s) + ' vs ' + nm(d.k), done: function () { if (R && R.phase === 'reveal' && R.round === d.r) rank(d, res); } });
+    KGT.shot({ host: document.body, fs: true, sport: R.sport, kind: kindOf(d.r) === 'falta' ? 'falta' : undefined, side: sideOf(d.r), mode: 'reveal', fav: res.out === 'gol' ? (d.s === me.id ? true : d.k === me.id ? false : undefined) : res.out === 'parada' ? (d.k === me.id ? true : d.s === me.id ? false : undefined) : undefined, shot: shot, zi: d.z, box: d.r % 2, title: unitOf(d.r) + ' ' + (d.r + 1), label: nm(d.s) + ' vs ' + nm(d.k), done: function () { if (R && R.phase === 'reveal' && R.round === d.r) rank(d, res); } });
   }
   function resLine(d, res) {
     var s = KG.esc(nm(d.s)), k = KG.esc(nm(d.k)), sp = R.sport, fk = kindOf(d.r) === 'falta', sc2 = scoreOf(res);
