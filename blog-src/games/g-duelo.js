@@ -8,10 +8,10 @@
   var KEY = 'sb_publishable_GrgL4iukPUJJyh91BdgfIQ_P0NQd6Nj';
   var ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', L2S = { F: 'futbol', B: 'baloncesto', T: 'tenis', R: 'running', X: 'boxeo' }, S2L = { futbol: 'F', baloncesto: 'B', tenis: 'T', running: 'R', boxeo: 'X' };
   /* running y boxeo: cada uno compite en su pantalla a la vez y se comparan los resultados */
-  function LOC() { return !!R && (R.sport === 'running' || R.sport === 'boxeo'); }
-  function BOX() { return !!R && R.sport === 'boxeo'; }
+  function LOC() { return !!R && (R.sport === 'running' || R.sport === 'boxeo' || R.sport === 'tenis'); }
+  function BOX() { return !!R && (R.sport === 'boxeo' || R.sport === 'tenis'); }   /* puntuación: más es mejor */
   var ANS = 30000, PICK = 10, MAXP = 6, HI = 3000, GONE = 10500, NEXT = 6500, BOT = 'bot0bot0', EMO = ['👏', '🔥', '😱', '😂', '💪', '🥅'];
-  var LOBBY = { futbol: 'Crea una sala y pasa el código a tus amigos. En cada jugada uno <b>dispara con tres barras</b> (penalti) o lanza una <b>falta con efecto</b> por encima o alrededor de la barrera, y otro <b>elige hacia dónde lanzarse</b>, a la vez y sin verse. <b>3 puntos</b> por gol y por parada, con extra por escuadra y por adivinar la zona exacta.', baloncesto: 'Crea una sala y pasa el código a tus amigos. Uno <b>tira</b> (bandeja, media o triple, con tres barras y física real) y el otro <b>se planta a una distancia</b> para defender: si adivina cuál, el tiro sale contestado. 2-3 puntos por canasta y 3 por defensa.', tenis: 'Crea una sala y pasa el código a tus amigos. Uno <b>elige golpe</b> (potente, liftado o dejada) y lo ejecuta con dos barras; el otro <b>adivina lado y profundidad</b> (fondo o red) para restar. <b>2-3 puntos</b> por punto ganador, 3 por resto, extra por ace y por zona exacta.', running: 'Crea una sala y pasa el código a tus amigos. <b>Tres carreras de 50 m a la vez</b>: espera el disparo (si te adelantas, pierdes 0,6 s) y alterna los dos botones lo más rápido que puedas. Puntos por puesto.', boxeo: 'Crea una sala y pasa el código a tus amigos. <b>Tres asaltos a la vez</b> contra el mismo sparring y con los mismos golpes para todos: esquiva al lado contrario del guante que brilla, contragolpea y busca el KO. Gana quien más puntos haga.' };
+  var LOBBY = { futbol: 'Crea una sala y pasa el código a tus amigos. En cada jugada uno <b>dispara con tres barras</b> (penalti) o lanza una <b>falta con efecto</b> por encima o alrededor de la barrera, y otro <b>elige hacia dónde lanzarse</b>, a la vez y sin verse. <b>3 puntos</b> por gol y por parada, con extra por escuadra y por adivinar la zona exacta.', baloncesto: 'Crea una sala y pasa el código a tus amigos. Uno <b>tira</b> (bandeja, media o triple, con tres barras y física real) y el otro <b>se planta a una distancia</b> para defender: si adivina cuál, el tiro sale contestado. 2-3 puntos por canasta y 3 por defensa.', tenis: 'Crea una sala y pasa el código a tus amigos. <b>Tres juegos a la vez</b>, cada uno en su pista contra el mismo rival: saque con barras y <b>peloteo hasta que alguien falle</b>. Gana quien más puntos haga.', running: 'Crea una sala y pasa el código a tus amigos. <b>Tres carreras de 50 m a la vez</b>: espera el disparo (si te adelantas, pierdes 0,6 s) y alterna los dos botones lo más rápido que puedas. Puntos por puesto.', boxeo: 'Crea una sala y pasa el código a tus amigos. <b>Tres asaltos a la vez</b> contra el mismo sparring y con los mismos golpes para todos: esquiva al lado contrario del guante que brilla, contragolpea y busca el KO. Gana quien más puntos haga.' };
   var PAL = ['#00FF88', '#22D3EE', '#FACC15', '#FB923C', '#F472B6', '#A78BFA'];
   var MSGS = { hi: 1, go: 1, an: 1, sh: 1, rs: 1, en: 1, lb: 1, em: 1, rt: 1, rr: 1, rp: 1 };
 
@@ -166,11 +166,11 @@
   function serieOf(r) { return Math.floor(r / (R.np || 2)) % 5; }
   function kindOf(r) { return R && R.sport === 'futbol' && serieOf(r) >= 2 ? 'falta' : 'std'; }
   function sideOf(r) { if (!R || R.sport !== 'futbol') return 0; var k = serieOf(r); return k === 3 ? -1 : k === 4 ? 1 : 0; }
-  function unitOf(r) { var s = R.sport, sd = sideOf(r); return s === 'futbol' ? (kindOf(r) === 'falta' ? (sd < 0 ? 'Falta desde la izquierda ·' : sd > 0 ? 'Falta desde la derecha ·' : 'Falta frontal ·') : 'Penalti') : s === 'baloncesto' ? 'Tiro' : s === 'tenis' ? 'Punto' : s === 'boxeo' ? 'Asalto' : 'Carrera'; }
+  function unitOf(r) { var s = R.sport, sd = sideOf(r); return s === 'futbol' ? (kindOf(r) === 'falta' ? (sd < 0 ? 'Falta desde la izquierda ·' : sd > 0 ? 'Falta desde la derecha ·' : 'Falta frontal ·') : 'Penalti') : s === 'baloncesto' ? 'Tiro' : s === 'tenis' ? 'Juego' : s === 'boxeo' ? 'Asalto' : 'Carrera'; }
   function roundsFor(n) { return LOC() ? 3 : R.sport === 'futbol' ? Math.max(2, n) * 5 : n <= 2 ? 6 : n * 2; }
   function roundsText() {
     var n = Object.keys(R.players).length, s = R.sport;
-    return s === 'futbol' ? roundsFor(n) + ' jugadas · cada uno lanza 5: 2 penaltis, falta frontal, falta desde la izquierda y desde la derecha · todos tiran y todos defienden · 3 puntos por gol y por parada.' : s === 'baloncesto' ? roundsFor(n) + ' tiros · eliges bandeja, media o triple y el rival se planta a una distancia · 2-3 puntos por canasta, 3 por defensa.' : s === 'tenis' ? roundsFor(n) + ' puntos · eliges golpe (potente, liftado, dejada) y el rival adivina lado y profundidad · 2-3 puntos por punto ganador, 3 por resto.' : s === 'boxeo' ? '3 asaltos de 25 s · todos contra el mismo sparring a la vez · gana quien más puntos haga.' : '3 carreras de 50 m · todos a la vez · puntos por puesto.';
+    return s === 'futbol' ? roundsFor(n) + ' jugadas · cada uno lanza 5: 2 penaltis, falta frontal, falta desde la izquierda y desde la derecha · todos tiran y todos defienden · 3 puntos por gol y por parada.' : s === 'baloncesto' ? roundsFor(n) + ' tiros · eliges bandeja, media o triple y el rival se planta a una distancia · 2-3 puntos por canasta, 3 por defensa.' : s === 'tenis' ? '3 juegos · todos a la vez contra el mismo rival · peloteo hasta que alguien falla · gana quien más puntos haga.' : s === 'boxeo' ? '3 asaltos de 25 s · todos contra el mismo sparring a la vez · gana quien más puntos haga.' : '3 carreras de 50 m · todos a la vez · puntos por puesto.';
   }
   function roles(r) { var o = R.order, n = o.length, si = r % n, ki = (si + 1 + Math.floor(r / n)) % n; if (ki === si) ki = (ki + 1) % n; return { s: o[si], k: o[ki] }; }
   function hostStart() {
@@ -192,8 +192,8 @@
   function startRound(r, N, s, k) {
     if (r === 0) R.ext = 0;
     if (window.KGT) KGT.stop(); clearTimeout(nextT); clearTimeout(endT); clearInterval(runT); R.phase = 'play'; R.state = 'p'; R.round = r; R.N = N; R.cur = { s: s, k: k }; R.shot = null; R.kz = null; R.runs = {}; if (r === 0) R.st = {};
-    if (BOX()) boxUI(); else if (R.sport === 'running') runUI(); else if (s === me.id) shooterUI(); else if (k === me.id) keeperUI(); else specUI();
-    if (R.host) { endT = setTimeout(LOC() ? finishRun : finishRound, BOX() ? 46000 : R.sport === 'running' ? 24000 : ANS); botTurn(); }
+    if (R.sport === 'tenis') tenUI(); else if (BOX()) boxUI(); else if (R.sport === 'running') runUI(); else if (s === me.id) shooterUI(); else if (k === me.id) keeperUI(); else specUI();
+    if (R.host) { endT = setTimeout(LOC() ? finishRun : finishRound, R.sport === 'tenis' ? 100000 : BOX() ? 46000 : R.sport === 'running' ? 24000 : ANS); botTurn(); }
   }
   function waitScreen(txt) { root(head() + versus('<p class="du-wait big">' + KG.esc(txt) + '</p>' + emBar())); bindEm(); }
   function sendShot(rd, a) {
@@ -229,6 +229,7 @@
   function botTurn() {
     if (!R.host || !R.cur) return; var rd = R.round, c = R.cur, sp = R.sport, r3 = function (x) { return +x.toFixed(3); };
     if (sp === 'running') { R.botMs = Math.round(4300 + Math.random() * 1800); return; }
+    if (sp === 'tenis') { setTimeout(function () { if (R && R.round === rd && R.phase === 'play' && R.runs[BOT] == null) { R.runs[BOT] = Math.round(150 + Math.random() * 300); runMaybe(); } }, 32000 + Math.random() * 15000); return; }
     if (sp === 'boxeo') { setTimeout(function () { if (R && R.round === rd && R.phase === 'play' && R.runs[BOT] == null) { R.runs[BOT] = Math.round(180 + Math.random() * 620); runMaybe(); } }, 30000 + Math.random() * 3000); return; }
     if (c.s === BOT) setTimeout(function () {
       if (!R || R.round !== rd || R.phase !== 'play' || R.shot) return; var sh;
@@ -305,6 +306,16 @@
     window.addEventListener('keydown', kd);
     setTimeout(function () { if (!S.done && R && R.round === rd) { S.ph = 1; set('LISTOS…', 'warn'); KG.beep(300, .12, 'square', .05); setTimeout(function () { if (!S.done && R && R.round === rd) { S.ph = 2; S.t0 = performance.now(); set('¡YA!', 'go'); requestAnimationFrame(botAnim); KG.beep(880, .2, 'square', .07); runT = setInterval(function () { if (performance.now() - S.t0 > 20000) finish(20000); else paint(); }, 40); } }, 1200 + Math.random() * 1800); } }, 1100); void out;
   }
+  function tenUI() {
+    var rd = R.round;
+    root(head() + '<div class="du-box"><p class="cr-fine">Todos juegan a la vez un juego contra el mismo rival. Saque con barras y peloteo hasta que alguien falle.</p></div>');
+    var h = document.createElement('div'); h.className = 'cr du-bx'; stage.appendChild(h);
+    KGP.play({ sport: 'tenis', host: h, label: 'Juego ' + (rd + 1), skills: {}, me: { name: me.n || 'Tú', r: 78, gk: 78 }, opp: { n: 'Rival KINET', r: 76 + rd * 3, gk: 76 + rd * 3 } }, function (r) {
+      h.remove(); if (!R || R.round !== rd) return; var sc = Math.max(0, Math.min(5000, Math.round((r.gf || 0) * 100 - (r.ga || 0) * 30 + (r.perf || 0) * 20)));
+      waitScreen('Tu juego: ' + (r.gf || 0) + '–' + (r.ga || 0) + ' · ' + sc + ' puntos. Esperando a los demás…');
+      if (R.host) { R.runs[me.id] = sc; runMaybe(); } else say({ t: 'rt', r: rd, ms: sc });
+    });
+  }
   function boxUI() {
     var rd = R.round, seed = 0, i, cs = (R.code || 'X-0000') + ':' + rd; for (i = 0; i < cs.length; i++) seed = (seed * 31 + cs.charCodeAt(i)) >>> 0;
     root(head() + '<div class="du-box"><p class="cr-fine">Mismo sparring y mismos golpes para todos. Gana el asalto quien más puntos haga.</p></div>');
@@ -328,7 +339,7 @@
     if (!R) return; if (window.KGP && KGP.state()) KGP.stop(); KG.$$('.du-bx').forEach(function (x) { x.remove(); }); clearTimeout(endT); clearInterval(runT); R.phase = 'rank'; var id, st = R.st = R.st || {}; for (id in d.sc) { if (!R.players[id]) R.players[id] = { n: 'Míster', seen: Date.now(), score: 0 }; R.players[id].score = d.sc[id]; }
     d.tm.forEach(function (q, i) { st[q[0]] = st[q[0]] || { g: 0, s: 0, e: 0 }; if (i === 0) st[q[0]].g++; if (BOX() ? q[1] >= 700 : q[1] < 5200) st[q[0]].e++; });
     var last = d.r >= R.N - 1, tmo = {}; d.tm.forEach(function (q) { tmo[q[0]] = q[1]; }); var ids = d.tm.map(function (q) { return q[0]; });
-    var bx2 = BOX(); root(head() + '<div class="cr-fb good du-ln"><b>¡' + KG.esc(nm(ids[0])) + (bx2 ? ' gana el asalto!</b> ' + tmo[ids[0]] + ' pts' : ' gana la carrera!</b> ' + (tmo[ids[0]] / 1000).toFixed(2) + ' s') + '</div>' + rkHtml(ids, function (id) { return bx2 ? (tmo[id] < 0 ? 'no pelea' : tmo[id] + ' pts') : tmo[id] >= 30000 ? 'no sale' : (tmo[id] / 1000).toFixed(2) + ' s'; }) + emBar() + '<p class="cr-fine">' + (last ? (bx2 ? 'Último asalto' : 'Última carrera') + '. Resultado final en unos segundos…' : (bx2 ? 'Siguiente asalto' : 'Siguiente carrera') + ' en unos segundos…') + '</p>'); bindEm(); schedule(last);
+    var bx2 = BOX(); root(head() + '<div class="cr-fb good du-ln"><b>¡' + KG.esc(nm(ids[0])) + (bx2 ? (R.sport === 'tenis' ? ' gana el juego!</b> ' : ' gana el asalto!</b> ') + tmo[ids[0]] + ' pts' : ' gana la carrera!</b> ' + (tmo[ids[0]] / 1000).toFixed(2) + ' s') + '</div>' + rkHtml(ids, function (id) { return bx2 ? (tmo[id] < 0 ? 'no juega' : tmo[id] + ' pts') : tmo[id] >= 30000 ? 'no sale' : (tmo[id] / 1000).toFixed(2) + ' s'; }) + emBar() + '<p class="cr-fine">' + (last ? (bx2 ? (R.sport === 'tenis' ? 'Último juego' : 'Último asalto') : 'Última carrera') + '. Resultado final en unos segundos…' : (bx2 ? (R.sport === 'tenis' ? 'Siguiente juego' : 'Siguiente asalto') : 'Siguiente carrera') + ' en unos segundos…') + '</p>'); bindEm(); schedule(last);
   }
   function podium() {
     if (window.KGT) KGT.stop(); clearInterval(tick); clearInterval(runT); clearTimeout(nextT); clearTimeout(endT); R.phase = 'end'; R.state = 'l'; var ids = Object.keys(R.players).sort(function (a, b) { return R.players[b].score - R.players[a].score || (a < b ? -1 : 1); }), win = R.players[ids[0]], st = R.st || {}, ic = SPI[R.sport];
