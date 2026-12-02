@@ -406,7 +406,7 @@ document.getElementById('chips').addEventListener('click',function(e){{var b=e.t
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Herramientas gratis para deportistas", "url": SITE + "/herramientas/", "inLanguage": "es"}
     open(os.path.join(ROOT, 'herramientas', 'index.html'), 'w', encoding='utf-8').write(page('Herramientas gratis para deportistas | KINET OS', 'Calculadoras, planificadores y generadores gratis para deportistas y entrenadores. Sin registro: tus datos no salen de tu navegador.', '/herramientas/', hub, 'tools', jsonld=ld, back=('/', 'Inicio'), extra_head=f'<link rel="stylesheet" href="/blog/nav.css?v={V}">', scripts=f'<script src="/blog/art.js?v={V}" defer></script><script src="/blog/nav.js?v={V}" defer></script>'))
 
-    urls += games_build.build(ROOT, SRC, V + 'g88', page, BACK, ARROW)
+    urls += games_build.build(ROOT, SRC, V + 'g89', page, BACK, ARROW)
     urls += [('/privacidad.html', 0.3), ('/condiciones.html', 0.3)]
     # lastmod real: solo cambia cuando cambia el contenido de la página (se ignoran los ?v= de caché)
     import hashlib, re as _re

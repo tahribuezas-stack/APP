@@ -96,7 +96,11 @@
     if (u < -.03 || u > 1.03 || v > 1.075) out = 'fuera';
     else {
       var rho = (p > .8 ? .85 : p < .3 ? 1.5 : 1) * (sk || 1), du = (u - ku) / (.19 * rho), dv = (v - kv) / (.6 * rho);
-      if (du * du + dv * dv < 1) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
+      /* Si el portero se lanza a la zona exacta del balón, la para aunque el tiro vaya muy ajustado al palo (antes entraba igualmente).
+         Solo se libra si el balón se estrella en el palo y sale fuera. */
+      var zc = clamp(u, 0, .999) < .333 ? 0 : clamp(u, 0, .999) < .667 ? 1 : 2;
+      if (kz.c === zc && kz.r === sr) { wd = wood(u, v); if (wd && !wd.goIn && (u < -.005 || u > 1.005 || v > 1)) { out = 'fuera'; why = wd.why; } else { out = 'parada'; wd = null; } }
+      else if (du * du + dv * dv < 1) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
     }
     return { out: out, why: why, wood: wd, perfect: out === 'gol' && !why && (u < .14 || u > .86) && v > .45 && p >= .55 && p <= .9, exact: kz.c === sc && kz.r === sr };
   }
@@ -338,10 +342,15 @@
       var s0 = stages[0], s1 = stages[1], Gq = GL(), p = S.vals[2], ux = (S.vals[0] - s0.inner[0]) / (s0.inner[1] - s0.inner[0]), vy = (S.vals[1] - s1.inner[0]) / (s1.inner[1] - s1.inner[0]);
       var zs = stages[2].zone, q = p < zs[0] ? p / zs[0] : p <= zs[1] ? 1 : Math.max(0, 1 - (p - zs[1]) / (1 - zs[1])), sg = (1 - q) * .18;
       var u = ux + gauss() * sg, v = vy + gauss() * sg * .7; if (ux >= 0 && ux <= 1) u = clamp(u, .02, .98); if (vy >= 0 && vy <= 1) v = clamp(v, .02, .97); if (p > .93) v += (p - .93) * 3; if (p < .3) v -= .12;
-      var pRead = clamp(.18 + (rating - 70) / 220, .1, .42), ku, kv;
-      if (Math.random() < pRead) { ku = clamp(u + gauss() * .05, .1, .9); kv = clamp(v + gauss() * .06, .15, .85); } else { var cs = [.18, .5, .82], pr = Math.random(); ku = cs[pr < .38 ? 0 : pr < .62 ? 1 : 2]; kv = Math.random() < .65 ? .28 : .7; }
-      var rho = (.14 + (rating - 75) / 520) * (p > .78 ? .9 : 1) * (p < .3 ? 1.6 : 1); if (Math.abs(u - .5) > .38 && v > .72) rho *= .62;
-      var out = 'gol', why = '', wd = null; if (u < -.03 || u > 1.03 || v > 1.075) out = 'fuera'; else if (Math.hypot((u - ku) * 1, (v - kv) * 1.25) < rho) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
+      /* Portero de la IA: lee la dirección REAL del balón con un error que crece con la potencia y baja con su nivel; a veces se
+         anticipa a un lado (como en un penalti de verdad) y se estira solo hasta donde le da el tiempo de vuelo. Así nunca se tira
+         sin lógica al lado contrario y las esquinas bien tiradas siguen premiando la precisión. */
+      var pc = clamp(p, 0, 1), T0 = lerp(.62, .34, pc) + .12, sgK = .07 + .11 * pc - (rating - 75) / 1100;
+      var eu = u + gauss() * sgK, ev = v + gauss() * sgK * .8;
+      if (Math.random() < .28) { var sdK = eu < .5 ? -1 : 1; if (Math.random() > .7) sdK = -sdK; eu = .5 + sdK * (.25 + Math.random() * .17); }
+      var reachK = .34 + (rating - 75) / 600 + .4 * (T0 - .5), dxk = eu - .5, dyk = (ev - .32) * .5, dk = Math.hypot(dxk, dyk), fk = dk > 0 ? Math.min(1, reachK / dk) : 1;
+      var ku = clamp(.5 + dxk * fk, .08, .92), kv = clamp(.32 + dyk / .5 * fk, .12, .9), hand = .095 + (rating - 75) / 1200;
+      var out = 'gol', why = '', wd = null; if (u < -.03 || u > 1.03 || v > 1.075) out = 'fuera'; else if (Math.hypot(u - ku, (v - kv) * 1.25) < hand) out = 'parada'; else { wd = wood(u, v); if (wd) { if (wd.goIn) why = 'poste-dentro'; else { out = 'fuera'; why = wd.why; } } }
       S.perfect = out === 'gol' && !why && q > .9 && (u < .16 || u > .84) && v > .45;
       var vis = out === 'parada' ? { u: lerp(ku, u, .85), v: lerp(kv, v, .85) } : { u: ku, v: kv };
       S.fly = { u: u, v: v, e: 0, t0: S.t, T: lerp(.62, .34, clamp(p, 0, 1)) + .12, tmax: 1 }; S.keeper = { x: Gq.x + vis.u * Gq.w, y: Gq.y + Gq.h - vis.v * Gq.h, t0: S.t + .06 };
