@@ -406,10 +406,27 @@ document.getElementById('chips').addEventListener('click',function(e){{var b=e.t
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Herramientas gratis para deportistas", "url": SITE + "/herramientas/", "inLanguage": "es"}
     open(os.path.join(ROOT, 'herramientas', 'index.html'), 'w', encoding='utf-8').write(page('Herramientas gratis para deportistas | KINET OS', 'Calculadoras, planificadores y generadores gratis para deportistas y entrenadores. Sin registro: tus datos no salen de tu navegador.', '/herramientas/', hub, 'tools', jsonld=ld, back=('/', 'Inicio'), extra_head=f'<link rel="stylesheet" href="/blog/nav.css?v={V}">', scripts=f'<script src="/blog/art.js?v={V}" defer></script><script src="/blog/nav.js?v={V}" defer></script>'))
 
-    urls += games_build.build(ROOT, SRC, V + 'g2', page, BACK, ARROW)
+    urls += games_build.build(ROOT, SRC, V + 'g87', page, BACK, ARROW)
     urls += [('/privacidad.html', 0.3), ('/condiciones.html', 0.3)]
+    # lastmod real: solo cambia cuando cambia el contenido de la página (se ignoran los ?v= de caché)
+    import hashlib, re as _re
     today = datetime.date.today().isoformat()
-    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{SITE}{u}</loc><lastmod>{today}</lastmod><priority>{p}</priority></url>\n' for u, p in urls) + '</urlset>\n'
+    lm_path = os.path.join(SRC, 'lastmod.json')
+    try: lm = json.load(open(lm_path, encoding='utf8'))
+    except Exception: lm = {}
+    def _file(u):
+        p = u.lstrip('/') or 'index.html'
+        if p.endswith('/'): p += 'index.html'
+        return os.path.join(ROOT, p)
+    rows = []
+    for u, p in urls:
+        try:
+            h = hashlib.sha1(_re.sub(r'\?v=[\w.\-]+', '', open(_file(u), encoding='utf8', errors='ignore').read()).encode('utf8')).hexdigest()[:12]
+        except Exception: h = ''
+        if u not in lm or lm[u].get('h') != h: lm[u] = {'h': h, 'd': today}
+        rows.append((u, p, lm[u]['d']))
+    json.dump(lm, open(lm_path, 'w', encoding='utf8'), indent=0, sort_keys=True)
+    sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'<url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod><priority>{p}</priority></url>\n' for u, p, d in rows) + '</urlset>\n'
     open(os.path.join(ROOT, 'sitemap.xml'), 'w').write(sm)
     kbnav.sync_root(ROOT, {'index.html': '', 'soporte.html': 'help', 'legal.html': '', 'privacidad.html': '', 'condiciones.html': ''})
     open(os.path.join(ROOT, 'robots.txt'), 'w').write(f'User-agent: *\nAllow: /\nDisallow: /admin.html\nDisallow: /gestion.html\nDisallow: /despacho.html\n\nSitemap: {SITE}/sitemap.xml\n')
