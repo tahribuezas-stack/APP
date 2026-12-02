@@ -137,7 +137,7 @@ def page(title, desc, path, body, active, extra_head='', og_type='website', json
 <meta property="og:type" content="{og_type}"><meta property="og:title" content="{html.escape(title, quote=True)}"><meta property="og:description" content="{html.escape(desc, quote=True)}"><meta property="og:url" content="{url}"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="KINET OS"><meta property="og:image" content="{SITE}/icons/og-kinet.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:image" content="{SITE}/icons/og-kinet.png">
 <meta name="twitter:card" content="summary_large_image">
 {ICON}{FONTS}<link rel="stylesheet" href="/blog/blog.css?v={V}"><link rel="stylesheet" href="/blog/fx.css?v={V}"><link rel="stylesheet" href="/kb-nav.css?v={V}">{extra_head}{ld}
-<script src="/kb-nav.js?v={V}" defer></script><script src="/blog/kb-index.js?v={V}" defer></script><script src="/blog/space.js?v={V}" defer></script><script src="/blog/blog.js?v={V}" defer></script><script src="/blog/fx.js?v={V}" defer></script>
+<script src="/kinet-hit.js?v=1" defer></script><script src="/kb-nav.js?v={V}" defer></script><script src="/blog/kb-index.js?v={V}" defer></script><script src="/blog/space.js?v={V}" defer></script><script src="/blog/blog.js?v={V}" defer></script><script src="/blog/fx.js?v={V}" defer></script>
 </head><body>
 {header(active, back)}
 {backbar(back)}<main>{body}</main>
