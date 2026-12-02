@@ -139,6 +139,7 @@
       '<a class="kg-res-cta" href="/?utm_source=juegos&utm_medium=resultado&utm_campaign=' + encodeURIComponent(o.game || 'juego') + '"><b>' + KG.esc(o.ctaTitle || 'Lleva esto a tu juego real') + '</b><span>' + KG.esc(o.ctaText || 'Cuerpo técnico de IA, KINET Card y análisis táctico. Gratis para empezar.') + '</span></a>' +
       '<button class="kg-x" type="button" aria-label="Cerrar">✕</button>';
     ov.appendChild(card); document.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add('in'); });
+    try { if (KG.rank && KG.rank.games[o.game]) KG.rank.mount(card, o); } catch (e) {}
     var big = KG.$('#kg-big', card), num = parseFloat(o.big);
     if (!isNaN(num) && String(o.big).match(/^[\d.,]+$/)) KG.countTo(big, num, 1100, function (v) { return o.dec ? v.toFixed(o.dec) : Math.round(v); }); else big.textContent = o.big;
     if (o.win !== false) { KG.sfx.win(); var r = card.getBoundingClientRect(); KG.burst(r.left + r.width / 2, r.top + 120, sp.c, 26); }
@@ -184,4 +185,67 @@
     try { document.fonts && document.fonts.load('900 60px Orbitron'); } catch (e) {}
   };
   if (document.readyState !== 'loading') setTimeout(KG.init, 0); else document.addEventListener('DOMContentLoaded', KG.init);
+
+  /* ───── Ranking global: mejor marca de cada persona con cuenta, 5 partidas al día por juego (supabase/19_ranking.sql) ───── */
+  KG.rank = (function () {
+    var URL0 = 'https://bhqgsbtkwdxdxlvlcaes.supabase.co', KEY0 = 'sb_publishable_GrgL4iukPUJJyh91BdgfIQ_P0NQd6Nj', LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0';
+    var games = { 'torre-de-niveles': 'Torre de niveles', 'ojeador-de-fichas': 'Ojeador de fichas', 'reflejos': 'Reflejos', 'adivina-la-jugada': 'Adivina la jugada', 'sprint-60': 'Sprint 60', 'once-con-presupuesto': 'Once con presupuesto', 'modo-carrera': 'Modo carrera' };
+    var cP = null;
+    function client() {
+      if (cP) return cP;
+      cP = new Promise(function (res) {
+        function mk() { try { res(window.supabase.createClient(URL0, KEY0, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } })); } catch (e) { res(null); } }
+        if (window.supabase && window.supabase.createClient) return mk();
+        var s = document.createElement('script'); s.src = LIB; s.async = true; s.onload = mk; s.onerror = function () { res(null); }; document.head.appendChild(s);
+      });
+      return cP;
+    }
+    function hasSession() { try { return !!localStorage.getItem('sb-bhqgsbtkwdxdxlvlcaes-auth-token'); } catch (e) { return false; } }
+    function fmt(v) { v = +v; return Math.round(v) === v ? String(v) : v.toFixed(1).replace('.', ','); }
+    function tower(rows) {
+      if (!rows.length) return '<p class="kg-rk-empty">Aún no hay marcas. La primera puede ser la tuya.</p>';
+      return '<ol class="kg-rk-tw">' + rows.map(function (r, i) {
+        return '<li class="' + (r.is_me ? 'me' : '') + (r.pos === 1 ? ' top' : '') + '" style="--i:' + i + '"><b>' + r.pos + '</b><span>' + KG.esc(r.handle) + (r.is_me ? ' <em>tú</em>' : '') + '</span><strong>' + fmt(r.score) + '</strong></li>';
+      }).join('') + '</ol>';
+    }
+    function mount(card, o) {
+      var score = parseFloat(String(o.big).replace(',', '.')); if (isNaN(score)) return;
+      var sec = document.createElement('section'); sec.className = 'kg-rk'; sec.setAttribute('aria-label', 'Ranking global');
+      sec.innerHTML = '<header><small class="kg-mono">Ranking global · ' + KG.esc(games[o.game]) + ' · ' + KG.esc(KG.sports[KG.sport].n) + '</small></header><div class="kg-rk-body"><p class="kg-rk-empty">Cargando ranking…</p></div><div class="kg-rk-act"></div>' +
+        '<p class="kg-rk-prize"><b>Top 1 de cada juego: 1 mes de KINET OS Pro.</b> Aún no cuenta: el ranking oficial empieza el 1 de enero, con la inauguración.</p>';
+      var btns = card.querySelector('.kg-res-btns'); card.insertBefore(sec, btns);
+      var body = sec.querySelector('.kg-rk-body'), act = sec.querySelector('.kg-rk-act');
+      function load() {
+        return client().then(function (c) {
+          if (!c) { sec.remove(); return; }
+          return c.rpc('kinet_leaderboard', { p_game: o.game, p_sport: KG.sport, p_limit: 10 }).then(function (r) {
+            if (r.error) { sec.remove(); return; }   /* el servidor aún no tiene el ranking: no se muestra nada */
+            body.innerHTML = tower(r.data || []);
+          });
+        });
+      }
+      load();
+      if (!hasSession()) {
+        act.innerHTML = '<a class="kg-btn pri" href="/login.html?mode=register&next=' + encodeURIComponent('juegos/' + o.game + '.html') + '">Crea tu cuenta gratis para entrar en el ranking</a>';
+        return;
+      }
+      act.innerHTML = '<button class="kg-btn pri" type="button">Subir ' + fmt(score) + ' al ranking</button><small class="kg-rk-left">Cuentan 5 partidas al día por juego</small>';
+      act.querySelector('button').addEventListener('click', function () {
+        var b = this; b.disabled = true; b.textContent = 'Subiendo…';
+        client().then(function (c) {
+          if (!c) throw new Error('sin conexión');
+          return c.rpc('kinet_submit_score', { p_game: o.game, p_sport: KG.sport, p_score: score });
+        }).then(function (r) {
+          var d = r && r.data || {};
+          if (r.error || !d.ok) {
+            var why = d.reason === 'limit' ? 'Ya has usado tus 5 partidas de hoy en este juego. Mañana, más.' : d.reason === 'login' ? 'Tu sesión ha caducado: entra de nuevo para subir tu marca.' : d.reason === 'score' ? 'Esa puntuación no es válida.' : 'No se ha podido subir ahora. Inténtalo en un momento.';
+            act.innerHTML = '<p class="kg-rk-msg">' + why + '</p>'; return;
+          }
+          act.innerHTML = '<p class="kg-rk-msg ok">Puesto <b>#' + d.rank + '</b> con tu mejor marca (' + fmt(d.best) + '). Te quedan ' + d.left + ' partidas hoy.</p>';
+          return load().then(function () { var me = body.querySelector('li.me'); if (me) me.classList.add('up'); });
+        }).catch(function () { b.disabled = false; b.textContent = 'Reintentar'; });
+      });
+    }
+    return { games: games, mount: mount };
+  })();
 })();
