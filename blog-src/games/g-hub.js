@@ -33,10 +33,28 @@
     var v = KG.get(KEY[g.slug] + KG.sport, 0); return v ? (g.slug === 'once-con-presupuesto' ? v.toFixed(1) : v) + (UNIT[g.slug] || '') : null;
   }
   var ARW = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  function infoHTML(g, b) {
+    return '<small class="kg-mono">' + g.n + ' / 0' + N + ' · ' + KG.esc(g.tag) + ' · ' + KG.esc(g.time) + '</small><h2>' + KG.esc(g.name) + '</h2><p>' + KG.esc(g.short) + '</p><div class="kh-rec">' + (b ? 'Tu récord: <b>' + b + '</b>' : 'Aún no has jugado a este') + '</div>';
+  }
+  /* Sin saltos al cambiar de juego: el cuadro de descripción reserva la altura del texto más largo de todos los juegos (al ancho actual) */
+  var fixT = 0;
+  function fixInfoHeight() {
+    clearTimeout(fixT);
+    fixT = setTimeout(function () {
+      var w = info.getBoundingClientRect().width; if (!w || !info.parentNode) return;
+      var m = document.createElement('div'); m.className = 'kh-info kin'; m.setAttribute('aria-hidden', 'true');
+      m.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;min-height:0;transition:none;width:' + w + 'px';
+      info.parentNode.appendChild(m);
+      var max = 0;
+      data.forEach(function (g) { m.innerHTML = infoHTML(g, best(g) || '00000 m'); max = Math.max(max, m.offsetHeight); });
+      m.remove();
+      if (max) info.style.minHeight = Math.ceil(max) + 'px';
+    }, 60);
+  }
   function setInfo(i) {
     if (i === cur) return; cur = i; var g = data[i], b = best(g);
     info.classList.remove('kin', 'l', 'r'); play.classList.remove('kin'); void info.offsetWidth; info.classList.add(dir > 0 ? 'r' : 'l');
-    info.innerHTML = '<small class="kg-mono">' + g.n + ' / 0' + N + ' · ' + KG.esc(g.tag) + ' · ' + KG.esc(g.time) + '</small><h2>' + KG.esc(g.name) + '</h2><p>' + KG.esc(g.short) + '</p><div class="kh-rec">' + (b ? 'Tu récord: <b>' + b + '</b>' : 'Aún no has jugado a este') + '</div>';
+    info.innerHTML = infoHTML(g, b);
     play.innerHTML = '<a class="kh-go" href="/juegos/' + g.slug + '.html"><span>Jugar a ' + KG.esc(g.name) + '</span>' + ARW + '</a>';
     requestAnimationFrame(function () { info.classList.add('kin'); play.classList.add('kin'); });
     KG.$$('button', dots).forEach(function (d, k) { d.classList.toggle('on', k === i); });
@@ -86,7 +104,7 @@
   dots.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(+b.dataset.i); });
   list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(+b.dataset.i); });
   KG.onSport(function () { cur = -1; setInfo(((Math.round(target) % N) + N) % N); });
-  measure(); addEventListener('resize', measure); if ('ResizeObserver' in window) new ResizeObserver(measure).observe(stage);
+  measure(); fixInfoHeight(); addEventListener('resize', function () { measure(); fixInfoHeight(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixInfoHeight); if ('ResizeObserver' in window) new ResizeObserver(measure).observe(stage);
   paint(); requestAnimationFrame(frame);   /* entra deslizándose desde la izquierda */
 })();
 window.addEventListener('pageshow', function (e) { if (e.persisted && KG.sport !== 'futbol') KG.setSport('futbol'); });
