@@ -147,7 +147,7 @@
       '.kad-wide{display:flex;align-items:center;gap:14px;padding:12px 16px;min-height:78px}.kad-wide .kad-body{flex:1;min-width:0}' +
       '.kad-wide .kad-text{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
       '.kad-half{padding:11px 14px}.kad-half .kad-cta{padding:7px 11px}.kad-half .kad-cta b{display:none}' +
-      '@media(max-width:820px){.kad-row.kad-two{grid-template-columns:1fr}.kad-wide{flex-wrap:wrap}.kad-wide .kad-cta{margin-left:66px}}' +
+      '@media(max-width:820px){.kad-row.kad-two{grid-template-columns:1fr}.kad-wide{flex-wrap:wrap}.kad-wide .kad-body{flex:1 1 calc(100% - 66px)}.kad-wide .kad-cta{margin-left:66px}}' +
       /* tarjeta bajo la respuesta del chat (estilo patrocinado de los asistentes) */
       '.kad-chat{display:flex;gap:14px;align-items:flex-start;padding:12px 14px;margin:0;width:100%;box-sizing:border-box;background:rgba(255,255,255,.025)}.kad-chat .kad-body{flex:1;min-width:0}.kad-dots{color:#475569;letter-spacing:.1em;font-size:.7rem}' +
       '.kad-chat-wrap{align-self:flex-start;box-sizing:border-box;max-width:100%;min-width:min(100%,300px);container-type:inline-size;flex:none}' +
