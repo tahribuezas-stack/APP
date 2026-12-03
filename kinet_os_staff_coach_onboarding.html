@@ -236,7 +236,7 @@
         </div>
         <div onclick="selectCoachSport('Otros Deportes')" id="coach-sport-otros" class="glass-card p-3.5 rounded-xl cursor-pointer transition text-center space-y-1.5">
           <span class="text-2xl">🥇</span>
-          <p class="font-display font-bold text-xs text-white">Otros Deportes</p>
+          <p class="font-display font-bold text-xs text-white">Otros deportes</p>
         </div>
       </div>
 
@@ -322,7 +322,7 @@
             <span>Atrás</span>
           </button>
           <button onclick="skipCoachAiSetup()" class="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold hover:bg-amber-500/20 transition">
-            Saltar ⚡
+            Saltar
           </button>
         </div>
       </div>
@@ -367,7 +367,7 @@
       </div>
 
       <div class="space-y-1">
-        <h2 id="reveal-coach-name" class="font-display font-black text-2xl text-white tracking-wider">STAFF KINET</h2>
+        <h2 id="reveal-coach-name" class="font-display font-black text-2xl text-white tracking-wider">CUERPO TÉCNICO KINET</h2>
         <p id="reveal-coach-sub" class="text-xs font-mono text-amber-400">FÚTBOL • ENTRENADOR PRINCIPAL</p>
       </div>
 
@@ -590,7 +590,7 @@
             <input type="text" id="custom-coach-input" placeholder="Escribe aquí tu especialidad o rol exacto..." oninput="coachState.methodology = this.value;" class="w-full bg-[#12161C] border border-slate-700 rounded-lg px-3 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 transition font-bold">
           </div>
         `;
-        coachState.methodology = "Enfoque Personalizado";
+        coachState.methodology = "Enfoque personalizado";
         return;
       }
 
@@ -620,14 +620,14 @@
           { icon: 'play-circle', title: 'Diseño de jugadas a balón parado', desc: 'Córners y faltas preparados, en ataque y en defensa.' },
           { icon: 'users', title: 'Ejercicios tácticos en el campo', desc: 'Trabajo por líneas: defensa, medio y ataque.' },
           { icon: 'layout-list', title: 'Ayuda desde el banquillo', desc: 'Correcciones durante el partido y control de los cambios.' },
-          { icon: 'message-square', title: 'Atención Individualizada al Deportista', desc: 'Corregir detalles a cada jugador en el entrenamiento.' }
+          { icon: 'message-square', title: 'Atención a cada deportista', desc: 'Corregir detalles a cada jugador en el entrenamiento.' }
         ];
       } else {
         options = [
           { icon: 'crown', title: 'Estilo de juego y estrategia', desc: 'Sistemas tácticos, principios de juego y plan de partido.' },
           { icon: 'layout-grid', title: 'Alineaciones y convocatorias', desc: 'Quién juega, quién es titular y cómo repartir minutos.' },
           { icon: 'message-square', title: 'Vestuario y liderazgo', desc: 'Hablar con tus jugadores y mantener buen ambiente en el grupo.' },
-          { icon: 'target', title: 'Planificación de Objetivos', desc: 'Plan de la temporada para llegar fuerte a lo importante.' }
+          { icon: 'target', title: 'Objetivos de la temporada', desc: 'Plan de la temporada para llegar fuerte a lo importante.' }
         ];
       }
 
@@ -663,29 +663,32 @@
       const n = coachState.squadSize;
 
       if (r.includes('Fisioterapeuta / Médico')) {
-        const injHint = ({ 'Fútbol': 'isquios, tobillo, rodilla', 'Baloncesto': 'tobillos, rodillas, espalda', 'Pádel / Tenis': 'codo, hombro, muñeca', 'Boxeo / MMA': 'manos, hombros, cuello', 'Running': 'gemelos, periostio, Aquiles' })[s] || 'las zonas de más sobrecarga de tu disciplina';
+        const injHint = ({ 'Fútbol': 'isquios, tobillo, rodilla', 'Baloncesto': 'tobillos, rodillas, espalda', 'Pádel / Tenis': 'codo, hombro, muñeca', 'Boxeo / MMA': 'manos, hombros, cuello', 'Running': 'gemelos, periostio, Aquiles' })[s] || '';
+        const cat = coachState.category, fin = ' Con eso te preparo el calendario.';
         return [
-          `¡Hola! He preparado tu perfil como **Fisioterapeuta / Médico** en **${s}** (${coachState.category}) para una plantilla de **${n} deportistas**. **¿En qué club o clínica trabajas actualmente y en qué ciudad estás?**`,
-          `Perfecto. **¿Cuáles son las lesiones o sobrecargas más frecuentes que estás tratando ahora mismo en tus deportistas y qué protocolo priorizas (terapia manual, readaptación en campo, prevención de ${injHint})?**`,
-          `Anotado para tu área médica IA. **¿Qué días de la semana pasas consulta/camilla o readaptación y qué día compite el equipo?** *(Con esto programaré tu Calendario Semanal y Mensual en el Vestuario).*`
+          `¡Hola! Ya tienes tu perfil de **Fisioterapeuta / Médico** en **${s}** (${cat}), con **${n} deportistas** a tu cargo. **¿En qué club o clínica trabajas y en qué ciudad?**`,
+          `Perfecto. **¿Qué lesiones o sobrecargas estás viendo más ahora?**` + (injHint ? ` Por ejemplo: ${injHint}.` : ''),
+          `Anotado. Última: **¿qué días pasas consulta y qué día compite el equipo?**` + fin
         ];
-      } else if (r.includes('Preparador Físico')) {
+      }
+      const cat = coachState.category, fin = ' Con eso te preparo el calendario.';
+      if (r.includes('Preparador Físico')) {
         return [
-          `¡Hola! Perfil listo como **Preparador Físico** en **${s}** (${coachState.category}, **${n} deportistas**). **¿En qué club o centro entrenas actualmente y en qué ciudad estás?**`,
-          `Genial. **¿Cuál es tu objetivo físico prioritario con el grupo este mes (ganar fuerza explosiva, mejorar resistencia en los últimos 20 minutos, reducir fatiga acumulada)?**`,
-          `Tomado nota. **¿Qué días de la semana metéis carga en gimnasio, qué días pista/campo y qué día tenéis partido o competición?**`
+          `¡Hola! Ya tienes tu perfil de **Preparador Físico** en **${s}** (${cat}), con **${n} deportistas**. **¿En qué club o centro entrenas y en qué ciudad?**`,
+          `Genial. **¿Cuál es tu objetivo físico con el grupo este mes?** Por ejemplo: más fuerza, aguantar mejor el final de los partidos o quitar cansancio.`,
+          `Tomo nota. Última: **¿qué días hacéis gimnasio, qué días campo y cuándo es el partido?**` + fin
         ];
       } else if (r.includes('Analista / Ojeador')) {
         return [
-          `¡Hola! Perfil listo como **Analista / Ojeador** en **${s}** (${coachState.category}). **¿En qué club o cuerpo técnico estás trabajando ahora mismo y en qué ciudad vives?**`,
-          `Perfecto. **¿Qué priorizas analizar esta semana en el Laboratorio de Vídeo y Pizarra 3D (informe del próximo rival, jugadas a balón parado o correcciones individuales de tu plantilla)?**`,
-          `Registrado. **¿Qué días de la semana proyectáis vídeo a los jugadores y qué día tenéis el partido oficial?**`
+          `¡Hola! Ya tienes tu perfil de **Analista / Ojeador** en **${s}** (${cat}). **¿En qué club trabajas y en qué ciudad vives?**`,
+          `Perfecto. **¿Qué quieres preparar primero esta semana?** Por ejemplo: el informe del próximo rival, el balón parado o correcciones a tus jugadores.`,
+          `Hecho. Última: **¿qué días veis vídeo con los jugadores y cuándo es el partido?**` + fin
         ];
       }
       return [
-        `¡Hola! He configurado tu perfil como **${r}** en **${s}** (${coachState.category}) al frente de **${n} deportistas**. **¿En qué club o equipo entrenas actualmente y en qué ciudad vives?**`,
-        `Anotado en tu ficha. **¿Cuál es tu estilo o modelo de juego principal y qué aspecto táctico o competitivo quieres corregir prioritariamente esta semana con la plantilla?**`,
-        `Perfecto. Para dejarte montado el **Calendario Semanal y Mensual del Vestuario**: **¿qué días de la semana entrenáis y qué día jugáis partido oficial?**`
+        `¡Hola! Ya tienes tu perfil de **${r}** en **${s}** (${cat}), con **${n} deportistas**. **¿Qué equipo entrenas y en qué ciudad?**`,
+        `Anotado. **¿Cómo te gusta que juegue tu equipo y qué quieres corregir esta semana?**`,
+        `Perfecto. Última: **¿qué días entrenáis y cuándo es el partido?**` + fin
       ];
     }
 
@@ -696,7 +699,7 @@
       if (sender === 'ai') {
         div.className = "kx-msg-ai flex items-start space-x-2.5";
         div.innerHTML = `
-          <div class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">AI</div>
+          <div class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">IA</div>
           <div class="bg-slate-900 border border-slate-800 p-3 rounded-2xl text-[13px] text-slate-200 leading-relaxed max-w-[88%]">${text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-400">$1</strong>')}</div>
         `;
       } else {
@@ -709,7 +712,7 @@
     function coachTyping(on) {
       const box = document.getElementById("coach-chat-messages-container"); if (!box) return;
       let el = document.getElementById("typing-row");
-      if (on && !el) { el = document.createElement("div"); el.id = "typing-row"; el.className = "kx-msg-ai flex items-start space-x-2.5"; el.innerHTML = '<div class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-[10px] font-bold shrink-0">AI</div><div class="bg-slate-900 border border-slate-800 px-3 py-2.5 rounded-2xl"><span class="kx-typing"><i></i><i></i><i></i></span></div>'; box.appendChild(el); try { box.scrollTo({ top: box.scrollHeight, behavior: "smooth" }); } catch (e) {} }
+      if (on && !el) { el = document.createElement("div"); el.id = "typing-row"; el.className = "kx-msg-ai flex items-start space-x-2.5"; el.innerHTML = '<div class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center text-[10px] font-bold shrink-0">IA</div><div class="bg-slate-900 border border-slate-800 px-3 py-2.5 rounded-2xl"><span class="kx-typing"><i></i><i></i><i></i></span></div>'; box.appendChild(el); try { box.scrollTo({ top: box.scrollHeight, behavior: "smooth" }); } catch (e) {} }
       else if (!on && el) el.remove();
     }
 
@@ -777,7 +780,7 @@
               extra = '\n\nTu semana en el Vestuario:\n' + rows.join('\n');
             } else extra = '\n\nNo he podido leer los días con claridad: podrás ajustar el calendario directamente en el Vestuario.';
           } catch (e) {}
-          kxUnlockFinish(); appendCoachBubble('ai', `✅ **¡Configuración de ${coachState.role} completada!** He guardado tus datos en el Perfil y he dejado programado tu Calendario del Vestuario y tus especialistas de IA.${extra.replace(/\n/g, '<br>')} Pulsa abajo en **TERMINAR Y ENTRAR**.`);
+          kxUnlockFinish(); appendCoachBubble('ai', `✅ **¡Listo!** Tus datos y tu calendario ya están en el Vestuario.${extra.replace(/\n/g, '<br>')} Pulsa abajo en **TERMINAR Y ENTRAR**.`);
         }
       }, window.KinetOnboarding ? KinetOnboarding.thinkDelay(val) : 700);
     }
@@ -943,7 +946,7 @@
       const targetUrl = `app.html?role=staff&sport=${encodeURIComponent(coachState.sport)}`;
       const revealModal = document.getElementById('coach-surprise-reveal-modal');
       if (revealModal) {
-        document.getElementById('reveal-coach-name').textContent = (localStorage.getItem('kinet_user_name') || 'STAFF KINET').toUpperCase();
+        document.getElementById('reveal-coach-name').textContent = (localStorage.getItem('kinet_user_name') || 'CUERPO TÉCNICO KINET').toUpperCase();
         document.getElementById('reveal-coach-sub').textContent = `${coachState.sport.toUpperCase()} • ${coachState.role.toUpperCase()}`;
         document.getElementById('reveal-coach-squad').textContent = `${coachState.squadSize} deportistas`;
         document.getElementById('reveal-coach-area').textContent = coachState.methodology.split('&')[0].trim();
