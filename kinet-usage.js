@@ -42,6 +42,10 @@
   '.kx-us-pill .txt{font:800 .62rem/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.06em;color:#E2E8F0;white-space:nowrap}.kx-us-pill .txt b{color:var(--kx-us-c,var(--role-color,#00FF88))}' +
   '.kx-us-pill.low{--kx-us-c:#F59E0B}.kx-us-pill.out{--kx-us-c:#EF4444}' +
   '@media (max-width:960px){.kx-us-pill{display:flex;padding:4px;gap:0;right:8px;bottom:calc(72px + env(safe-area-inset-bottom,0px));opacity:.82;transition:opacity .25s,transform .25s}.kx-us-pill .txt{display:none}.kx-us-pill .kx-us-ring{width:34px;height:34px;flex-basis:34px}.kx-us-pill .kx-us-ring svg{width:34px;height:34px}.kx-us-pill .kx-us-ring b{display:flex;font-size:.58rem}.kx-us-pill.kx-away{opacity:0;transform:translateY(10px);pointer-events:none}}' +
+  /* pastilla dentro de la barra superior (móvil): sin flotar, siempre visible */
+  '@media (max-width:960px){.kx-us-pill.kx-us-top{position:relative;right:auto;bottom:auto;z-index:auto;opacity:1;padding:0;background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;flex:0 0 auto}'+
+  '.kx-us-pill.kx-us-top.kx-away{opacity:1;transform:none;pointer-events:auto}'+
+  '.kx-us-pill.kx-us-top .kx-us-ring{width:30px;height:30px;flex-basis:30px}.kx-us-pill.kx-us-top .kx-us-ring svg{width:30px;height:30px}.kx-us-pill.kx-us-top .kx-us-ring b{font-size:.56rem}}' +
   /* franja del chat */
   '.kx-us-strip{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:7px 14px;cursor:pointer;border-top:1px solid rgba(var(--role-rgb,0,255,136),.14);background:rgba(8,11,16,.55);' +
     'font:700 .6rem/1 "JetBrains Mono",ui-monospace,monospace;color:#94A3B8;letter-spacing:.06em;animation:kxUsRise .6s cubic-bezier(.2,.8,.2,1) both;transition:background .3s}' +
@@ -174,7 +178,10 @@
     (function () { var t = 0; function away() { var p = document.querySelector('.kx-us-pill'); if (!p) return; p.classList.add('kx-away'); clearTimeout(t); t = setTimeout(function () { p.classList.remove('kx-away'); }, 1100); } window.addEventListener('scroll', away, { passive: true, capture: true }); window.addEventListener('touchmove', away, { passive: true }); document.addEventListener('focusin', function (e) { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { var p = document.querySelector('.kx-us-pill'); if (p) p.classList.add('kx-away'); } }); document.addEventListener('focusout', function () { setTimeout(function () { var p = document.querySelector('.kx-us-pill'); if (p) p.classList.remove('kx-away'); }, 300); }); })();
     var b = document.createElement('button'); b.type = 'button'; b.className = 'kx-us-pill'; b.setAttribute('aria-label', 'Ver mi uso de IA');
     b.innerHTML = ringHTML() + '<span class="txt">IA <b data-pn>0</b>/<span data-pt>0</span></span>';
-    b.addEventListener('click', openPanel); document.body.appendChild(b); pills.push(b);
+    b.addEventListener('click', openPanel);
+    var host = document.querySelector('.os-topbar .topbar-actions');   // móvil: en la barra superior, sin tapar contenido
+    if (host) { b.classList.add('kx-us-top'); host.insertBefore(b, host.firstChild); } else document.body.appendChild(b);
+    pills.push(b);
   }
   function paintPill(b, q) {
     var rb = b.querySelector('.kx-us-ring b'); if (rb) rb.textContent = q.isStaff ? '∞' : String(model(q).rem);
