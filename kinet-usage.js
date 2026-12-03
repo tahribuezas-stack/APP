@@ -174,13 +174,18 @@
 
   /* ---------- pastilla flotante (móvil) ---------- */
   function buildPill() {
-    if (document.querySelector('.kx-us-pill') || document.querySelector('.chat-input-bar')) return;   // en el chat ya hay franja
+    var bar = document.querySelector('.os-topbar');
+    // en el chat ya hay franja; aun así, si hay barra superior, el círculo va en ella (el Cuerpo técnico es donde más se gasta)
+    if (document.querySelector('.kx-us-pill') || (document.querySelector('.chat-input-bar') && !bar)) return;
     (function () { var t = 0; function away() { var p = document.querySelector('.kx-us-pill'); if (!p) return; p.classList.add('kx-away'); clearTimeout(t); t = setTimeout(function () { p.classList.remove('kx-away'); }, 1100); } window.addEventListener('scroll', away, { passive: true, capture: true }); window.addEventListener('touchmove', away, { passive: true }); document.addEventListener('focusin', function (e) { if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { var p = document.querySelector('.kx-us-pill'); if (p) p.classList.add('kx-away'); } }); document.addEventListener('focusout', function () { setTimeout(function () { var p = document.querySelector('.kx-us-pill'); if (p) p.classList.remove('kx-away'); }, 300); }); })();
     var b = document.createElement('button'); b.type = 'button'; b.className = 'kx-us-pill'; b.setAttribute('aria-label', 'Ver mi uso de IA');
     b.innerHTML = ringHTML() + '<span class="txt">IA <b data-pn>0</b>/<span data-pt>0</span></span>';
     b.addEventListener('click', openPanel);
-    var host = document.querySelector('.os-topbar .topbar-actions');   // móvil: en la barra superior, sin tapar contenido
-    if (host) { b.classList.add('kx-us-top'); host.insertBefore(b, host.firstChild); } else document.body.appendChild(b);
+    // móvil: en la barra superior, sin tapar contenido (delante de los botones o, si no hay, delante del rol)
+    var host = document.querySelector('.os-topbar .topbar-actions'), role = bar && bar.querySelector(':scope > .active-role-indicator');
+    if (host) { b.classList.add('kx-us-top'); host.insertBefore(b, host.firstChild); }
+    else if (role) { b.classList.add('kx-us-top'); bar.insertBefore(b, role); }
+    else document.body.appendChild(b);
     pills.push(b);
   }
   function paintPill(b, q) {

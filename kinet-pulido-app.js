@@ -123,3 +123,69 @@
   function safe() { try { boot(); } catch (e) { document.documentElement.classList.add('kx-ok'); } }
   if (document.readyState !== 'loading') safe(); else document.addEventListener('DOMContentLoaded', safe);
 })();
+/* KINET OS · luz recortada en pantallas táctiles.
+   Las luces que siguen al ratón (gradiente en var(--mouse-x)) y los halos que aparecen al pasar por encima (:hover con drop-shadow)
+   se quedan «pegados» en el móvil tras tocar: un brillo cortado por el borde de la caja. En táctil se apagan; con ratón no cambia nada. */
+(function () {
+  'use strict';
+  if (!window.matchMedia || !matchMedia('(hover: none) and (pointer: coarse)').matches) return;
+  var hechas = 0;
+  function scan() {
+    var luz = [], halo = [];
+    function walk(rules) {
+      for (var i = 0; i < rules.length; i++) {
+        var r = rules[i];
+        if (r.cssRules && !r.selectorText) { try { walk(r.cssRules); } catch (e) {} continue; }
+        if (!r.selectorText || !r.style) continue;
+        var bg = (r.style.backgroundImage || '') + (r.style.background || '');
+        if (bg.indexOf('mouse-x') > -1) {   // solo las capas de luz (::before / ::after); nunca la caja entera
+          r.selectorText.split(',').forEach(function (x) { if (/::?(before|after)/.test(x)) luz.push(x.trim()); });
+        }
+        else if (r.selectorText.indexOf(':hover') > -1 && /drop-shadow/.test(r.style.filter || '')) halo.push(r.selectorText);
+      }
+    }
+    for (var s = 0; s < document.styleSheets.length; s++) {
+      var sh = document.styleSheets[s];
+      if (sh.ownerNode && sh.ownerNode.id === 'kx-luz-tactil') continue;
+      try { walk(sh.cssRules); } catch (e) {}   // hojas de otros dominios: no se pueden leer
+    }
+    if (luz.length + halo.length === hechas) return;
+    hechas = luz.length + halo.length;
+    var css = (luz.length ? luz.join(',') + '{opacity:0!important;background-image:none!important}' : '') +
+              (halo.length ? halo.join(',') + '{filter:none!important}' : '');
+    var st = document.getElementById('kx-luz-tactil');
+    if (!st) { st = document.createElement('style'); st.id = 'kx-luz-tactil'; document.head.appendChild(st); }
+    st.textContent = css;
+  }
+  function go() { try { scan(); } catch (e) {} setTimeout(function () { try { scan(); } catch (e) {} }, 1500); }
+  if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
+  window.addEventListener('load', function () { try { scan(); } catch (e) {} });
+})();
+/* KINET OS · tiras que se desplazan en horizontal (pestañas, insignias, filtros).
+   Un contenedor con scroll horizontal recorta también por arriba y por abajo: el halo del botón activo y su borde superior salían cortados.
+   Se le da aire arriba y abajo por dentro y se compensa por fuera con margen negativo: nada cambia de sitio, solo deja de cortarse la luz. */
+(function () {
+  'use strict';
+  var AIRE = 10;
+  function scan() {
+    if (window.innerWidth > 960) return;
+    var all = document.querySelectorAll('body *');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.__kxAire) continue;
+      var cs = getComputedStyle(el);
+      if (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') continue;
+      if (el.clientHeight > 140 || el.clientHeight === 0 || cs.position === 'fixed') continue;   // solo tiras, no zonas de contenido
+      el.__kxAire = 1;
+      // si la tira tiene fondo propio, crecer se vería: se deja como está
+      if (cs.backgroundImage !== 'none' || !/rgba\(.*,\s*0\)|transparent/.test(cs.backgroundColor)) continue;
+      ['Top', 'Bottom'].forEach(function (lado) {
+        if (parseFloat(cs['border' + lado + 'Width'])) return;   // con borde en ese lado, el borde se movería: ese lado no se toca
+        el.style.setProperty('padding-' + lado.toLowerCase(), (parseFloat(cs['padding' + lado]) + AIRE) + 'px', 'important');
+        el.style.setProperty('margin-' + lado.toLowerCase(), (parseFloat(cs['margin' + lado]) - AIRE) + 'px', 'important');
+      });
+    }
+  }
+  function go() { try { scan(); } catch (e) {} [1200, 3500].forEach(function (t) { setTimeout(function () { try { scan(); } catch (e) {} }, t); }); }
+  if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
+})();

@@ -14,12 +14,13 @@
 @media(hover:none),(pointer:coarse){
   /* táctil: el brillo deriva solo. Se mueve con transform (lo hace la GPU) en vez de animar variables CSS, que obligaba a repintar la tarjeta en cada fotograma */
   .fx-gl{opacity:0;background:none;overflow:hidden;mix-blend-mode:normal}
-  .fx-gl::before{content:'';position:absolute;inset:0;border-radius:inherit;transform:translate(-35%,-30%);
-    background:radial-gradient(185px circle at 50% 50%,color-mix(in srgb,var(--fxa,#00FF88) 26%,transparent),transparent)}
+  /* el halo es un círculo de 370 px que cabe entero en su propia caja: nunca se ve un corte recto dentro de la tarjeta, solo el borde redondeado de la tarjeta */
+  .fx-gl::before{content:'';position:absolute;left:50%;top:50%;width:370px;height:370px;margin:-185px 0 0 -185px;border-radius:50%;transform:translate(-35%,-30%);
+    background:radial-gradient(closest-side,color-mix(in srgb,var(--fxa,#00FF88) 26%,transparent),transparent)}
   .fx-t.fx-vis>.fx-gl{opacity:.7}
   .fx-t.fx-vis>.fx-gl::before{will-change:transform;animation:fxDrift 6.5s ease-in-out infinite alternate;animation-delay:var(--fxd,0s)}
   .fx-t.fx-touch>.fx-gl{opacity:1;transition:opacity .15s}
-  .fx-t.fx-touch>.fx-gl::before{animation:none;transform:translate(calc(var(--sx) - 50%),calc(var(--sy) - 50%))}
+  .fx-t.fx-touch>.fx-gl::before{animation:none;left:0;top:0;transform:translate(var(--sx),var(--sy))}
 }
 @keyframes fxDrift{0%{transform:translate(-35%,-30%)}50%{transform:translate(30%,-15%)}100%{transform:translate(-15%,35%)}}
 
