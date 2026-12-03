@@ -69,7 +69,6 @@ TOPICS = [
      'items': ['zonas-frecuencia-cardiaca-guia', 'zonas-frecuencia-cardiaca']},
     {'id': 'carrera', 'n': 'Carrera deportiva', 'c': '#A78BFA', 'ico': 'trophy', 'sub': 'Que los ojeadores te lean: ficha deportiva y presentación de tu equipo.',
      'items': ['ficha-deportiva-ojeadores', 'generador-alineacion']},
-    {'id': 'estadios', 'n': 'Estadios', 'c': '#38BDF8', 'ico': 'stadium', 'sub': 'Recorre los estadios KINET en 3D y consigue tu ticket para la inauguración.', 'href': '/estadios.html'},
     {'id': 'juegos', 'n': 'Juegos', 'c': '#00FF88', 'ico': 'joystick', 'sub': 'Quizzes y minijuegos deportivos, gratis y sin registro.', 'href': '/juegos/'},
     {'id': 'tools', 'n': 'Herramientas', 'c': '#22D3EE', 'ico': 'calc', 'sub': 'Calculadoras y generadores gratis. Se abren al instante y sin registro.', 'items': '*tools'},
     {'id': 'how', 'n': 'Cómo funciona', 'c': '#E2E8F0', 'ico': 'gear', 'sub': 'Así funciona KINET OS por dentro.', 'how': True},
