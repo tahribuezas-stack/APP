@@ -69,7 +69,13 @@ with m(viejo, nuevo) as (values
   ('Agente / Representante Oficial', 'Agencia / Intermediario'),
   ('Manager / Representante Oficial', 'Agencia / Intermediario'),
   ('Matchmaker', 'Agencia / Intermediario'),
-  ('Agencia de Representación / Intermediario', 'Agencia / Intermediario')
+  ('Agencia de Representación / Intermediario', 'Agencia / Intermediario'),
+  ('Delantero Centro (DC)', 'Delantero Centro / Nueve (DC)'),
+  ('Falso 9', 'Falso 9 (DC)'),
+  ('Mediapunta (10)', 'Mediapunta / Interior Ofensivo (MCO)'),
+  ('Segundo Delantero', 'Segundo Delantero / Media Punta (SD)'),
+  ('Base Anotador', 'Base Anotador (PG)'),
+  ('Escolta Penetrador', 'Escolta Penetrador (SG)')
 )
 update public.profiles p set position = m.nuevo from m where p.position = m.viejo;
 
@@ -138,7 +144,13 @@ with m(viejo, nuevo) as (values
   ('Agente / Representante Oficial', 'Agencia / Intermediario'),
   ('Manager / Representante Oficial', 'Agencia / Intermediario'),
   ('Matchmaker', 'Agencia / Intermediario'),
-  ('Agencia de Representación / Intermediario', 'Agencia / Intermediario')
+  ('Agencia de Representación / Intermediario', 'Agencia / Intermediario'),
+  ('Delantero Centro (DC)', 'Delantero Centro / Nueve (DC)'),
+  ('Falso 9', 'Falso 9 (DC)'),
+  ('Mediapunta (10)', 'Mediapunta / Interior Ofensivo (MCO)'),
+  ('Segundo Delantero', 'Segundo Delantero / Media Punta (SD)'),
+  ('Base Anotador', 'Base Anotador (PG)'),
+  ('Escolta Penetrador', 'Escolta Penetrador (SG)')
 )
 update public.profiles p set user_state = jsonb_set(p.user_state, '{kinet_position}', to_jsonb(m.nuevo))
 from m where p.user_state ? 'kinet_position' and p.user_state->>'kinet_position' = m.viejo;
