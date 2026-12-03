@@ -691,7 +691,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   // Volver con el botón "atrás" (caché de página): nunca debe quedarse la cortina
-  window.addEventListener('pageshow', function (e) { if (e.persisted) { doc.classList.remove('kx-cover'); doc.classList.remove('kx-soft'); if (melt) { cancelAnimationFrame(liqRaf); melt.classList.remove('on'); } go.busy = false; } });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { doc.classList.remove('kx-cover'); doc.classList.remove('kx-soft'); try { var bb = document.body, tr = bb.style.transition; bb.style.transition = 'none'; bb.style.opacity = ''; if (+getComputedStyle(bb).opacity < .1) bb.style.opacity = '1'; void bb.offsetWidth; bb.style.transition = tr; var mw = document.querySelector('main.os-workspace'); if (mw && mw.getAnimations) mw.getAnimations().forEach(function (an) { try { an.cancel(); } catch (x) {} }); } catch (x) {} if (melt) { cancelAnimationFrame(liqRaf); melt.classList.remove('on'); } go.busy = false; } });
 
   window.KinetFX = { motion: { system: sysReduce, respect: respectSys, active: !reduce }, led: { apply: applyLed, defaults: LED_DEF }, rebuild: rebuild, go: go, coverIn: coverIn, meltAway: meltAway,
     setCursor: function (on) { try { localStorage.setItem('kinet_fx_cursor', on ? 'on' : 'off'); } catch (e) {} location.reload(); } };

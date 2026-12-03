@@ -121,6 +121,8 @@
     new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function (n) { q.push(n); }); }); if (!sched) { sched = true; requestAnimationFrame(flush); setTimeout(function () { if (sched) flush(); }, 120); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   function safe() { try { boot(); } catch (e) { document.documentElement.classList.add('kx-ok'); } }
+  /* Volver con «Atrás» (caché de ida y vuelta, sobre todo en iPhone): la página nunca debe quedar invisible */
+  addEventListener('pageshow', function (e) { if (!e.persisted) return; try { document.documentElement.classList.add('kx-ok'); var bb = document.body, tr = bb.style.transition; bb.style.transition = 'none'; if (+getComputedStyle(bb).opacity < .1) bb.style.opacity = '1'; void bb.offsetWidth; bb.style.transition = tr; } catch (x) {} });
   if (document.readyState !== 'loading') safe(); else document.addEventListener('DOMContentLoaded', safe);
 })();
 /* KINET OS · luz recortada en pantallas táctiles.

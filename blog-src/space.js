@@ -126,7 +126,7 @@
     addEventListener('pageshow', function (e) {
       if (e.persisted) {   /* vuelta con «Atrás» desde la caché del navegador: se reinicia todo (si no, el velo del salto se quedaba congelado) */
         navigating = false; H.classList.remove('kb-warp-out', 'kb-arriving', 'kb-arrive'); running = false; warp = 0; warpT = 0; flash = 0; flashT = 0; over = false; cv.style.zIndex = '0'; clearTimeout(liftTimer);
-        try { document.body.style.opacity = ''; } catch (x) {} start();
+        try { var bb = document.body, tr = bb.style.transition; bb.style.transition = 'none'; bb.style.opacity = ''; if (+getComputedStyle(bb).opacity < .1) bb.style.opacity = '1'; void bb.offsetWidth; bb.style.transition = tr; } catch (x) {} start();
       }
     });
 

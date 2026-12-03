@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<script src="kinet-guard.js?v=38"></script>
+<script src="kinet-guard.js?v=39"></script>
 <script src="kinet-sport.js?v=38"></script>
     <meta charset="UTF-8">
 <script src="kinet-i18n.js?v=3"></script>
@@ -987,10 +987,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="kinet-backend.js?v=52"></script>
 <script src="kinet-gestion.js?v=38"></script>
-    <script src="kinet-api-config.js?v=45"></script>
+    <script src="kinet-api-config.js?v=46"></script>
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
 <link rel="stylesheet" href="kinet-fx.css?v=65">
-<script src="kinet-fx.js?v=54"></script>
+<script src="kinet-fx.js?v=55"></script>
 <script src="kinet-usage.js?v=48"></script>
     <script src="kinet-ads.js?v=39"></script>
 <link rel="stylesheet" href="kinet-mobile.css?v=48">
@@ -1297,7 +1297,7 @@
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
                     <input type="time" id="cal-add-time" value="18:30" class="quick-input" style="flex:0 0 108px;" autocomplete="off">
                     <select id="cal-add-type" class="quick-input" style="flex:0 0 150px;">
-                        <option value="field">Pista / campo</option><option value="gym">Gimnasio</option><option value="rest">Recuperación</option><option value="match">Competición</option>
+                        <option value="field">Pista / campo</option><option value="gym">Gimnasio</option><option value="rest">Recuperación</option><option value="match">Competición</option><option value="team">Sesión de equipo</option>
                     </select>
                     <input type="text" id="cal-add-title" class="quick-input" style="flex:1 1 160px;" placeholder="Título (opcional)" maxlength="90" autocomplete="off" name="kinet-cal-title" onkeydown="if(event.key==='Enter')addCustomSessionFromForm()">
                     <button type="button" class="btn-primary" style="padding:8px 13px;font-size:0.66rem;" onclick="addCustomSessionFromForm()">＋ Añadir</button>
@@ -1864,7 +1864,8 @@
             field: { label: 'Pista / campo', icon: () => sportFieldIcon() },
             gym: { label: 'Gimnasio', icon: () => '🏋️' },
             rest: { label: 'Recuperación', icon: () => '🩹' },
-            match: { label: 'Competición', icon: () => '🏆' }
+            match: { label: 'Competición', icon: () => '🏆' },
+            team: { label: 'Sesión de equipo', icon: () => '👥' }
         };
         function dateKeyOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
         function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; } }
@@ -1895,8 +1896,9 @@
                 const hasMatch = row.sessions.some(x => x.type === 'match');
                 const hasGym = row.sessions.some(x => x.type === 'gym');
                 const hasField = row.sessions.some(x => x.type === 'field');
+                const hasTeam = row.sessions.some(x => x.type === 'team');
                 let icon = '🩹';
-                if (hasMatch) icon = '🏆'; else if (hasGym && hasField) icon = FI + '🏋️'; else if (hasGym) icon = '🏋️'; else if (hasField) icon = FI;
+                if (hasMatch) icon = '🏆'; else if (hasGym && (hasField || hasTeam)) icon = (hasTeam ? '👥' : FI) + '🏋️'; else if (hasGym) icon = '🏋️'; else if (hasTeam) icon = '👥'; else if (hasField) icon = FI;
                 empty[d] = {
                     icon, type: row.primaryType || 'field',
                     sessions: row.sessions.map(x => {
@@ -1928,8 +1930,10 @@
             if (ov === 'double') { types.add('field'); types.add('gym'); } else if (ov) types.add(ov);
             if (!types.size) return '';
             if (types.has('match')) return '🏆';
+            if (types.has('team') && types.has('gym')) return '👥🏋️';
             if (types.has('field') && types.has('gym')) return sportFieldIcon() + '🏋️';
             if (types.has('gym')) return '🏋️';
+            if (types.has('team')) return '👥';
             if (types.has('field')) return sportFieldIcon();
             return '🩹';
         }
@@ -2046,7 +2050,7 @@
             const type = normalizeSessionType((document.getElementById('cal-add-type') || {}).value);
             let title = ((document.getElementById('cal-add-title') || {}).value || '').trim();
             const T = sportTerms();
-            if (!title) title = type === 'gym' ? 'Gimnasio' : type === 'rest' ? 'Recuperación' : type === 'match' ? ('Día de ' + T.compCap) : ('Sesión de ' + T.fieldLabel);
+            if (!title) title = type === 'gym' ? 'Gimnasio' : type === 'team' ? 'Sesión de equipo' : type === 'rest' ? 'Recuperación' : type === 'match' ? ('Día de ' + T.compCap) : ('Sesión de ' + T.fieldLabel);
             addCustomSession(selectedDateObj, { time: time + ' H', title: title.slice(0, 90), type });
             const ti = document.getElementById('cal-add-title'); if (ti) ti.value = '';
             openMonthCalendarModal();
@@ -2113,7 +2117,7 @@
                 const wish = ((document.getElementById('cal-ai-wish') || {}).value || '').trim();
                 const sys = `Eres un preparador profesional. Programas una semana de entrenamiento realista para el usuario. Devuelve SOLO un JSON válido con esta forma exacta:
 {"days":{"1":[{"time":"18:30","title":"...","type":"field"}],"2":[...],"3":[...],"4":[...],"5":[...],"6":[...],"0":[...]},"note":"una frase"}
-Claves: 1=lunes … 6=sábado, 0=domingo. "type" solo puede ser field (pista/campo), gym, rest o match. "time" en formato HH:MM (24 h) o "DÍA COMPLETO" para rest. Máximo 2 sesiones por día, al menos 1 día de descanso, títulos concretos y breves (máx. 70 caracteres) con la jerga de ${ctx.sport || T.name}. Solo pon un día "match" si el usuario ha indicado cuándo compite; si no, no inventes competición. Respeta lesiones, check-in y plan que aparezcan en el contexto. Los títulos describen el contenido real de la sesión para su deporte (p. ej. "Fuerza y potencia: trap-bar + saltos" o "Velocidad: salidas 10 m + sprints", no solo "Gimnasio"). Aplica el criterio de preparador siguiente: nada de sesiones duras el día previo a competir, en competición máximo 2 de fuerza/semana, mezcla estímulos en lugar de repetir.${(KinetAPIs.isMinorUser && KinetAPIs.isMinorUser()) ? ' EL USUARIO ES MENOR DE 18 AÑOS: sin test de 1RM ni cargas máximas, técnica y volumen moderado, descanso suficiente.' : ''}\n\n${(KinetAPIs.buildTrainingScienceBlock ? KinetAPIs.buildTrainingScienceBlock(ctx.sport || T.name, ctx.userPos) : '')}`;
+Claves: 1=lunes … 6=sábado, 0=domingo. "type" solo puede ser gym (toda la preparación física: fuerza, potencia, velocidad, resistencia, core, movilidad… aunque sea en el campo), field (sesión técnica o táctica con balón o con el material del deporte), team (entrenamiento con el equipo), rest o match. "time" en formato HH:MM (24 h) o "DÍA COMPLETO" para rest. Máximo 2 sesiones por día, al menos 1 día de descanso, títulos concretos y breves (máx. 70 caracteres) con la jerga de ${ctx.sport || T.name}. Solo pon un día "match" si el usuario ha indicado cuándo compite; si no, no inventes competición. Respeta lesiones, check-in y plan que aparezcan en el contexto. Los títulos describen el contenido real de la sesión para su deporte (p. ej. "Fuerza y potencia: trap-bar + saltos" o "Velocidad: salidas 10 m + sprints", no solo "Gimnasio"). Aplica el criterio de preparador siguiente: nada de sesiones duras el día previo a competir, en competición máximo 2 de fuerza/semana, mezcla estímulos en lugar de repetir.${(KinetAPIs.isMinorUser && KinetAPIs.isMinorUser()) ? ' EL USUARIO ES MENOR DE 18 AÑOS: sin test de 1RM ni cargas máximas, técnica y volumen moderado, descanso suficiente.' : ''}\n\n${(KinetAPIs.buildTrainingScienceBlock ? KinetAPIs.buildTrainingScienceBlock(ctx.sport || T.name, ctx.userPos) : '')}`;
                 const usr = `Deporte: ${ctx.sport || T.name}. Rol: ${ctx.role || 'athlete'}. Demarcación: ${ctx.userPos || '-'}. Categoría: ${ctx.userCategory || '-'}.\nCheck-in de hoy: ${ctx.dailyLog || 'sin registrar'}.\nPlan del usuario:\n${ctx.planNote || '(sin plan)'}\nPeticiones del usuario para la semana: ${wish || '(ninguna en concreto)'}`;
                 const res = await KinetAPIs.askJSON({ systemPrompt: sys, userPrompt: usr, maxTokens: 1800 });
                 if (!res.ok) { say(res.limitReached ? 'Has llegado a tu límite diario de consultas de IA. Puedes programar a mano.' : 'No he podido conectar con la IA. Puedes programar a mano o reintentar.', true); return; }

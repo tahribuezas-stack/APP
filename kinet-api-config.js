@@ -734,10 +734,11 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
    · Primera línea, solo en negrita: **PLAN · <objetivo> · <duración o semanas>**
    · Después, una línea por dato con su etiqueta (solo las que aporten): "Objetivo: …", "Frecuencia: …", "Nivel de carga: …", "Supuestos: …".
    · Después los bloques. Cada bloque empieza con una línea que contiene SOLO su título en negrita y la duración, p. ej. **Activación · 10 min**, **Fuerza y potencia · 25 min**, **Específico de tu deporte · 20 min**, **Prevención · 8 min**, **Vuelta a la calma · 5 min**. Dentro, un ejercicio por línea con guion y cuatro partes separadas por " — ": "- Nombre concreto del ejercicio — series × repeticiones (o tiempo/distancia) — descanso — intención y por qué sirve en tu deporte". Ejemplo: "- Salida desde parada 10 m — 6 × 10 m — 90 s — máxima intención, mejora la primera aceleración".
-   · **Calendario semanal**: una línea por día de la semana con tres partes: "- Lun — Fuerza y potencia — 60 min" (incluye los días de descanso o recuperación activa).
+   · SEMANA COMPLETA: si el plan es de varios días por semana (una rutina semanal), NO des un solo día modelo. Da la sesión de CADA día de entrenamiento, una detrás de otra: cada día empieza con una línea solo en negrita **Lun · <qué se trabaja> · <duración>** y debajo sus ejercicios (mismo formato de guion). Los días de descanso solo aparecen en el calendario.
+   · **Calendario semanal**: una línea por día de la semana con cuatro partes: "- Lun — Fuerza tren inferior — 60 min — gimnasio". La última parte es el TIPO y solo puede ser: gimnasio (toda la preparación física: fuerza, potencia, velocidad, resistencia, core, movilidad, pliometría… aunque se haga en el campo o la pista), balón (sesión técnica o táctica con balón o con el material del deporte), equipo (entrenamiento con el equipo), partido o descanso. Pon SOLO lo que se ha hablado en la conversación: si el plan es de gimnasio o preparación física, no añadas sesiones de campo ni de balón que el usuario no haya pedido.
    · **Progresión · semanas 1-4**: "- Semana 1 — qué haces — cómo sube la carga".
    · **Señales para parar**: lista corta de síntomas o situaciones en las que no debe seguir.
-   · Un plan completo puede ocupar hasta ~600 palabras: dalo ENTERO, sin cortarlo; si no cabe, prioriza lo esencial y ofrece la semana siguiente.
+   · Un plan de una sesión ocupa hasta ~600 palabras y una semana completa hasta ~1.100: dalo ENTERO, sin cortarlo (sé breve en cada ejercicio para que quepa la semana).
    · Nunca digas que has modificado su calendario: el usuario lo hace con el botón "Programar en mi calendario" que aparece bajo tu plan; puedes decirle que lo pulse.
 5) SENTIDO DE LA CARGA: si el check-in o el contexto indican fatiga alta, sueño bajo, molestia o competición próxima, baja la carga y dilo. Cuando hables de pesos usa %1RM, RIR o RPE, nunca kilos absolutos inventados.
 6) Termina SIEMPRE tus frases: una respuesta jamás puede acabar a mitad de palabra o de frase.`;
@@ -788,7 +789,7 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
         return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario pide un plan o una mejora y aún no ha contestado tu entrevista. Tu respuesta SOLO puede contener (1) una frase breve de criterio de preparador de ' + canonicalSportName(sportRaw) + ' y (2) la entrevista del PROTOCOLO: línea "Para dejarte un plan a medida necesito saber:", preguntas numeradas 1-7 con opciones entre paréntesis separadas por " / ", y la línea de cierre. PROHIBIDO escribir ejercicios, series, rutinas o supuestos en este mensaje.]';
       }
       if (st.interviewPending && !st.skip) {
-        return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario acaba de contestar tu entrevista. Entrega ya el plan completo en el formato del PROTOCOLO (punto 4): primera línea **PLAN · …**, bloques en negrita con ejercicios "- nombre — series × reps — descanso — intención", **Calendario semanal**, **Progresión** y **Señales para parar**. Una línea "Supuestos:" solo para lo que no contestó. No vuelvas a preguntar.]';
+        return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario acaba de contestar tu entrevista. Entrega ya el plan completo en el formato del PROTOCOLO (punto 4): primera línea **PLAN · …**, bloques en negrita con ejercicios "- nombre — series × reps — descanso — intención" (si entrena varios días, la sesión de CADA día, no un solo día modelo), **Calendario semanal** con el tipo de cada día (gimnasio, balón, equipo, partido o descanso, solo lo hablado), **Progresión** y **Señales para parar**. Una línea "Supuestos:" solo para lo que no contestó. No vuelvas a preguntar.]';
       }
     } catch (e) {}
     return '';
@@ -1362,71 +1363,72 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
   // 6. EXTRACTOR DE FOTOGRAMAS CLAVE DE VÍDEO EN CLIENTE (CANVAS 6-8 FRAMES)
   // ==========================================================================
   function extractVideoKeyframesBase64(videoSource, frameCount = 6, maxWidth = 540, quality = 0.68) {
+    // Pensado también para Safari de iPhone: el vídeo se mete (invisible) en la página, se carga entero,
+    // se "despierta" con play/pause y cada salto tiene su propio tiempo límite. Si algo falla, devuelve los fotogramas que haya.
     return new Promise((resolve) => {
+      let done = false, objectUrlToRevoke = null, tempVideo = null;
+      const frames = [];
+      let durationSeconds = 0;
+      const finish = () => {
+        if (done) return; done = true;
+        clearTimeout(safetyTimer);
+        try { tempVideo && tempVideo.pause(); } catch (e) {}
+        try { tempVideo && tempVideo.remove(); } catch (e) {}
+        if (objectUrlToRevoke) { try { URL.revokeObjectURL(objectUrlToRevoke); } catch (e) {} }
+        resolve({ frames: frames.slice(), durationSeconds });
+      };
+      const safetyTimer = setTimeout(finish, 30000);
+      const waitEvent = (el, ev, ms) => new Promise((res) => {
+        let t = null; const h = () => { clearTimeout(t); el.removeEventListener(ev, h); res(true); };
+        el.addEventListener(ev, h); t = setTimeout(() => { el.removeEventListener(ev, h); res(false); }, ms);
+      });
       try {
-        const tempVideo = document.createElement('video');
-        tempVideo.muted = true;
-        tempVideo.playsInline = true;
-        tempVideo.crossOrigin = 'anonymous';
-
-        let objectUrlToRevoke = null;
+        tempVideo = document.createElement('video');
+        tempVideo.muted = true; tempVideo.defaultMuted = true;
+        tempVideo.playsInline = true; tempVideo.setAttribute('playsinline', ''); tempVideo.setAttribute('webkit-playsinline', '');
+        tempVideo.preload = 'auto';
+        tempVideo.style.cssText = 'position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
         if (videoSource instanceof File || videoSource instanceof Blob) {
           objectUrlToRevoke = URL.createObjectURL(videoSource);
           tempVideo.src = objectUrlToRevoke;
         } else if (typeof videoSource === 'string') {
-          tempVideo.src = videoSource;
-        } else if (videoSource && videoSource.tagName === 'VIDEO' && videoSource.src) {
-          tempVideo.src = videoSource.src;
-        } else {
-          resolve({ frames: [], durationSeconds: 0 });
-          return;
-        }
+          tempVideo.crossOrigin = 'anonymous'; tempVideo.src = videoSource;
+        } else if (videoSource && videoSource.tagName === 'VIDEO' && (videoSource.currentSrc || videoSource.src)) {
+          tempVideo.src = videoSource.currentSrc || videoSource.src;
+        } else { finish(); return; }
+        tempVideo.addEventListener('error', finish, { once: true });
+        (document.body || document.documentElement).appendChild(tempVideo);
+        try { tempVideo.load(); } catch (e) {}
 
-        const safetyTimer = setTimeout(() => {
-          if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
-          resolve({ frames: [], durationSeconds: 0 });
-        }, 20000);
-
-        tempVideo.addEventListener('loadedmetadata', async () => {
+        (async () => {
+          if (tempVideo.readyState < 1) await waitEvent(tempVideo, 'loadedmetadata', 12000);
+          if (done) return;
           const duration = tempVideo.duration && isFinite(tempVideo.duration) ? tempVideo.duration : 6;
-          const w = Math.min(maxWidth, tempVideo.videoWidth || 480);
-          const h = Math.round((w / (tempVideo.videoWidth || 480)) * (tempVideo.videoHeight || 270)) || 270;
-
+          durationSeconds = Math.round(duration);
+          // Safari de iPhone no decodifica fotogramas hasta que el vídeo «arranca»
+          try { const pp = tempVideo.play(); if (pp && pp.then) await Promise.race([pp, new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+          try { tempVideo.pause(); } catch (e) {}
+          if (tempVideo.readyState < 2) await waitEvent(tempVideo, 'loadeddata', 6000);
+          const vw = tempVideo.videoWidth || 480, vh = tempVideo.videoHeight || 270;
+          const w = Math.min(maxWidth, vw), h = Math.max(1, Math.round((w / vw) * vh));
           const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
+          canvas.width = w; canvas.height = h;
           const ctx = canvas.getContext('2d');
-          const frames = [];
-
-          for (let i = 0; i < frameCount; i++) {
-            const targetTime = Math.min(duration - 0.1, Math.max(0.1, ((i + 0.5) / frameCount) * duration));
-            await new Promise((resSeek) => {
-              const onSeeked = () => {
-                tempVideo.removeEventListener('seeked', onSeeked);
-                try {
-                  ctx.drawImage(tempVideo, 0, 0, w, h);
-                  frames.push(canvas.toDataURL('image/jpeg', quality));
-                } catch (err) {}
-                resSeek();
-              };
-              tempVideo.addEventListener('seeked', onSeeked);
-              tempVideo.currentTime = targetTime;
-            });
+          for (let i = 0; i < frameCount && !done; i++) {
+            const targetTime = Math.min(Math.max(0, duration - 0.1), Math.max(0.1, ((i + 0.5) / frameCount) * duration));
+            const seeked = waitEvent(tempVideo, 'seeked', 4000);
+            try { tempVideo.currentTime = targetTime; } catch (e) {}
+            await seeked;
+            if (tempVideo.readyState < 2) await waitEvent(tempVideo, 'canplay', 2000);
+            try {
+              ctx.drawImage(tempVideo, 0, 0, w, h);
+              const url = canvas.toDataURL('image/jpeg', quality);
+              if (url && url.length > 1000) frames.push(url);
+            } catch (err) {}
           }
-
-          clearTimeout(safetyTimer);
-          if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
-          resolve({ frames, durationSeconds: Math.round(duration) });
-        }, { once: true });
-
-        tempVideo.addEventListener('error', () => {
-          clearTimeout(safetyTimer);
-          if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
-          resolve({ frames: [], durationSeconds: 0 });
-        }, { once: true });
-      } catch (e) {
-        resolve({ frames: [], durationSeconds: 0 });
-      }
+          finish();
+        })().catch(finish);
+      } catch (e) { finish(); }
     });
   }
 
@@ -1689,7 +1691,21 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       throw new Error(lastGeminiError || 'La API de Google rechazó la clave proporcionada.');
     }
 
-    throw new Error('No hay ninguna API Key configurada.');
+    throw new Error(serverAiErrorMessage());
+  }
+
+  // Texto claro para el usuario cuando la IA del servidor falla y no hay modo directo
+  function serverAiErrorMessage() {
+    const e = window.__kinetLastAiError;
+    if (e && Date.now() - (e.at || 0) < 120000) {
+      if (e.code === 'sin-sesion' || e.status === 401) return 'Tu sesión ha caducado. Vuelve a entrar y repite el análisis.';
+      if (e.kind === 'sin-clave') return 'La IA de KINET no está disponible ahora mismo (falta configurar el servidor). Avisa al equipo.';
+      if (e.code === 'vacio' || e.status === 400) return 'No hemos podido leer las imágenes de este vídeo. Prueba con otro clip (MP4 o MOV, mejor de menos de 1 minuto).';
+      if (e.code === 'red' || e.status === 0) return 'No hay conexión con la IA de KINET. Comprueba tu conexión e inténtalo de nuevo.';
+      if (e.code === 'sin-tablas') return 'La IA de KINET no está disponible ahora mismo. Avisa al equipo.';
+      return 'La IA de KINET no responde ahora mismo. Inténtalo de nuevo en unos minutos.';
+    }
+    return 'La IA de KINET no está disponible ahora mismo. Inténtalo de nuevo en unos minutos.';
   }
 
   // ==========================================================================
@@ -1791,6 +1807,8 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
 
       try { if (agentId !== 'agente_marketing') finalSystemPrompt += buildTurnHints(userMessage, domHistory, localStorage.getItem('kinet_sport')); } catch (e) {}
       const modelUserMessage = (agentId !== 'agente_marketing') ? (String(userMessage || '') + interviewSuffix(userMessage, domHistory, localStorage.getItem('kinet_sport'))) : userMessage;
+      let planTokens = 0;
+      try { const pt = analyzePlanTurn(userMessage, domHistory); if (agentId !== 'agente_marketing' && (pt.interviewPending || pt.skip || pt.planDelivered)) planTokens = 6000; } catch (e) {}
 
       // 1º Intento: Supabase Edge Function ('kinet-ai-chat') si está activada
       const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', {
@@ -1798,7 +1816,8 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
         systemPrompt: finalSystemPrompt,
         userMessage: modelUserMessage,
         imageDataUrl,
-        chatHistory: domHistory
+        chatHistory: domHistory,
+        maxTokens: planTokens || undefined
       });
 
       if (edgeRes && edgeRes.limitReached) {
@@ -1822,7 +1841,8 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
           systemPrompt: finalSystemPrompt,
           userPrompt: modelUserMessage,
           chatHistory: domHistory,
-          imagesBase64: imageDataUrl ? [imageDataUrl] : []
+          imagesBase64: imageDataUrl ? [imageDataUrl] : [],
+          maxTokens: planTokens ? 4000 : 0
         });
 
         return {
@@ -2128,7 +2148,6 @@ Reglas: los días se codifican 0=domingo,1=lunes,2=martes,3=miércoles,4=jueves,
             message: `Te quedan ${quota.videoRemaining} min disponibles y este bloque requiere ${durationMinutes} min. Recarga un Bono en Despacho.`
           };
         }
-        deductVideoMinutes(durationMinutes);
       }
 
       const sport = localStorage.getItem('kinet_sport') || 'Fútbol';
@@ -2139,6 +2158,11 @@ Reglas: los días se codifican 0=domingo,1=lunes,2=martes,3=miércoles,4=jueves,
       if (videoFileOrElement) {
         extracted = await extractVideoKeyframesBase64(videoFileOrElement, 6, 540, 0.68);
       }
+      if (!extracted.frames.length) {
+        return { ok: false, noFrames: true, framesAnalyzed: 0, error: 'No hemos podido leer las imágenes de este vídeo en tu dispositivo. Prueba con otro clip (MP4 o MOV, mejor de menos de 1 minuto).' };
+      }
+      // Los minutos se descuentan solo cuando el vídeo se ha podido leer
+      if (!alreadyDeductedQuota) deductVideoMinutes(durationMinutes);
 
       const visionSystemPrompt = `Contexto del atleta: ${buildAthleteContextLine()}
 Eres el motor biomecánico y táctico KINET Vision Analytics™ para ${sport}.

@@ -94,6 +94,18 @@
     try { var c = JSON.parse(g('kinet_consents') || 'null'); if (c && c.terms && c.age14 && (g('kinet_user_birthdate') || g('kinet_birth_date'))) { markAgeOk(); return false; } } catch (e) {}
     return true;
   }
+  // Fecha de nacimiento ya conocida (perfil, registro o cuenta), en formato AAAA-MM-DD; '' si no hay
+  function normDate(v) {
+    v = String(v || '').trim(); if (!v) return '';
+    var m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+    m = v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/); if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return '';
+  }
+  function knownBirth() {
+    var keys = ['kinet_user_birthdate', 'kinet_birth_date', 'kinet_birthdate', 'kinet_dob'];
+    for (var i = 0; i < keys.length; i++) { var v = normDate(g(keys[i])); var a = ageFrom(v); if (v && a !== null && a >= 4 && a <= 110) return v; }
+    return '';
+  }
   function markAgeOk() { try { ls.setItem('kx_age_ok', g('kinet_user_id') || 'x'); } catch (e) {} }
   // ¿La cuenta ya dio edad y consentimientos al registrarse (o en otro dispositivo)? Se mira en los datos de la cuenta antes de preguntar.
   function restoreFromAccount() {
@@ -101,9 +113,11 @@
       try {
         var sb = window.KinetBackend && KinetBackend.getClient && KinetBackend.getClient();
         if (!sb || !sb.auth || !sb.auth.getSession) return resolve(false);
-        sb.auth.getSession().then(function (r) {
-          var u = r && r.data && r.data.session && r.data.session.user, m = (u && u.user_metadata) || {};
-          var bd = m.birth_date || m.birthdate || '', c = m.consents;
+        var getU = sb.auth.getUser ? sb.auth.getUser() : sb.auth.getSession().then(function (r) { return { data: { user: r && r.data && r.data.session && r.data.session.user } }; });
+        getU.then(function (r) {
+          var u = r && r.data && r.data.user, m = (u && u.user_metadata) || {};
+          var bd = normDate(m.birth_date || m.birthdate || ''), c = m.consents;
+          if (bd && !knownBirth()) { try { ls.setItem('kinet_user_birthdate', bd); ls.setItem('kinet_birth_date', bd); } catch (e) {} }
           if (bd && c && c.terms && c.age14) {
             try { ls.setItem('kinet_user_birthdate', bd); ls.setItem('kinet_birth_date', bd); ls.setItem('kinet_consents', JSON.stringify(c)); } catch (e) {}
             markAgeOk(); try { Minors.enforce(); } catch (e) {} return resolve(true);
@@ -135,10 +149,14 @@
       '<button type="button" id="ag-out" style="width:100%;margin-top:8px;padding:9px;border-radius:12px;border:1px solid #334155;background:transparent;color:#94A3B8;cursor:pointer;font-size:12px">Cerrar sesión</button></div>';
     document.body.appendChild(d);
     var $ = function (id) { return d.querySelector('#' + id); };
-    var pre = g('kinet_user_birthdate') || g('kinet_birth_date'); if (pre) $('ag-birth').value = pre;
-    $('ag-birth').max = new Date().toISOString().slice(0, 10);
-    var upd = function () { var a = ageFrom($('ag-birth').value); $('ag-guardian').style.display = (a !== null && a >= 0 && a < 18) ? 'block' : 'none'; };
+    // La fecha viene vacía o con la del perfil (nunca con la de hoy). Si llega más tarde de la nube, se rellena sola.
+    var today = new Date().toISOString().slice(0, 10);
+    var pre = knownBirth(); if (pre) $('ag-birth').value = pre;
+    $('ag-birth').max = today;
+    var upd = function () { var v = $('ag-birth').value, a = ageFrom(v); $('ag-guardian').style.display = (v && v !== today && a !== null && a >= 4 && a < 18) ? 'block' : 'none'; };
     $('ag-birth').addEventListener('input', upd); $('ag-birth').addEventListener('change', upd); upd();
+    var fill = function () { if (!$('ag-birth').value || $('ag-birth').value === today) { var k = knownBirth(); if (k) { $('ag-birth').value = k; upd(); } } };
+    window.addEventListener('kinet:cloud-synced', function () { setTimeout(fill, 250); });
     $('ag-out').onclick = function () {
       try { if (window.KinetBackend && KinetBackend.logoutUser) { KinetBackend.logoutUser().then(function () { location.href = 'login.html'; }); return; } } catch (e) {}
       location.href = 'login.html';
@@ -146,7 +164,7 @@
     $('ag-go').onclick = function () {
       var err = function (t) { $('ag-err').textContent = t; };
       var bd = $('ag-birth').value, a = ageFrom(bd);
-      if (a === null || a < 0 || a > 110) return err('Revisa tu fecha de nacimiento.');
+      if (a === null || a < 4 || a > 110 || bd === today) return err('Revisa tu fecha de nacimiento.');
       if (a < 14) return err('Para usar KINET OS necesitas tener 14 años o más. Pide a tu familia que te acompañe cuando los cumplas.');
       if (!$('ag-terms').checked) return err('Debes aceptar las Condiciones y la Política de privacidad.');
       if (!$('ag-ai').checked) return err('Debes aceptar el aviso sobre la IA y los datos de salud.');

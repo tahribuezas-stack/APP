@@ -36,3 +36,5 @@
   }
   if (document.readyState !== 'loading') boot(); else document.addEventListener('DOMContentLoaded', boot);
 })();
+/* Volver con «Atrás» (caché de ida y vuelta, sobre todo en iPhone): la página nunca debe quedar invisible */
+addEventListener('pageshow', function (e) { if (!e.persisted) return; setTimeout(function () { try { var b = document.body, tr = b.style.transition; b.style.transition = 'none'; if (+getComputedStyle(b).opacity < .1 && b.style.opacity !== '1') b.style.opacity = '1'; void b.offsetWidth; b.style.transition = tr; var m = document.querySelector('.main-box.page-exit'); if (m) m.classList.remove('page-exit'); } catch (x) {} }, 0); });
