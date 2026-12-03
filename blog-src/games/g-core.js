@@ -233,7 +233,7 @@
       var score = parseFloat(String(o.big).replace(',', '.')); if (isNaN(score)) return;
       var sec = document.createElement('section'); sec.className = 'kg-rk'; sec.setAttribute('aria-label', 'Ranking global');
       sec.innerHTML = '<header><small class="kg-mono">Ranking global · ' + KG.esc(games[o.game]) + ' · ' + KG.esc(KG.sports[KG.sport].n) + '</small></header><div class="kg-rk-body"><p class="kg-rk-empty">Cargando ranking…</p></div><div class="kg-rk-act"></div>' +
-        '<p class="kg-rk-prize"><b>Top 1 de cada juego: 1 mes de KINET OS Pro.</b> Aún no cuenta: el ranking oficial empieza el 1 de enero, con la inauguración.</p>';
+        '<p class="kg-rk-prize"><b>Top 1 de cada juego: 1 mes de KINET OS Pro.</b> Aún no cuenta: el ranking oficial empieza con el lanzamiento.</p>';
       var btns = card.querySelector('.kg-res-btns'); card.insertBefore(sec, btns);
       var body = sec.querySelector('.kg-rk-body'), act = sec.querySelector('.kg-rk-act');
       function load() {

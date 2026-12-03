@@ -29,7 +29,7 @@
       '#kx-avisos .r{display:flex;gap:8px}#kx-avisos button{flex:1;height:44px;border-radius:12px;font:700 14px Inter,sans-serif;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:transparent;color:#eef3f8}#kx-avisos button.p{background:#00ff88;border-color:#00ff88;color:#04110a}';
     document.head.appendChild(st);
     var d = document.createElement('div'); d.id = 'kx-avisos'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Avisos de KINET');
-    d.innerHTML = '<small>Avisos de KINET</small><b>Que no se te escape nada</b><p>Te avisamos cuando se abra cada revelación y el 1 de enero, cuando KINET OS se abra para todos. Pocos avisos y puedes quitarlos cuando quieras.</p><div class="r"><button type="button" class="n">Ahora no</button><button type="button" class="p">Activar avisos</button></div>';
+    d.innerHTML = '<small>Avisos de KINET</small><b>Que no se te escape nada</b><p>Te avisamos cuando se abra cada revelación y el día en que KINET OS se abra para todos. Pocos avisos y puedes quitarlos cuando quieras.</p><div class="r"><button type="button" class="n">Ahora no</button><button type="button" class="p">Activar avisos</button></div>';
     document.body.appendChild(d); requestAnimationFrame(function () { d.classList.add('in'); });
     function close() { d.classList.remove('in'); setTimeout(function () { d.remove(); }, 400); }
     d.querySelector('.n').addEventListener('click', function () { set('kx_avisos_luego', String(Date.now())); close(); });

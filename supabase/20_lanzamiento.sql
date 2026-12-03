@@ -1,8 +1,8 @@
 -- ============================================================================================
 -- 20 · LANZAMIENTO (dic. 2026)
--- · launch_reveals: las revelaciones del calendario. Cada una solo se puede leer a partir de su fecha
+-- · launch_reveals: las revelaciones del calendario. Cada una solo se puede leer a partir de su fecha (calculada en 22_fecha_lanzamiento.sql)
 --   (el servidor decide, así nadie puede ver antes las que faltan mirando el código de la página).
--- · launch_waitlist: la lista «Avísame el 1 de enero» (solo el correo y de dónde vino).
+-- · launch_waitlist: la lista «Avísame» (solo el correo y de dónde vino).
 -- · push_subs: avisos en el móvil o el ordenador de quien tiene KINET instalado y los acepta.
 -- · page_hits: analítica propia y sin cookies (página, web de origen, campaña y tipo de dispositivo; sin IP ni datos personales).
 -- Nadie puede leer ni escribir directamente las tres últimas tablas: todo pasa por funciones con límites.
@@ -12,7 +12,6 @@
 -- 1 · Revelaciones
 create table if not exists public.launch_reveals (
   n int primary key,
-  unlock_at timestamptz not null,
   branch text not null,
   title text not null,
   body text not null,
@@ -22,23 +21,22 @@ create table if not exists public.launch_reveals (
 alter table public.launch_reveals enable row level security;
 revoke all on public.launch_reveals from public, anon, authenticated;
 grant select on public.launch_reveals to anon, authenticated;
-drop policy if exists reveals_open on public.launch_reveals;
-create policy reveals_open on public.launch_reveals for select using (unlock_at <= now());
+-- La política de lectura (cuándo se abre cada una) está en 22_fecha_lanzamiento.sql.
 
-insert into public.launch_reveals (n, unlock_at, branch, title, body, cta, href) values
-  (1, '2026-12-04 20:00+01', 'deportista', 'El Vestuario', 'Cada mañana, un check-in de veinte segundos: cómo has dormido, cómo llegas y qué te duele. Con eso tu cuerpo técnico decide qué te toca hoy.', 'Ver cómo funciona', '/#ecosistema'),
-  (2, '2026-12-07 20:00+01', 'deportista', 'Tu cuerpo técnico', 'Preparador, fisio, nutricionista y analista. Conocen tu deporte, tu posición y tus datos, y se ponen de acuerdo antes de responderte.', 'Conocer a los cuatro', '/#ecosistema'),
-  (3, '2026-12-10 20:00+01', 'juegos', 'Ranking global', 'Los juegos de KINET ya tienen clasificación. El 1 de enero empieza la oficial: el número 1 de cada juego se lleva un mes de KINET Pro.', 'Jugar ahora', '/juegos/'),
-  (4, '2026-12-13 20:00+01', 'deportista', 'KINET Card', 'Tu carta de deportista con tus datos reales. Cuatro rarezas: Bronce, Plata, Oro 24K y Holo Élite. Se gana, no se compra.', 'Ver la carta', '/#card-section'),
-  (5, '2026-12-16 20:00+01', 'entrenador', 'Pizarra táctica 3D', 'Dibuja la jugada, muévela paso a paso y compártela con tu equipo. En fútbol, baloncesto, tenis y running.', 'Ver la pizarra', '/#analizador-section'),
-  (6, '2026-12-19 20:00+01', 'ojeador', 'KINET Vision', 'Sube un clip y recibe un informe de la técnica: zancada, golpeo, aceleración. Para mejorar tú y para que te vean.', 'Ver KINET Vision', '/#vision-section'),
-  (7, '2026-12-22 20:00+01', 'entrenador', 'Tu plantilla, planificada', 'Microciclos, tareas y control de cargas de todo tu equipo, con informes en PDF listos para el vestuario.', 'Ver para entrenadores', '/#ecosistema'),
-  (8, '2026-12-25 20:00+01', 'juegos', 'Duelos online y boxeo', 'Reta a tus amigos con un código de sala. Y un deporte nuevo en los juegos: veladas de boxeo a tres asaltos.', 'Probar un duelo', '/juegos/duelo-online.html'),
-  (9, '2026-12-28 20:00+01', 'ojeador', 'Radar de ojeadores', 'Busca talento por deporte y posición, sigue su evolución y contacta desde la app. Los menores, siempre protegidos.', 'Ver para ojeadores', '/#ecosistema'),
-  (10, '2026-12-31 20:00+01', 'centro', 'Mañana se abre', 'KINET OS se puede usar gratis desde el primer día. Los planes Pro amplían minutos de vídeo y funciones de equipo.', 'Ver los planes', '/#precios')
-on conflict (n) do update set unlock_at = excluded.unlock_at, branch = excluded.branch, title = excluded.title, body = excluded.body, cta = excluded.cta, href = excluded.href;
+insert into public.launch_reveals (n, branch, title, body, cta, href) values
+  (1, 'deportista', 'El Vestuario', 'Cada mañana, un check-in de veinte segundos: cómo has dormido, cómo llegas y qué te duele. Con eso tu cuerpo técnico decide qué te toca hoy.', 'Ver cómo funciona', '/#ecosistema'),
+  (2, 'deportista', 'Tu cuerpo técnico', 'Preparador, fisio, nutricionista y analista. Conocen tu deporte, tu posición y tus datos, y se ponen de acuerdo antes de responderte.', 'Conocer a los cuatro', '/#ecosistema'),
+  (3, 'juegos', 'Ranking global', 'Los juegos de KINET ya tienen clasificación. Con el lanzamiento empieza la oficial: el número 1 de cada juego se lleva un mes de KINET Pro.', 'Jugar ahora', '/juegos/'),
+  (4, 'deportista', 'KINET Card', 'Tu carta de deportista con tus datos reales. Cuatro rarezas: Bronce, Plata, Oro 24K y Holo Élite. Se gana, no se compra.', 'Ver la carta', '/#card-section'),
+  (5, 'entrenador', 'Pizarra táctica 3D', 'Dibuja la jugada, muévela paso a paso y compártela con tu equipo. En fútbol, baloncesto, tenis y running.', 'Ver la pizarra', '/#analizador-section'),
+  (6, 'ojeador', 'KINET Vision', 'Sube un clip y recibe un informe de la técnica: zancada, golpeo, aceleración. Para mejorar tú y para que te vean.', 'Ver KINET Vision', '/#vision-section'),
+  (7, 'entrenador', 'Tu plantilla, planificada', 'Microciclos, tareas y control de cargas de todo tu equipo, con informes en PDF listos para el vestuario.', 'Ver para entrenadores', '/#ecosistema'),
+  (8, 'juegos', 'Duelos online y boxeo', 'Reta a tus amigos con un código de sala. Y un deporte nuevo en los juegos: veladas de boxeo a tres asaltos.', 'Probar un duelo', '/juegos/duelo-online.html'),
+  (9, 'ojeador', 'Radar de ojeadores', 'Busca talento por deporte y posición, sigue su evolución y contacta desde la app. Los menores, siempre protegidos.', 'Ver para ojeadores', '/#ecosistema'),
+  (10, 'centro', 'Mañana se abre', 'KINET OS se puede usar gratis desde el primer día. Los planes Pro amplían minutos de vídeo y funciones de equipo.', 'Ver los planes', '/#precios')
+on conflict (n) do update set branch = excluded.branch, title = excluded.title, body = excluded.body, cta = excluded.cta, href = excluded.href;
 
--- 2 · Lista «Avísame el 1 de enero»
+-- 2 · Lista «Avísame»
 create table if not exists public.launch_waitlist (
   id bigserial primary key,
   email text not null,
