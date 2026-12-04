@@ -13,7 +13,11 @@
     function onScroll() {
       tk = false; var m = root.scrollHeight - innerHeight, p = m > 0 ? Math.min(1, Math.max(0, scrollY / m)) : 0;
       if (!rm) root.style.setProperty('--p', p.toFixed(4));
-      var past = hero ? hero.getBoundingClientRect().bottom < innerHeight * .35 : scrollY > innerHeight; root.classList.toggle('kx-past-hero', past);
+      // con margen para que, al rozar el límite (o al cambiar la barra de Safari el alto de la pantalla), el aviso «KINET OS App» no aparezca y desaparezca sin parar
+      var was = root.classList.contains('kx-past-hero'), b = hero ? hero.getBoundingClientRect().bottom : innerHeight * 1.35 - scrollY;
+      var past = was ? b < innerHeight * .55 : b < innerHeight * .35; root.classList.toggle('kx-past-hero', past);
+      // tras entrar la primera vez, su animación de entrada no se repite: luego solo aparece o se oculta con un fundido
+      if (past && !was && !root.classList.contains('kx-banner-ok')) setTimeout(function () { root.classList.add('kx-banner-ok'); }, 700);
     }
     addEventListener('scroll', function () { if (!tk) { tk = true; requestAnimationFrame(onScroll); } }, { passive: true }); onScroll();
     /* la KINET Card se forma una vez, cuando su sección entra en pantalla */

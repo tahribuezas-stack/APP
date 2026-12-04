@@ -205,8 +205,50 @@
         el.style.setProperty('padding-' + lado.toLowerCase(), (parseFloat(cs['padding' + lado]) + AIRE) + 'px', 'important');
         el.style.setProperty('margin-' + lado.toLowerCase(), (parseFloat(cs['margin' + lado]) - AIRE) + 'px', 'important');
       });
+      // también a la izquierda (el halo del primer botón se cortaba, p. ej. «Guardar cambios» y la pestaña activa del Despacho).
+      // A la derecha no: la tira se vería más larga que antes en reposo.
+      if (parseFloat(cs.borderLeftWidth)) continue;
+      ['Left'].forEach(function (lado) {
+        el.style.setProperty('padding-' + lado.toLowerCase(), (parseFloat(cs['padding' + lado]) + AIRE) + 'px', 'important');
+        el.style.setProperty('margin-' + lado.toLowerCase(), (parseFloat(cs['margin' + lado]) - AIRE) + 'px', 'important');
+      });
+      // una línea de separación arriba o abajo crecería con la tira: se dibuja igual, pero solo en el ancho de antes
+      var capas = [];
+      ['Top', 'Bottom'].forEach(function (lado) {
+        var bw = parseFloat(cs['border' + lado + 'Width']);
+        if (!bw || cs['border' + lado + 'Style'] === 'none') return;
+        var col = cs['border' + lado + 'Color'];
+        el.style.setProperty('border-' + lado.toLowerCase() + '-color', 'transparent', 'important');
+        capas.push({ img: 'linear-gradient(' + col + ',' + col + ')', pos: AIRE + 'px ' + (lado === 'Top' ? '0' : '100%'), size: 'calc(100% - ' + AIRE + 'px) ' + bw + 'px' });
+      });
+      if (capas.length) {
+        el.style.setProperty('background-image', capas.map(function (c) { return c.img; }).join(','), 'important');
+        el.style.setProperty('background-position', capas.map(function (c) { return c.pos; }).join(','), 'important');
+        el.style.setProperty('background-size', capas.map(function (c) { return c.size; }).join(','), 'important');
+        el.style.setProperty('background-repeat', 'no-repeat', 'important');
+        el.style.setProperty('background-origin', 'border-box', 'important');
+        el.style.setProperty('background-clip', 'border-box', 'important');
+      }
     }
   }
   function go() { try { scan(); } catch (e) {} [1200, 3500].forEach(function (t) { setTimeout(function () { try { scan(); } catch (e) {} }, t); }); }
+  if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+/* KINET OS · nombre del deporte con sus tildes en la barra («FUTBOL» → «FÚTBOL», «PADEL» → «PÁDEL»):
+   algunas cuentas guardan el deporte sin tilde y la barra lo pasa a mayúsculas tal cual. */
+(function () {
+  'use strict';
+  var FIX = [[/\bFUTBOL\b/g, 'FÚTBOL'], [/\bPADEL\b/g, 'PÁDEL']];
+  function fix(el) {
+    var t = el.textContent, n = t;
+    FIX.forEach(function (f) { n = n.replace(f[0], f[1]); });
+    if (n !== t) el.textContent = n;
+  }
+  function go() {
+    var el = document.getElementById('topbar-sport-tag');
+    if (!el) return;
+    fix(el);
+    new MutationObserver(function () { fix(el); }).observe(el, { childList: true, characterData: true, subtree: true });
+  }
   if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
 })();
