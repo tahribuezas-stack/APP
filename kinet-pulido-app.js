@@ -252,3 +252,41 @@
   }
   if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
 })();
+/* KINET OS · chats con IA: al llegar un mensaje (sobre todo una respuesta larga), la vista se queda abajo del todo.
+   La página ya baja al final al pintar el mensaje, pero después el contenido sigue cambiando de alto (animación de entrada,
+   anuncio, imágenes, teclado del móvil que se cierra) y en el iPhone la vista se quedaba a medias. Durante ~2 s tras cada
+   mensaje nuevo se vuelve a bajar si hace falta. Si la persona toca o mueve la rueda dentro del chat, se respeta su posición;
+   si estaba leyendo más arriba (lejos del final), no se la mueve. Un desplazamiento suave en marcha no se interrumpe. */
+(function () {
+  'use strict';
+  var SEL = '#chat-messages-box, #studio-ai-chat-feed, #chat-messages-container, #coach-chat-messages-container, #scout-chat-messages-container, #ai-quick-chat-box, #kcb-body';
+  var NEAR = 160, HOLD = 2200;
+  function gap(b) { return b.scrollHeight - b.clientHeight - b.scrollTop; }
+  function wire(b) {
+    if (b.__kxStick) return;
+    var st = b.__kxStick = { until: 0, raf: 0, last: -1, still: 0, near: true };
+    function tick() {
+      st.raf = 0;
+      if (Date.now() > st.until) return;
+      var t = b.scrollTop;
+      if (t === st.last) st.still++; else st.still = 0;   // si algo la está moviendo (scroll suave), se espera a que pare
+      if (st.still >= 3 && gap(b) > 1) { b.scrollTop = b.scrollHeight; st.still = 0; }
+      st.last = b.scrollTop;
+      st.raf = requestAnimationFrame(tick);
+    }
+    function pin(ms) { st.until = Math.max(st.until, Date.now() + ms); if (!st.raf) { st.last = -1; st.still = 0; st.raf = requestAnimationFrame(tick); } }
+    function stop() { st.until = 0; }
+    ['touchstart', 'wheel'].forEach(function (e) { b.addEventListener(e, stop, { passive: true }); });
+    b.addEventListener('scroll', function () { st.near = gap(b) <= NEAR; }, { passive: true });
+    new MutationObserver(function () { if (gap(b) <= NEAR) { st.near = true; pin(HOLD); } }).observe(b, { childList: true });
+    b.addEventListener('load', function () { if (st.near) pin(600); }, true);           // imágenes que cargan después
+    if (window.ResizeObserver) new ResizeObserver(function () { if (st.near) pin(600); }).observe(b);   // teclado que se abre o se cierra
+  }
+  function scan() { try { var l = document.querySelectorAll(SEL); for (var i = 0; i < l.length; i++) wire(l[i]); } catch (e) {} }
+  window.kinetChatStick = function (b) { if (b) { wire(b); b.scrollTop = b.scrollHeight; } };
+  function go() {
+    scan(); [1200, 3500].forEach(function (t) { setTimeout(scan, t); });
+    document.addEventListener('click', function () { setTimeout(scan, 300); }, true);   // chats que se crean al abrirlos (bot de Comunidad)
+  }
+  if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
+})();

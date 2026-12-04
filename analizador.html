@@ -3245,6 +3245,8 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
 
         function selectAnySlot(group, index, event) {
             if (event) event.stopPropagation();
+            // Volver a tocar el puesto seleccionado lo deselecciona
+            if (activeSelection.group === group && activeSelection.index === index) { activeSelection = { group: null, index: -1 }; rpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63(false); return; }
             activeSelection = { group, index };
             if (group === 'bench') switchBenchReserveView('bench');
             else if (group === 'reserve') switchBenchReserveView('reserve');
@@ -6226,6 +6228,14 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
 
             window.selectAnySlot = function (group, index, event) {
                 if (event) event.stopPropagation();
+                // Volver a tocar el puesto seleccionado lo deselecciona (alterna)
+                if (activeSelection.group === group && activeSelection.index === index) {
+                    activeSelection = { group: null, index: -1 };
+                    selectedRosterProfileId = null;
+                    masterRenderAllSlots(false);
+                    if (typeof renderRightRosterList === 'function') renderRightRosterList();
+                    return;
+                }
                 activeSelection = { group, index };
                 if (group === 'bench') window.switchBenchReserveView('bench');
                 else if (group === 'reserve') window.switchBenchReserveView('reserve');
@@ -6324,6 +6334,10 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
                 const occupant = targetSlot.player;
 
                 if (existingLoc && existingLoc.group === targetGroup && existingLoc.index === targetIdx) {
+                    // Ya está en el puesto seleccionado: volver a tocarlo lo deselecciona (no lo quita de la plantilla)
+                    selectedRosterProfileId = null;
+                    activeSelection = { group: null, index: -1 };
+                    masterRenderAllSlots(false);
                     renderRightRosterList();
                     return;
                 }
@@ -6542,6 +6556,6 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
             }
         })();
     </script>
-<script src="/kinet-pulido-app.js?v=8" defer></script>
+<script src="/kinet-pulido-app.js?v=9" defer></script>
 </body>
 </html>

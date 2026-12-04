@@ -950,7 +950,6 @@
 
                 <div class="topbar-actions">
                     <button type="button" class="kinet-section-info-btn" onclick="openSectionInfoModal()" title="Guía del Laboratorio de Vídeo">i</button>
-                    <a href="analizador.html" id="topbar-analyzer-btn" class="btn-secondary" style="padding:6px 11px;font-size:0.62rem;">🏟️ Ir a Analizador<span class="hide-xs"> &amp; Pizarra 3D</span> →</a>
                     <div class="active-role-indicator">
                         <span class="dot"></span>
                         <span class="active-role-text" id="topbar-role-title">ATLETA PRO</span>
@@ -1080,11 +1079,8 @@
                                 <div id="vision-sessions-list" style="max-height:135px;overflow-y:auto;"></div>
                             </div>
 
-                            <!-- BOTONES DE ENVÍO DIRECTO AL ANALIZADOR Y AL ENTRENADOR IA -->
+                            <!-- ENLACES AL ANALIZADOR Y AL ENTRENADOR IA (el vídeo no se guarda: solo se analiza y da el informe) -->
                             <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;">
-                                <button type="button" class="btn-primary" id="btn-save-to-analyzer" style="width:100%;" onclick="saveCurrentAnalysisToAnalyzer()">
-                                    💾 Guardar en Analizador & Pizarra 3D →
-                                </button>
                                 <div style="display:flex;justify-content:space-between;align-items:center;">
                                     <a href="analizador.html" id="link-open-analyzer" style="font-size:0.72rem; color:var(--text-secondary); text-decoration:none;">Abrir Pizarra 3D y Cartelera</a>
                                     <a href="cuerpo-tecnico.html" id="nav-cuerpo-footer" onclick="sendClipToCoachAI(); return false;" style="font-size:0.73rem; color:var(--role-color); font-weight:700; text-decoration:none;">Consultar al Entrenador IA →</a>
@@ -1148,7 +1144,7 @@
             <!-- PASO 2: DETALLAR CONTEXTO ESPECÍFICO PARA LA IA Y DESTINO -->
             <div id="wizard-step-2" style="display:none;">
                 <p style="font-size:0.76rem;color:#CBD5E1;margin-bottom:10px;" id="wizard-step2-intro">
-                    Añade la información clave sobre este clip para que la IA personalice el análisis y elige dónde guardarlo en el Analizador:
+                    Añade la información clave sobre este clip para que la IA personalice el análisis:
                 </p>
 
                 <div id="wizard-third-person-fields" style="display:none;grid-template-columns:1.3fr 1fr;gap:10px;margin-bottom:10px;">
@@ -1172,7 +1168,7 @@
                     <textarea id="wizard-action-notes" class="kinet-input" rows="2" style="resize:vertical;" placeholder="Ej: Mira esta estirada al palo largo / Mira este disparo lejos de la portería / Mira este gancho al hígado..."></textarea>
                 </div>
 
-                <div>
+                <div style="display:none;" aria-hidden="true"><!-- destino en el Analizador: ya no se usa (el vídeo no se guarda) -->
                     <label style="font-family:'JetBrains Mono';font-size:0.58rem;color:var(--text-secondary);display:block;margin-bottom:4px;">DESTINO AL GUARDAR EN ANALIZADOR & PIZARRA 3D:</label>
                     <input type="hidden" id="wizard-roster-slot-role" value="starter">
                     <div class="wizard-dest-grid">
@@ -1271,8 +1267,8 @@
                     Pulsa en <em>🎥 Subir Vídeo a Vision IA</em>, selecciona uno de los 4 bloques de tu deporte y escribe qué detalle quieres que audite la IA.
                 </div>
                 <div style="background:rgba(255,255,255,0.03);border-left:3px solid var(--role-color);padding:10px 12px;border-radius:10px;">
-                    <strong style="color:white;display:block;margin-bottom:2px;">🏟️ 2. Conexión Directa con Analizador & Pizarra 3D</strong>
-                    Al terminar el análisis, pulsa <em>💾 Guardar en Analizador & Pizarra 3D</em> para enviar directamente al deportista auditado como Titular, Banquillo, Reserva o Cartelera de Fichajes.
+                    <strong style="color:white;display:block;margin-bottom:2px;">🔒 2. Tu vídeo no se guarda</strong>
+                    El clip solo se usa para analizarlo y sacar el informe: no se sube ni se guarda en internet. Se quedan las estadísticas del análisis.
                 </div>
                 <div style="background:rgba(255,255,255,0.03);border-left:3px solid var(--role-color);padding:10px 12px;border-radius:10px;">
                     <strong style="color:white;display:block;margin-bottom:2px;">📄 3. Dossier Ejecutivo en PDF con Logo Oficial KINET</strong>
@@ -1333,6 +1329,40 @@
         </button>
     </nav>
     <script>
+        // Aviso con ventana KINET (sustituye a los avisos del navegador)
+        function kinetLabAviso(titulo, texto) {
+            let ov = document.getElementById('kinet-lab-aviso');
+            if (!ov) {
+                ov = document.createElement('div');
+                ov.id = 'kinet-lab-aviso';
+                ov.className = 'kinet-modal-overlay';
+                ov.setAttribute('role', 'dialog');
+                ov.setAttribute('aria-modal', 'true');
+                ov.innerHTML = `
+                    <div class="kinet-modal-box" style="max-width:420px;">
+                        <div style="border-bottom:1px solid var(--border-subtle);padding-bottom:10px;">
+                            <span style="font-family:'JetBrains Mono';font-size:0.62rem;color:var(--role-color);">AVISO // KINET VÍDEO LAB</span>
+                            <h3 id="kinet-lab-aviso-t" style="font-family:'Orbitron';font-size:1rem;font-weight:900;color:white;margin-top:2px;"></h3>
+                        </div>
+                        <p id="kinet-lab-aviso-p" style="font-size:0.82rem;color:#CBD5E1;line-height:1.5;margin:0;"></p>
+                        <div style="display:flex;justify-content:flex-end;">
+                            <button type="button" class="btn-primary" id="kinet-lab-aviso-ok">Entendido</button>
+                        </div>
+                    </div>`;
+                const cerrar = () => ov.classList.remove('open');
+                ov.addEventListener('click', (e) => { if (e.target === ov) cerrar(); });
+                ov.querySelector('#kinet-lab-aviso-ok').addEventListener('click', cerrar);
+                document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.classList.contains('open')) cerrar(); });
+                document.body.appendChild(ov);
+            }
+            ov.querySelector('#kinet-lab-aviso-t').textContent = titulo;
+            ov.querySelector('#kinet-lab-aviso-p').textContent = texto;
+            void ov.offsetWidth;
+            ov.classList.add('open');
+            setTimeout(() => { const b = document.getElementById('kinet-lab-aviso-ok'); if (b) b.focus(); }, 60);
+        }
+        window.kinetLabAviso = kinetLabAviso;
+
         function openSectionInfoModal() {
             document.getElementById('section-info-modal').classList.add('open');
         }
@@ -2205,7 +2235,7 @@
 
         function saveCurrentAnalysisToAnalyzer() {
             if (!currentActiveSession) {
-                alert('Primero sube y analiza un clip de vídeo para poder guardarlo en el Analizador & Pizarra 3D.');
+                kinetLabAviso('Aún no hay ningún análisis', 'Primero sube y analiza un clip de vídeo.');
                 return;
             }
 
@@ -2273,6 +2303,7 @@
         // EXPORTACIÓN PDF EJECUTIVA PROFESIONAL CON LOGO KINET ARRIBA A LA IZQUIERDA
         // =========================================================================
         function exportVisionReportPDF() {
+            if (!currentActiveSession) { kinetLabAviso('Aún no hay ningún análisis', 'Primero sube y analiza un clip de vídeo para sacar el informe.'); return; }
             try {
                 if (!window.KinetPDF || !(window.jspdf && window.jspdf.jsPDF)) throw new Error('el generador de PDF aún no se ha cargado');
                 const s = currentActiveSession;
@@ -2299,7 +2330,7 @@
                 d.save(`Dossier_Vision_Analytics_${activeSportName}.pdf`, 'Certificado generado por KINET Vision Analytics · orientativo');
             } catch (e) {
                 console.error('[KINET PDF]', e);
-                alert('No se pudo generar el dossier de vídeo.\n\nMotivo: ' + ((e && e.message) || e) + '\n\nComprueba tu conexión y vuelve a intentarlo.');
+                kinetLabAviso('No se pudo generar el informe', 'Motivo: ' + ((e && e.message) || e) + '. Comprueba tu conexión y vuelve a intentarlo.');
             }
         }
 
@@ -2585,6 +2616,6 @@
             setTimeout(syncWizardTopCardsBySport, 80);
         });
     </script>
-<script src="/kinet-pulido-app.js?v=8" defer></script>
+<script src="/kinet-pulido-app.js?v=9" defer></script>
 </body>
 </html>
