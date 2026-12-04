@@ -3,6 +3,7 @@
 <head>
 <script src="kinet-guard.js?v=39"></script>
 <script src="kinet-sport.js?v=38"></script>
+<script src="kinet-deportes.js?v=1"></script>
 <script src="kinet-select.js?v=38"></script>
     <meta charset="UTF-8">
 <script src="kinet-i18n.js?v=3"></script>
@@ -746,7 +747,7 @@
                                         <label>Disciplina Deportiva Principal</label>
                                         <span>Ajusta los 4 especialistas IA, el Laboratorio de Vídeo y la Pizarra 3D</span>
                                     </div>
-                                    <select id="setting-sport" class="setting-select" onchange="stageSportPreference(this.value)">
+                                    <select id="setting-sport" class="setting-select" onchange="stageSportPreference(this.value, this)">
                                         <option value="Fútbol">Fútbol</option>
                                         <option value="Baloncesto">Baloncesto</option>
                                         <option value="Pádel / Tenis">Pádel / Tenis</option>
@@ -754,6 +755,13 @@
                                         <option value="Running">Running / Atletismo</option>
                                         <option value="Otros Deportes">Otros Deportes</option>
                                     </select>
+                                </div>
+                                <div class="setting-row" id="sport-profile-row">
+                                    <div class="setting-info">
+                                        <label>Tu perfil deportivo</label>
+                                        <span id="sport-profile-summary">Nivel y posición del deporte actual</span>
+                                    </div>
+                                    <button type="button" class="btn-secondary" id="sport-reconfig-btn" onclick="openSportReconfigure()">Reconfigurar</button>
                                 </div>
                                 <div class="setting-row">
                                     <div class="setting-info">
@@ -1957,10 +1965,36 @@
             }
         }
 
-        function stageSportPreference(newSport) {
-            draftSettings.sport = newSport;
-            markPendingChanges();
+        /* P7 + P8: cambiar de deporte no es un perfil nuevo. KinetDeportes guarda la configuración del
+           deporte actual, pide solo lo del nuevo (o recupera la suya) y aplica el límite del plan. */
+        function stageSportPreference(newSport, sel) {
+            if (!window.KinetDeportes) { draftSettings.sport = newSport; markPendingChanges(); return; }
+            const before = localStorage.getItem('kinet_sport') || draftSettings.sport;
+            const revert = () => { if (sel) { for (let o of sel.options) { if (window.KinetSport && KinetSport.key(o.value) === KinetSport.key(before)) { sel.value = o.value; break; } } } };
+            KinetDeportes.change(newSport, {
+                onCancel: revert,
+                onPlans: () => { revert(); try { switchTab('subscription', document.getElementById('tab-btn-sub')); window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {} },
+                onDone: (name) => {
+                    draftSettings.sport = name;
+                    try { applyCommittedSettingsToDOM(); } catch (e) {}
+                    try { updateNavigationLinks(localStorage.getItem('kinet_active_role') || 'athlete', name); } catch (e) {}
+                    renderSportProfileRow();
+                }
+            });
         }
+        function renderSportProfileRow() {
+            const el = document.getElementById('sport-profile-summary');
+            if (!el || !window.KinetDeportes) return;
+            const s = KinetDeportes.summary();
+            const lim = s.limit === Infinity ? 'todos los deportes' : (s.enabled.length + ' de ' + s.limit + ' deporte' + (s.limit > 1 ? 's' : ''));
+            const datos = [s.category, s.position].filter(Boolean).join(' · ');
+            el.textContent = s.currentLabel + (datos ? ' · ' + datos : ' · sin nivel elegido') + ' — Plan ' + s.planName + ': ' + lim;
+        }
+        function openSportReconfigure() {
+            if (!window.KinetDeportes) return;
+            KinetDeportes.reconfigure({ onDone: renderSportProfileRow });
+        }
+        window.addEventListener('DOMContentLoaded', () => { try { renderSportProfileRow(); } catch (e) {} });
 
         function stageSimplePref(key, val) {
             draftSettings[key] = val;
