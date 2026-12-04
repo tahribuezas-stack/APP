@@ -1091,7 +1091,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="kinet-backend.js?v=52"></script>
 <script src="kinet-gestion.js?v=38"></script>
-    <script src="kinet-api-config.js?v=46"></script>
+    <script src="kinet-api-config.js?v=47"></script>
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
 <link rel="stylesheet" href="kinet-fx.css?v=65">
 <script src="kinet-fx.js?v=55"></script>
@@ -1528,6 +1528,26 @@
             <p style="font-size:0.78rem;color:#CBD5E1;line-height:1.45;">
                 Para desbloquear tus estadísticas reales (quitar las interrogaciones <strong>??</strong>), activar el sello <strong>✓ KINET AI Verified</strong> y generar tu <strong>Informe de Tendencias</strong>, sube estos 3 micro-clips específicos de tu posición:
             </p>
+
+            <!-- P13 · QUIÉN ES EL JUGADOR EN LOS VÍDEOS (sin esto la IA puede analizar a otro) -->
+            <div id="player-hint-box" style="background:rgba(4,6,10,0.6);border:1px solid rgba(var(--role-rgb),0.35);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;">
+                <span style="font-weight:800;font-size:0.8rem;color:white;">¿Quién eres en los vídeos?</span>
+                <span style="font-size:0.7rem;color:#94A3B8;line-height:1.4;">Dinos cómo reconocerte para que la IA analice al jugador correcto. Rellena al menos un dato.</span>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+                    <input id="ph-dorsal" inputmode="numeric" maxlength="3" placeholder="Dorsal (ej. 7)" oninput="savePlayerHint()" style="min-width:0;background:#04060A;border:1px solid rgba(255,255,255,0.14);border-radius:8px;color:#fff;padding:8px 10px;font-size:16px;">
+                    <input id="ph-color" maxlength="40" placeholder="Color de camiseta (ej. blanca)" oninput="savePlayerHint()" style="min-width:0;background:#04060A;border:1px solid rgba(255,255,255,0.14);border-radius:8px;color:#fff;padding:8px 10px;font-size:16px;">
+                    <select id="ph-zone" onchange="savePlayerHint()" style="min-width:0;background:#04060A;border:1px solid rgba(255,255,255,0.14);border-radius:8px;color:#fff;padding:8px 10px;font-size:16px;">
+                        <option value="">Dónde se te ve (opcional)</option>
+                        <option value="en la banda izquierda">Banda izquierda</option>
+                        <option value="en el centro">Centro</option>
+                        <option value="en la banda derecha">Banda derecha</option>
+                        <option value="cerca de la cámara">Cerca de la cámara</option>
+                        <option value="lejos de la cámara">Lejos de la cámara</option>
+                    </select>
+                </div>
+                <input id="ph-note" maxlength="140" placeholder="Algo más (ej. «juego a banda cambiada, botas naranjas»)" oninput="savePlayerHint()" style="min-width:0;background:#04060A;border:1px solid rgba(255,255,255,0.14);border-radius:8px;color:#fff;padding:8px 10px;font-size:16px;">
+                <span id="ph-error" style="display:none;font-size:0.72rem;color:#F87171;">Dinos al menos tu dorsal, el color de tu camiseta o cómo reconocerte.</span>
+            </div>
 
             <!-- LISTA DINÁMICA DE LOS 3 MICRO-CLIPS REQUERIDOS SEGÚN DEPORTE Y POSICIÓN -->
             <div style="display:flex;flex-direction:column;gap:9px;" id="required-clips-list"></div>
@@ -2189,32 +2209,34 @@
                     cardEl.classList.remove('chains-locked');
                     rarityBar.classList.remove('locked-in-ai-mode');
 
-                    let sum = 0;
+                    const _ck = (localStorage.getItem('kinet_sport') || 'Fútbol').toLowerCase(); let _cv = {}; try { _cv = JSON.parse(localStorage.getItem('kinet_verified_report_' + _ck) || '{}') || {}; } catch (e) {}
+                    const vc = _cv.card || null;
+                    let legacy = null; if (!vc) { try { legacy = JSON.parse(localStorage.getItem('kinet_custom_card_stats') || 'null'); } catch (e) {} }
+                    const vStats = vc ? vc.stats : (Array.isArray(legacy) ? legacy : activeSportSchema.stats.map(() => null));
+                    const conf = vc ? vc.confidence : 'baja';
                     const badges = [];
                     activeSportSchema.stats.forEach((st, idx) => {
                         const n = idx + 1;
-                        sum += st.val;
-                        document.getElementById(`val-s${n}`).textContent = st.val;
-                        document.getElementById(`sl-val-${n}`).textContent = st.val;
-                        document.getElementById(`sl-input-${n}`).value = st.val;
-                        document.getElementById(`bar-s${n}`).style.width = `${st.val}%`;
+                        const v = (vStats[idx] === null || vStats[idx] === undefined || !isFinite(+vStats[idx])) ? null : +vStats[idx];
+                        document.getElementById(`val-s${n}`).textContent = v === null ? '—' : v;
+                        document.getElementById(`sl-val-${n}`).textContent = v === null ? 'Sin datos' : v;
+                        if (v !== null) document.getElementById(`sl-input-${n}`).value = v;
+                        document.getElementById(`bar-s${n}`).style.width = `${v === null ? 0 : v}%`;
                         const cell = document.getElementById(`cell-s${n}`);
-                        if (st.val >= 90) {
-                            cell.classList.add('stat-elite');
-                            badges.push(`<span class="playstyle-badge">${st.badge}</span>`);
-                        } else {
-                            cell.classList.remove('stat-elite');
-                        }
+                        cell.title = v === null ? 'Sin datos suficientes en tus clips' : '';
+                        if (v !== null && v >= 90) { cell.classList.add('stat-elite'); badges.push(`<span class="playstyle-badge">${st.badge}</span>`); }
+                        else cell.classList.remove('stat-elite');
                     });
-
-                    const avg = Math.round(sum / 6);
-                    document.getElementById('card-grl-display').textContent = avg;
-                    document.getElementById('card-form-tag').textContent = '🔥 +2 FORMA IA';
-                    document.getElementById('card-season-rank').textContent = 'DIVISIÓN 1 // TOP 3%';
-                    document.getElementById('card-lvl-tag').textContent = 'LVL 28';
-                    document.getElementById('card-xp-rank').textContent = 'RANGO: LEYENDA VERIFICADA';
-                    document.getElementById('card-xp-numbers').textContent = '2,760 / 3,000 XP';
-                    document.getElementById('card-xp-bar').style.width = '92%';
+                    const seenVals = vStats.filter(v => v !== null && v !== undefined && isFinite(+v)).map(Number);
+                    const grl = vc ? vc.grl : (seenVals.length >= 4 ? Math.round(seenVals.reduce((a, b) => a + b, 0) / seenVals.length) : null);
+                    const confTxt = { alta: 'ALTA', media: 'MEDIA', baja: 'BAJA' }[conf] || 'BAJA';
+                    document.getElementById('card-grl-display').textContent = grl === null ? '—' : grl;
+                    document.getElementById('card-form-tag').textContent = 'CONFIANZA ' + confTxt;
+                    document.getElementById('card-season-rank').textContent = cardTierFromGrl(grl) + ' // ' + (vc ? vc.seen : seenVals.length) + ' DE 6 ATRIBUTOS VISTOS';
+                    document.getElementById('card-lvl-tag').textContent = 'IA';
+                    document.getElementById('card-xp-rank').textContent = 'CONFIANZA: ' + confTxt + (conf === 'alta' ? '' : ' · SUBE MÁS MATERIAL');
+                    document.getElementById('card-xp-numbers').textContent = vc ? `${vc.clips} clips · ${vc.seconds || '?'} s analizados` : 'Recalibra para ver la confianza';
+                    document.getElementById('card-xp-bar').style.width = conf === 'alta' ? '100%' : conf === 'media' ? '66%' : '33%';
                     document.getElementById('card-playstyles-box').innerHTML = badges.slice(0, 3).join('');
 
                     document.getElementById('card-bottom-seal').textContent = '✓ KINET AI VERIFIED DATA';
@@ -2223,7 +2245,9 @@
                     document.getElementById('radar-status-lbl').textContent = 'ACTIVA (VERIFICADA POR IA)';
 
                     noticeHead.textContent = '✓ CARTA AUDITADA POR VISIÓN ARTIFICIAL (PROTEGIDA)';
-                    noticeSub.innerHTML = 'Tus atributos han sido calculados por IA y están bloqueados contra alteraciones manuales para garantizar su validez ante Scouts. Puedes recalibrarla subiendo nuevos clips.';
+                    noticeSub.innerHTML = conf === 'alta'
+                        ? 'Tus atributos han sido calculados por IA y están bloqueados contra alteraciones manuales para garantizar su validez ante Scouts. Puedes recalibrarla subiendo nuevos clips.'
+                        : 'La IA solo puntúa lo que ha podido ver en tus clips (confianza <strong>' + confTxt.toLowerCase() + '</strong>). Los atributos con «—» no se han visto: sube clips más largos (30-60 s) donde se te vea en varias acciones para completarla.';
                     btnDiscoverMain.innerHTML = '🔄 Recalibrar KINET Card con Nuevos Clips (~1.5 min)';
                     btnDiscoverInline.innerHTML = '📹 Recalibrar IA';
 
@@ -2290,7 +2314,71 @@
             document.getElementById('disc-quota-badge').textContent = `Cuota Disp: ${getAvailableVideoMinutes()} min`;
 
             renderRequiredClipsList();
+            loadPlayerHint();
             document.getElementById('discovery-requirements-modal').classList.add('open');
+        }
+
+        // P13 · descripción del jugador para la IA (se recuerda en el dispositivo)
+        function readPlayerHintFields() {
+            const v = id => (document.getElementById(id) || {}).value || '';
+            return { dorsal: v('ph-dorsal').trim(), color: v('ph-color').trim(), zone: v('ph-zone'), note: v('ph-note').trim() };
+        }
+        function savePlayerHint() {
+            try { localStorage.setItem('kinet_card_player_hint', JSON.stringify(readPlayerHintFields())); } catch (e) {}
+            const er = document.getElementById('ph-error'); if (er) er.style.display = 'none';
+        }
+        function loadPlayerHint() {
+            let h = {}; try { h = JSON.parse(localStorage.getItem('kinet_card_player_hint') || '{}') || {}; } catch (e) {}
+            const set = (id, val) => { const el = document.getElementById(id); if (el && val) el.value = val; };
+            set('ph-dorsal', h.dorsal); set('ph-color', h.color); set('ph-zone', h.zone); set('ph-note', h.note);
+        }
+        function playerHintText() {
+            const h = readPlayerHintFields(), parts = [];
+            if (h.dorsal) parts.push('dorsal ' + h.dorsal);
+            if (h.color) parts.push('camiseta ' + h.color);
+            if (h.zone) parts.push('se le ve ' + h.zone);
+            if (h.note) parts.push(h.note);
+            return parts.join(', ');
+        }
+
+        // P12 · nota de la carta a partir de lo que la IA ha podido VER (sin rellenar huecos ni inventar percentiles)
+        function aggregateVerifiedCard(results) {
+            const sum = [0, 0, 0, 0, 0, 0], w = [0, 0, 0, 0, 0, 0];
+            let found = 0;
+            results.forEach(r => {
+                if (r.playerFound === false) return;
+                found++;
+                const st = Array.isArray(r.cardStats) ? r.cardStats : [];
+                const ev = Array.isArray(r.statEvidence) ? r.statEvidence : null;
+                for (let i = 0; i < 6; i++) {
+                    const v = st[i];
+                    if (v === null || v === undefined || v === '' || !isFinite(+v)) continue;
+                    // respuestas antiguas sin evidencia: cuentan como poca evidencia
+                    const e = ev ? Math.max(0, Math.min(2, +ev[i] || 0)) : 1;
+                    if (!e) continue;
+                    sum[i] += Math.max(30, Math.min(99, +v)) * e; w[i] += e;
+                }
+            });
+            const stats = sum.map((v, i) => w[i] ? Math.round(v / w[i]) : null);
+            const seen = stats.filter(v => v !== null).length;
+            const strong = w.filter(x => x >= 3).length;
+            const clipConf = results.map(r => String(r.confidence || '').toLowerCase());
+            let confidence = 'baja';
+            const solid = w.filter(x => x >= 2).length;
+            if (seen >= 5 && strong >= 4 && found === results.length && clipConf.every(c => c === 'alta' || c === 'media')) confidence = 'alta';
+            else if (seen >= 4 && solid >= 3) confidence = 'media';
+            const totalSeconds = results.reduce((a, r) => a + (+r.clipSeconds || 0), 0);
+            // Sin evidencia suficiente no hay nota global: se enseñan solo los atributos vistos
+            const grl = (confidence !== 'baja' && seen >= 4) ? Math.round(stats.filter(v => v !== null).reduce((a, b) => a + b, 0) / seen) : null;
+            return { stats, weights: w, seen, found, confidence, grl, totalSeconds, clips: results.length };
+        }
+        function cardTierFromGrl(g) {
+            if (g === null) return 'SIN NOTA';
+            if (g >= 88) return 'ÉLITE';
+            if (g >= 80) return 'PROFESIONAL';
+            if (g >= 72) return 'SEMIPROFESIONAL';
+            if (g >= 62) return 'AMATEUR AVANZADO';
+            return 'AMATEUR';
         }
 
         function closeDiscoveryModal() {
@@ -2333,7 +2421,7 @@
             if (!pendingClipSlotId) return;
             const f = input.files && input.files[0];
             if (!f) return;
-            if (!/^video\//.test(f.type)) { alert('Selecciona un archivo de vídeo.'); input.value = ''; return; }
+            if (!(window.kinetIsVideoFile ? window.kinetIsVideoFile(f) : /^video\//.test(f.type))) { alert('Selecciona un archivo de vídeo.'); input.value = ''; return; }
             uploadedClipFiles[pendingClipSlotId] = f;
             uploadedClipsMap[pendingClipSlotId] = true;
             input.value = '';
@@ -2356,6 +2444,13 @@
                 alert('El motor de IA no está disponible. Revisa tu clave en el botón "API IA" del Cuerpo Técnico.');
                 return;
             }
+            const hint = playerHintText();
+            if (!hint) {
+                const er = document.getElementById('ph-error'); if (er) er.style.display = 'block';
+                const box = document.getElementById('player-hint-box'); if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            savePlayerHint();
             const progWrap = document.getElementById('discovery-progress-wrap');
             const progBar = document.getElementById('discovery-progress-bar');
             const progPct = document.getElementById('discovery-progress-pct');
@@ -2379,7 +2474,9 @@
                         subjectName: localStorage.getItem('kinet_user_name') || 'Jugador',
                         subjectPos: localStorage.getItem('kinet_position') || '',
                         durationMinutes: 0.5,
-                        alreadyDeductedQuota: true
+                        alreadyDeductedQuota: true,
+                        cardAudit: true,
+                        playerHint: hint
                     });
                     if (!r || !r.ok) throw new Error((r && (r.message || r.error)) || 'Análisis no disponible');
                     results.push(r);
@@ -2389,16 +2486,13 @@
                 alert('No se pudo verificar tu carta: ' + e.message + '\nNo se ha descontado ningún minuto.');
                 return;
             }
-            const stats = [0, 0, 0, 0, 0, 0]; let cnt = 0;
-            results.forEach(r => {
-                if (Array.isArray(r.cardStats) && r.cardStats.length === 6 && r.cardStats.every(v => isFinite(+v))) {
-                    r.cardStats.forEach((v, i) => { stats[i] += +v; }); cnt++;
-                }
-            });
-            if (!cnt) { resetUi(); alert('La IA no devolvió atributos válidos. No se ha descontado cuota; inténtalo de nuevo.'); return; }
-            const finalStats = stats.map(v => Math.max(40, Math.min(99, Math.round(v / cnt))));
+            const agg = aggregateVerifiedCard(results);
+            if (!agg.found) { resetUi(); alert('La IA no te ha encontrado en ningún clip con la descripción «' + hint + '». Revisa tu dorsal o el color de tu camiseta, o sube clips donde se te vea mejor. No se ha descontado ningún minuto.'); return; }
+            if (agg.seen < 2) { resetUi(); alert('Con estos clips no hay material suficiente para puntuar tu carta (solo se ha podido valorar ' + agg.seen + ' de 6 atributos). Sube clips más largos (30-60 s) donde se te vea bien en varias acciones. No se ha descontado ningún minuto.'); return; }
+            const prevStats = (() => { try { return JSON.parse(localStorage.getItem('kinet_custom_card_stats') || 'null'); } catch (e) { return null; } })();
+            const finalStats = agg.stats.map((v, i) => v !== null ? v : ((Array.isArray(prevStats) && isFinite(+prevStats[i])) ? +prevStats[i] : 50));
             const pcts = [0, 0, 0]; let pc = 0;
-            results.forEach(r => { if (Array.isArray(r.percentiles) && r.percentiles.length >= 3 && r.percentiles.every(v => isFinite(+v))) { r.percentiles.slice(0, 3).forEach((v, i) => { pcts[i] += +v; }); pc++; } });
+            if (agg.confidence === 'alta') results.forEach(r => { if (Array.isArray(r.percentiles) && r.percentiles.length >= 3 && r.percentiles.every(v => v !== null && isFinite(+v))) { r.percentiles.slice(0, 3).forEach((v, i) => { pcts[i] += +v; }); pc++; } });
             const report = (results.find(r => r.report && r.report.archetype) || {}).report || {};
 
             setProg(100, '✅ Carta verificada');
@@ -2407,7 +2501,9 @@
             localStorage.setItem('kinet_custom_card_stats', JSON.stringify(finalStats));
             localStorage.setItem('kinet_verified_report_' + sportKey, JSON.stringify({
                 report: report,
-                percentiles: pc ? pcts.map(v => Math.max(1, Math.min(99, Math.round(v / pc)))) : null
+                percentiles: pc ? pcts.map(v => Math.max(1, Math.min(99, Math.round(v / pc)))) : null,
+                // carta verificada: solo lo visto (null = sin datos), con su evidencia y la confianza global
+                card: { stats: agg.stats, weights: agg.weights, seen: agg.seen, confidence: agg.confidence, grl: agg.grl, clips: agg.clips, seconds: agg.totalSeconds, playerHint: hint, at: Date.now() }
             }));
             localStorage.setItem('kinet_card_discovered_' + sportKey, 'true');
             isCardDiscovered = true;
@@ -2700,6 +2796,6 @@
                 if (typeof refreshVideoQuotaUI === 'function') refreshVideoQuotaUI();
             });
     </script>
-<script src="/kinet-pulido-app.js?v=6" defer></script>
+<script src="/kinet-pulido-app.js?v=7" defer></script>
 </body>
 </html>

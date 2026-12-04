@@ -211,7 +211,7 @@
     if (!input.files || !input.files[0]) return;
     var file = input.files[0];
     input.value = '';
-    if (file.type.indexOf('video/') === 0) {
+    if (file.type.indexOf('video/') === 0 || (window.kinetIsVideoFile && window.kinetIsVideoFile(file))) {
       if (!isPaidOrBonusAccount()) { $('upgrade-tier-modal').classList.add('open'); return; }
       selectStudioFormatMode('video', true);
       openVideoEditModal(file);
@@ -521,7 +521,7 @@
   }
   function openVideoEditModal(file) {
     if (!isPaidOrBonusAccount()) { $('upgrade-tier-modal').classList.add('open'); return; }
-    if (file && file.type && file.type.indexOf('video/') === 0) { KS.veFiles = [file]; $('ve-file-list').textContent = file.name; }
+    if (file && ((file.type && file.type.indexOf('video/') === 0) || (window.kinetIsVideoFile && window.kinetIsVideoFile(file)))) { KS.veFiles = [file]; $('ve-file-list').textContent = file.name; }
     if (!$('ve-prompt').value) $('ve-prompt').value = videoStyles()[KS.veStyle].prompt;
     renderVeOptions();
     $('video-edit-modal').classList.add('open');

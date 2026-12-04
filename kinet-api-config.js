@@ -388,12 +388,21 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
       }
     } catch (e) {}
 
+    // Si la carta es verificada por IA, los atributos que no se vieron en los clips van como «sin datos» (no como un número)
+    let verifiedCard = null;
+    try { const vr0 = JSON.parse(localStorage.getItem('kinet_verified_report_' + sport.toLowerCase()) || 'null'); if (vr0 && vr0.card && Array.isArray(vr0.card.stats)) verifiedCard = vr0.card; } catch (e) {}
+    if (verifiedCard) {
+      const seen = verifiedCard.stats.map((v, i) => (v === null || !isFinite(+v)) ? null : i).filter(i => i !== null);
+      if (seen.length) { cardStats = verifiedCard.stats.map(v => (v === null || !isFinite(+v)) ? null : +v); grl = verifiedCard.grl; }
+    }
     const hasCard = Array.isArray(cardStats);
-    const formattedStats = hasCard ? schema.cardStats.map((lbl, idx) => `${lbl}: ${cardStats[idx]}`).join(' | ') : 'carta sin calibrar todavía';
+    const formattedStats = hasCard ? schema.cardStats.map((lbl, idx) => `${lbl}: ${cardStats[idx] === null ? 'sin datos' : cardStats[idx]}`).join(' | ') + (verifiedCard ? ` (carta verificada por IA, confianza ${verifiedCard.confidence})` : '') : 'carta sin calibrar todavía';
     let lowestStatIdx = 0;
     let highestStatIdx = 0;
     if (hasCard) {
+      const firstSeen = cardStats.findIndex(v => v !== null); lowestStatIdx = highestStatIdx = Math.max(0, firstSeen);
       cardStats.forEach((v, i) => {
+        if (v === null) return;
         if (v < cardStats[lowestStatIdx]) lowestStatIdx = i;
         if (v > cardStats[highestStatIdx]) highestStatIdx = i;
       });
@@ -768,7 +777,11 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
     const goal = /(necesito|quiero|busco|me gustar[ií]a|tengo que|debo|ay[uú]dame a|ay[uú]dame con|c[oó]mo (puedo|hago para)|prep[aá]rame|mej[oó]rame|ens[eé]ñame a)\s.{0,50}(ser|ganar|mejorar|aumentar|subir|bajar|estar|llegar|preparar|recuperar|ponerme|volver|entrenar|rendir|correr|saltar|chutar|lanzar|golpear|pegar|aguantar|mejora|m[aá]s)/.test(m)
       || /\bm[aá]s (r[aá]pid|fuerte|resistente|explosiv|[aá]gil|potente|din[aá]mic)/.test(m)
       || /\b(mejorar|trabajar|entrenar) (mi|la|el|las|los)? ?(velocidad|fuerza|resistencia|explosividad|agilidad|salto|potencia|aceleraci[oó]n|cambios de direcci[oó]n|t[eé]cnica f[ií]sica)/.test(m);
-    const planIntent = rutina || goal;
+    // P14 · pedir UNO (o unos pocos) ejercicios concretos no es pedir un plan: se responde solo eso
+    const fewExercises = /\b(un|una|alg[uú]n|alguna|otro|otra|1|dos|tres|2|3|un par de|unos|algunos|el mejor|qu[eé])\s+(buen(os)?\s+)?(ejercicios?|drills?|movimientos?|estiramientos?)\b/.test(m) || /^\s*(dame|p[aá]same|recomi[eé]ndame|ens[eé][ñn]ame|dime)\s+(el\s+|un\s+|una\s+)?(ejercicio|estiramiento)\b/.test(m);
+    const wantsPlanToo = /rutina|plan\b|semana|semanal|calendario|programa/.test(m);
+    const singleAsk = fewExercises && !wantsPlanToo;
+    const planIntent = (rutina || goal) && !singleAsk;
     const skip = /\b(sin preguntas|directo|ya mismo|hazlo t[uú]|decide t[uú]|lo que t[uú] veas|dame el plan ya|no me preguntes|sin entrevista)\b/.test(m);
     const hist = Array.isArray(history) ? history : [];
     const assistants = hist.filter(h => h && h.role !== 'user');
@@ -778,13 +791,16 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
     const planDelivered = /\*\*PLAN\b|series\s*[x×]|\d\s*[x×]\s*\d/i.test(prevText) && prevText.length > 450;
     const tweak = /\b(c[aá]mbia|cambiar|cambial|quita|quitar|a[ñn]ade|a[ñn]adir|sustituy|en vez de|en lugar de|ajusta|ajustar|m[aá]s corto|m[aá]s largo|menos|pasa a|mu[eé]velo|el (lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))\b/.test(m);
     const needInterview = planIntent && !skip && !interviewPending && !(planDelivered && tweak);
-    return { planIntent, skip, interviewPending, planDelivered: planDelivered && tweak, needInterview };
+    return { planIntent, skip, interviewPending: interviewPending && !singleAsk, planDelivered: planDelivered && tweak, needInterview, singleAsk };
   }
 
   // Recordatorio que viaja en el propio mensaje del usuario (los modelos obedecen mejor lo que está en el último turno)
   function interviewSuffix(userMessage, history, sportRaw) {
     try {
       const st = analyzePlanTurn(userMessage, history);
+      if (st.singleAsk) {
+        return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario pide un ejercicio concreto (o muy pocos), NO un plan. Responde SOLO con lo que pide: para cada ejercicio, nombre en negrita, para qué sirve en su deporte (1 frase), cómo se hace (3-4 pasos cortos), series × repeticiones y descanso, y el error más común. Nada de rutina semanal, calendario, entrevista ni formato **PLAN**. Si de verdad le conviene un plan, ofrécelo en una sola frase al final.]';
+      }
       if (st.needInterview) {
         return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario pide un plan o una mejora y aún no ha contestado tu entrevista. Tu respuesta SOLO puede contener (1) una frase breve de criterio de preparador de ' + canonicalSportName(sportRaw) + ' y (2) la entrevista del PROTOCOLO: línea "Para dejarte un plan a medida necesito saber:", preguntas numeradas 1-7 con opciones entre paréntesis separadas por " / ", y la línea de cierre. PROHIBIDO escribir ejercicios, series, rutinas o supuestos en este mensaje.]';
       }
@@ -813,7 +829,9 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
     }
     // Entrevista previa: ¿es una petición de plan/mejora, ya hubo entrevista y ya se entregó un plan?
     const st = analyzePlanTurn(userMessage, history);
-    if (st.needInterview) {
+    if (st.singleAsk) {
+      out.push('PETICIÓN CONCRETA: el usuario pide un ejercicio concreto (o muy pocos), no un plan. Da SOLO ese ejercicio (cómo se hace, series × repeticiones, descanso, error común). Nada de rutina semanal, calendario, entrevista ni formato **PLAN**, aunque antes hayas dado un plan.');
+    } else if (st.needInterview) {
       out.push('ENTREVISTA OBLIGATORIA EN ESTE TURNO: el usuario pide un plan o una mejora y todavía no ha contestado tu entrevista. Responde SOLO con (1) una frase de criterio de preparador de ' + sport + ' y (2) la entrevista numerada del PROTOCOLO (preguntas base 1-7 con sus opciones entre paréntesis). PROHIBIDO escribir ejercicios, series, rutinas, dietas o supuestos en este mensaje.');
     } else if (st.interviewPending && !st.skip) {
       out.push('Tu mensaje anterior fue una entrevista con preguntas y el usuario acaba de responder. NO vuelvas a preguntar: entrega ya el plan completo en el formato del PROTOCOLO (punto 4) con los datos que te ha dado, y una línea "Supuestos:" solo para lo que no haya contestado.');
@@ -1025,6 +1043,30 @@ ${HUMAN_STYLE_BLOCK}
     if (!Array.isArray(mem)) mem = [];
     mem.push({ agent: agentId, text: t.slice(0, 220), ts: Date.now() });
     localStorage.setItem('kinet_ai_shared_memory', JSON.stringify(mem.slice(-14)));
+  }
+
+  // KINET Card: el modelo puntúa SOLO lo que ve. No recibe la categoría declarada ni la carta anterior (sesgaban la nota).
+  function buildCardAuditPrompt({ sport, schema, role, blockType, userNotes, subjectName, subjectPos, playerHint, frames, seconds }) {
+    return `Eres el ojeador de KINET Vision Analytics™ para ${sport}. Vas a puntuar la KINET Card de UN jugador a partir de ${frames} fotogramas de un clip de ${seconds || '?'} segundos (bloque «${blockType}»: ${userNotes}). Posición declarada: ${subjectPos || 'sin indicar'}.
+JUGADOR A ANALIZAR: ${playerHint || 'no indicado'}. Busca a ESE jugador en los fotogramas y puntúa solo sus acciones. Si no lo encuentras con seguridad, pon "playerFound": false y todos los atributos a null. Nunca puntúes a otro jugador.
+REGLAS DE PUNTUACIÓN (muy importantes):
+- Puntúa SOLO lo que se ve en estos fotogramas. Pocos fotogramas = poca evidencia: es normal que la mayoría de atributos sean null.
+- Un atributo que no se puede observar en el clip va a null y su evidencia a 0. No rellenes con valores medios ni repitas el mismo número en todos.
+- Evidencia por atributo: 0 = no se ve, 1 = una acción o indicio, 2 = varias acciones claras.
+- Escala absoluta, igual para todo el mundo: 45 = principiante, 55 = aficionado medio, 65 = buen aficionado o regional, 72 = semiprofesional, 80 = profesional, 88 = élite, 92+ = de los mejores del mundo. No uses el nivel que diga el usuario en su perfil: juzga lo que ves.
+- "percentiles" solo si la confianza es "alta"; si no, null.
+- "confidence": "baja" si hay 1-2 atributos con evidencia o la imagen no es clara; "media" si hay 3-4; "alta" solo si hay 5-6 con evidencia 2.
+Devuelve ESTRICTAMENTE un JSON válido:
+{
+  "playerFound": <true|false>,
+  "playerSeenAs": "<cómo lo has identificado: dorsal, color, zona>",
+  "cardStats": [<6 valores, entero 30-99 o null, en este orden: ${schema.cardStats.join(', ')}>],
+  "statEvidence": [<6 enteros 0-2 en el mismo orden>],
+  "confidence": "<baja|media|alta>",
+  "percentiles": null,
+  "report": { "archetype": "<perfil observado o 'sin datos suficientes'>", "zones": "<zonas o acciones donde influye>", "biomech": "<observaciones biomecánicas>", "advice": "<consejo concreto, y qué material falta para puntuar mejor>" },
+  "aiVerdict": "<2-3 frases en ${role === 'athlete' ? '2ª persona (tú)' : '3ª persona'} sobre lo observado y lo que NO se ha podido ver>"
+}`;
   }
 
   function buildAthleteContextLine() {
@@ -2129,7 +2171,9 @@ Reglas: los días se codifican 0=domingo,1=lunes,2=martes,3=miércoles,4=jueves,
       subjectName = '',
       subjectPos = 'PRO',
       durationMinutes = 2,
-      alreadyDeductedQuota = false
+      alreadyDeductedQuota = false,
+      cardAudit = false,
+      playerHint = ''
     }) {
       const quota = this.getQuotaStatus();
       if (!quota.canUploadVideo) {
@@ -2164,7 +2208,7 @@ Reglas: los días se codifican 0=domingo,1=lunes,2=martes,3=miércoles,4=jueves,
       // Los minutos se descuentan solo cuando el vídeo se ha podido leer
       if (!alreadyDeductedQuota) deductVideoMinutes(durationMinutes);
 
-      const visionSystemPrompt = `Contexto del atleta: ${buildAthleteContextLine()}
+      const visionSystemPrompt = cardAudit ? buildCardAuditPrompt({ sport, schema, role, blockType, userNotes, subjectName, subjectPos, playerHint, frames: extracted.frames.length, seconds: extracted.durationSeconds }) : `Contexto del atleta: ${buildAthleteContextLine()}
 Eres el motor biomecánico y táctico KINET Vision Analytics™ para ${sport}.
 Analiza los fotogramas del vídeo y el contexto ("${matchContext}", bloque "${blockType}", nota del usuario: "${userNotes}") para el sujeto ${subjectName} (${subjectPos}).
 Sé conservador y realista: NO infles valores. Solo recibes pocos fotogramas; si la evidencia es insuficiente usa valores medios (55-70) y dilo en aiVerdict. Los valores de la estructura son marcadores, nunca los copies.
@@ -2186,12 +2230,12 @@ Devuelve ESTRICTAMENTE un JSON válido con esta estructura:
 
       const edgeData = await invokeSupabaseEdgeFunction('kinet-vision-lab', {
         systemPrompt: visionSystemPrompt,
-        userPrompt: `Audita este clip de ${sport} (${blockType}). Contexto: ${matchContext}. Foco solicitado: ${userNotes}. Fotogramas adjuntos: ${extracted.frames.length}.`,
+        userPrompt: `Audita este clip de ${sport} (${blockType}). Contexto: ${matchContext}. Foco solicitado: ${userNotes}.${playerHint ? ' Jugador a analizar: ' + playerHint + '.' : ''} Fotogramas adjuntos: ${extracted.frames.length} (clip de ${extracted.durationSeconds || '?'} s).`,
         framesBase64: extracted.frames
       });
 
       if (edgeData && edgeData.ok) {
-        return edgeData;
+        return { framesAnalyzed: extracted.frames.length, clipSeconds: extracted.durationSeconds, ...edgeData };
       }
       if (edgeData && edgeData.limitReached) {
         return { ok: false, limitReached: true, error: edgeData.reply || edgeData.error || 'Has alcanzado tu límite de IA de hoy. Se reinicia a las 00:00 h.' };
@@ -2210,6 +2254,7 @@ Devuelve ESTRICTAMENTE un JSON válido con esta estructura:
         return {
           ok: true,
           framesAnalyzed: extracted.frames.length,
+          clipSeconds: extracted.durationSeconds,
           ...parsed
         };
       } catch (err) {

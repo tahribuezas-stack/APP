@@ -121,6 +121,25 @@
     new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'characterData') q.push(m.target); else m.addedNodes.forEach(function (n) { q.push(n); }); }); if (!sched) { sched = true; requestAnimationFrame(flush); setTimeout(function () { if (sched) flush(); }, 120); } }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
   function safe() { try { boot(); } catch (e) { document.documentElement.classList.add('kx-ok'); } }
+  /* P15 · Selector de vídeos fiable en el iPhone:
+     - los campos de archivo ocultos pasan a estar fuera de la pantalla (no display:none), que Safari de iOS trata peor;
+     - al abrir el selector se vacía el valor, así elegir el mismo vídeo otra vez también dispara «change»;
+     - los campos de vídeo aceptan también MOV y MP4 de forma explícita;
+     - kinetIsVideoFile() reconoce los vídeos que el iPhone entrega sin tipo (solo por la extensión). */
+  window.kinetIsVideoFile = function (f) { if (!f) return false; if (f.type && f.type.indexOf('video/') === 0) return true; return !f.type && /\.(mov|mp4|m4v|3gp|webm|avi|mkv|hevc)$/i.test(f.name || ''); };
+  function fixFileInputs(root) {
+    try {
+      (root || document).querySelectorAll('input[type="file"]').forEach(function (inp) {
+        if (inp.__kxFile) return; inp.__kxFile = 1;
+        if (inp.style.display === 'none') { inp.style.display = ''; inp.style.cssText += ';position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;'; inp.setAttribute('tabindex', '-1'); inp.setAttribute('aria-hidden', 'true'); }
+        var acc = inp.getAttribute('accept') || '';
+        if (/video\/\*/.test(acc) && !/quicktime/.test(acc)) inp.setAttribute('accept', acc + ',video/mp4,video/quicktime,.mov,.mp4,.m4v');
+      });
+    } catch (e) {}
+  }
+  document.addEventListener('click', function (e) { var t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'file') { try { t.value = ''; } catch (x) {} } }, true);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { fixFileInputs(); }); else fixFileInputs();
+  try { new MutationObserver(function () { fixFileInputs(); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
   /* Volver con «Atrás» (caché de ida y vuelta, sobre todo en iPhone): la página nunca debe quedar invisible */
   addEventListener('pageshow', function (e) { if (!e.persisted) return; try { document.documentElement.classList.add('kx-ok'); var bb = document.body, tr = bb.style.transition; bb.style.transition = 'none'; if (+getComputedStyle(bb).opacity < .1) bb.style.opacity = '1'; void bb.offsetWidth; bb.style.transition = tr; } catch (x) {} });
   if (document.readyState !== 'loading') safe(); else document.addEventListener('DOMContentLoaded', safe);
