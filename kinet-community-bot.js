@@ -93,6 +93,7 @@
       '.kcb-note{margin-top:7px;font-size:.56rem;color:#64748B;line-height:1.35;text-align:center}' +
       '@media (max-width:960px){.kcb-fab{right:12px;bottom:88px}.kcb-fab-txt{display:none}.kcb-fab{padding:9px}' +
       '.kcb-panel{right:8px;left:8px;bottom:8px;width:auto;max-width:none;height:min(78vh,640px);height:min(78dvh,640px);border-radius:18px}.kcb-input{font-size:16px}}' +
+      '@media (max-width:960px){.kcb-fab.kcb-top{position:static;right:auto;bottom:auto;z-index:auto;width:34px;height:34px;margin-left:6px;align-self:center;padding:0;gap:0;justify-content:center;border-radius:12px;flex:0 0 auto;box-shadow:none}.kcb-fab.kcb-top .kcb-fab-txt,.kcb-fab.kcb-top .kcb-fab-dot{display:none}.kcb-fab.kcb-top .kcb-fab-ico{width:100%;height:100%;border-radius:11px}}' +
       '@media (prefers-reduced-motion:reduce){.kcb-panel.kcb-open,.kcb-fab-dot,.kcb-typing i{animation:none}}';
     document.head.appendChild(st);
   }
@@ -113,6 +114,10 @@
     fab.setAttribute('aria-label', 'Abrir KINET AI, asistente de la comunidad');
     fab.innerHTML = '<span class="kcb-fab-ico">🤖</span><span class="kcb-fab-txt">Pregunta a KINET AI</span><span class="kcb-fab-dot"></span>';
     fab.addEventListener('click', function () { open(); });
+    // móvil: el botón va junto a las pestañas del muro («Para ti · Siguiendo · Recientes») y no flota encima de las publicaciones
+    // (en la barra de arriba de Comunidad ya no cabe)
+    var barra = window.innerWidth <= 960 && document.querySelector('.feed-algo-pills');
+    if (barra) { fab.classList.add('kcb-top'); barra.appendChild(fab); fab.__enBarra = true; }
 
     var panel = document.createElement('section');
     panel.className = 'kcb-panel'; panel.id = 'kcb-panel';
@@ -127,7 +132,7 @@
       '<div class="kcb-foot"><div class="kcb-row"><textarea class="kcb-input" id="kcb-input" rows="1" maxlength="500" placeholder="Escribe tu duda…" aria-label="Escribe tu pregunta"></textarea>' +
       '<button type="button" class="kcb-send" id="kcb-send" aria-label="Enviar">➤</button></div>' +
       '<div class="kcb-note">IA: puede equivocarse. No sustituye a un profesional sanitario ni a tu entrenador. Para planes personalizados usa tu Cuerpo Técnico IA.</div></div>';
-    document.body.appendChild(fab);
+    if (!fab.__enBarra) document.body.appendChild(fab);
     document.body.appendChild(panel);
     el = { fab: fab, panel: panel, body: panel.querySelector('#kcb-body'), input: panel.querySelector('#kcb-input'), send: panel.querySelector('#kcb-send'),
            quota: panel.querySelector('#kcb-quota'), ctx: panel.querySelector('#kcb-ctx'), ctxTxt: panel.querySelector('#kcb-ctx-txt') };
