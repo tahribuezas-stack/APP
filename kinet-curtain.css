@@ -159,9 +159,71 @@
     animation: kcTitle .6s .08s cubic-bezier(.16, 1, .3, 1) both;
 }
 .kc-sub::before { content: ''; flex: none; width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(var(--kc-rgb), .30); border-top-color: var(--kc-c); animation: kcSpin .8s linear infinite; }
-.kc-bar { width: min(250px, 62%); height: 4px; border-radius: 99px; background: rgba(255, 255, 255, .09); overflow: hidden; margin-top: 2px; }
-.kc-bar i { display: block; height: 100%; width: 42%; border-radius: 99px; background: linear-gradient(90deg, transparent, var(--kc-c), #fff); box-shadow: 0 0 10px var(--kc-c); animation: kcBar 1.15s ease-in-out infinite; }
-@keyframes kcBar { from { transform: translateX(-110%); } to { transform: translateX(260%); } }
+.kc-bar { position: relative; width: min(250px, 62%); height: 5px; border-radius: 99px; background: rgba(255, 255, 255, .09); overflow: hidden; margin-top: 2px; box-shadow: inset 0 0 0 1px rgba(var(--kc-rgb), .18); }
+/* D7: barra de progreso real (se llena en ~3,2 s, continúa en la página de llegada) + brillo que la recorre */
+.kc-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 99px; transform-origin: 0 50%; background: linear-gradient(90deg, rgba(var(--kc-rgb), .55), var(--kc-c) 70%, #fff); box-shadow: 0 0 10px var(--kc-c); animation: kcFill 3.2s cubic-bezier(.3, .1, .2, 1) both; }
+.kc-bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .75), transparent); mix-blend-mode: overlay; animation: kcBar 1.05s ease-in-out infinite; }
+@keyframes kcFill { 0% { transform: scaleX(.04); } 70% { transform: scaleX(.86); } 100% { transform: scaleX(1); } }
+@keyframes kcBar { from { transform: translateX(-110%); } to { transform: translateX(300%); } }
+
+/* =====================  D7 · ESCENA DEL DEPORTE ACTIVO  ===================== */
+/* Baloncesto: parqué, zonas, triples y aros */
+.kc-s-basket .kc-pitch { background: repeating-linear-gradient(90deg, rgba(var(--kc-rgb), .10) 0 13px, rgba(var(--kc-rgb), .03) 13px 26px), linear-gradient(160deg, rgba(58, 36, 16, .95), rgba(22, 13, 6, .96)); }
+.kc-ln.keyl, .kc-ln.keyr { top: 50px; width: 44px; height: 50px; }
+.kc-ln.keyl { left: -2px; border-left: 0; } .kc-ln.keyr { right: -2px; border-right: 0; }
+.kc-court { position: absolute; inset: 0; width: 100%; height: 100%; transform: translateZ(1px); pointer-events: none; overflow: visible; }
+.kc-court path { fill: none; stroke: rgba(255, 255, 255, .5); stroke-width: 2; }
+.kc-hoop { position: absolute; top: 65px; width: 16px; height: 16px; margin-top: -1px; border-radius: 50%; border: 2.5px solid #FB923C; box-shadow: 0 0 10px #FB923C; transform: translateZ(26px); }
+.kc-hoop.l { left: 6px; } .kc-hoop.r { right: 6px; }
+.kc-s-basket .kc-ball { background: radial-gradient(circle at 32% 28%, #FED7AA 0%, #F97316 55%, #9A3412 100%); box-shadow: 0 0 12px rgba(249, 115, 22, .9); }
+.kc-s-basket .kc-ball { animation-duration: .38s; }
+
+/* Boxeo / MMA: lona, cuerdas, postes y dos púgiles que se mueven y golpean */
+.kc-s-box .kc-pitch { border-radius: 4px; background: radial-gradient(circle at 50% 50%, rgba(var(--kc-rgb), .14), transparent 62%), linear-gradient(160deg, rgba(20, 26, 44, .97), rgba(8, 11, 20, .97)); }
+.kc-rope { position: absolute; border: 1.5px solid rgba(255, 255, 255, .55); border-radius: 3px; pointer-events: none; box-shadow: 0 0 6px rgba(var(--kc-rgb), .35); }
+.kc-rope.r1 { inset: 6px; transform: translateZ(14px); border-color: rgba(239, 68, 68, .75); }
+.kc-rope.r2 { inset: 6px; transform: translateZ(24px); }
+.kc-rope.r3 { inset: 6px; transform: translateZ(34px); border-color: rgba(59, 130, 246, .75); }
+.kc-post { position: absolute; width: 38px; height: 5px; margin: -2.5px 0 0 0; border-radius: 3px; background: linear-gradient(90deg, rgba(var(--kc-rgb), .35), var(--kc-c)); box-shadow: 0 0 10px var(--kc-c); transform-origin: 0 50%; transform: rotateY(-90deg); }
+.kc-post.p1 { left: 6px; top: 6px; background: linear-gradient(90deg, rgba(239, 68, 68, .35), #EF4444); box-shadow: 0 0 10px #EF4444; } .kc-post.p2 { left: 254px; top: 6px; }
+.kc-post.p3 { left: 6px; top: 144px; } .kc-post.p4 { left: 254px; top: 144px; background: linear-gradient(90deg, rgba(59, 130, 246, .35), #3B82F6); box-shadow: 0 0 10px #3B82F6; }
+.kc-ln.ringc { left: 50%; top: 50%; width: 70px; height: 70px; margin: -35px 0 0 -35px; border-radius: 50%; border-style: dashed; border-color: rgba(var(--kc-rgb), .45); animation: kcSpin 12s linear infinite; }
+.kc-fighter { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.kc-fighter .kc-dot { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; }
+.kc-fighter.me { animation: kcFightA 2.4s ease-in-out infinite; }
+.kc-fighter.rv { animation: kcFightB 2.4s ease-in-out infinite; }
+@keyframes kcFightA { 0%, 100% { transform: translate3d(92px, 84px, 0); } 30% { transform: translate3d(104px, 62px, 0); } 42% { transform: translate3d(122px, 70px, 0); } 52% { transform: translate3d(100px, 74px, 0); } 75% { transform: translate3d(86px, 96px, 0); } }
+@keyframes kcFightB { 0%, 100% { transform: translate3d(170px, 66px, 0); } 30% { transform: translate3d(160px, 88px, 0); } 42% { transform: translate3d(150px, 76px, 0); } 52% { transform: translate3d(164px, 72px, 0); } 75% { transform: translate3d(176px, 58px, 0); } }
+.kc-hit { position: absolute; left: 138px; top: 72px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid #fff; transform: translateZ(14px) scale(.2); opacity: 0; box-shadow: 0 0 16px var(--kc-c), inset 0 0 10px var(--kc-c); animation: kcHit 2.4s ease-out infinite; }
+@keyframes kcHit { 0%, 40% { opacity: 0; transform: translateZ(14px) scale(.2); } 44% { opacity: 1; } 60% { opacity: 0; transform: translateZ(14px) scale(1.5); } 100% { opacity: 0; } }
+
+/* Pádel / Tenis: pista azul, red levantada y peloteo por encima de la red */
+.kc-s-raqueta .kc-pitch { background: linear-gradient(160deg, rgba(16, 42, 78, .96), rgba(7, 18, 36, .97)); }
+.kc-ln.net { border-color: rgba(255, 255, 255, .85); }
+.kc-netw { position: absolute; left: 130px; top: -6px; bottom: -6px; width: 16px; transform-origin: 0 50%; transform: rotateY(-90deg); border-right: 2px solid #fff; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .55) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgba(255, 255, 255, .45) 0 1px, transparent 1px 5px); box-shadow: 0 0 10px rgba(255, 255, 255, .35); }
+.kc-ln.svcl { left: 64px; top: 0; bottom: 0; width: 0; border-width: 0 0 0 2px; }
+.kc-ln.svcr { left: 194px; top: 0; bottom: 0; width: 0; border-width: 0 0 0 2px; }
+.kc-ln.cen { left: 64px; right: 64px; top: calc(50% - 1px); height: 0; border-width: 2px 0 0 0; }
+.kc-s-raqueta .kc-rally { animation: kcRally 1.7s ease-in-out infinite; }
+@keyframes kcRally { 0%, 100% { transform: translate3d(54px, 56px, 0); } 50% { transform: translate3d(204px, 98px, 0); } }
+.kc-s-raqueta .kc-ball { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: radial-gradient(circle at 32% 28%, #fff 0%, #D9F99D 40%, #84CC16 100%); box-shadow: 0 0 12px rgba(190, 242, 100, .95); animation: kcArc .85s ease-in-out infinite alternate; }
+@keyframes kcArc { from { transform: translateZ(8px); } to { transform: translateZ(38px); } }
+
+/* Running: pista de tartán con calles y dos corredores dando la vuelta */
+.kc-s-run .kc-pitch { border-color: rgba(255, 255, 255, .35); background: radial-gradient(ellipse at 50% 50%, rgba(14, 44, 34, .95) 34%, transparent 35%), linear-gradient(160deg, rgba(70, 24, 18, .96), rgba(30, 10, 8, .97)); }
+.kc-track { position: absolute; inset: 0; width: 100%; height: 100%; transform: translateZ(1px); pointer-events: none; overflow: visible; }
+.kc-track rect { fill: none; stroke: rgba(255, 255, 255, .45); stroke-width: 1.4; }
+.kc-track .kc-lap { fill: none; stroke: var(--kc-c); stroke-width: 2.2; stroke-dasharray: 8 7; animation: kcDash .9s linear infinite; filter: drop-shadow(0 0 4px var(--kc-c)); }
+.kc-track .kc-goal { stroke: #fff; stroke-width: 3; stroke-dasharray: 3 3; }
+.kc-runner { position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; transform-style: preserve-3d;
+    background: radial-gradient(circle at 34% 28%, #fff 0%, var(--kc-c) 48%, rgba(var(--kc-rgb), .55) 100%); box-shadow: 0 0 14px var(--kc-c);
+    offset-path: path('M77 18 H183 A57 57 0 0 1 183 132 H77 A57 57 0 0 1 77 18 Z'); offset-rotate: 0deg; animation: kcLap 3.2s linear infinite; }
+.kc-runner.b { background: radial-gradient(circle at 34% 28%, #fff 0%, #EF4444 48%, rgba(239, 68, 68, .55) 100%); box-shadow: 0 0 14px #EF4444; animation-duration: 3.45s; animation-delay: -.35s; width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+@keyframes kcLap { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+/* Otros deportes: pizarra libre con conos */
+.kc-s-otros .kc-pitch { background: repeating-linear-gradient(0deg, rgba(var(--kc-rgb), .07) 0 1px, transparent 1px 25px), repeating-linear-gradient(90deg, rgba(var(--kc-rgb), .07) 0 1px, transparent 1px 26px), linear-gradient(160deg, rgba(20, 26, 40, .96), rgba(8, 11, 20, .97)); }
+.kc-cone { position: absolute; width: 0; height: 0; margin: -10px 0 0 -7px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 14px solid #F59E0B; filter: drop-shadow(0 0 6px rgba(245, 158, 11, .8)); transform: translateZ(8px) rotateX(-90deg); transform-origin: 50% 100%; }
 
 @media (min-width: 1100px) and (min-height: 700px) {
     .kc-scene { --kcs: 1.28; margin: 34px 0 22px; }
@@ -173,8 +235,9 @@
 @media (prefers-reduced-motion: reduce) {
     .kc *, .kc *::before, .kc *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
     .kc-pitch { animation: none; }
+    .kc-bar i { animation: none; transform: none; }
 }
 
 /* rendimiento: capas propias para lo que se anima */
-.kc-pitch, .kc-ballw, .kc-float, .kc-scan, .kc-glow, .kc-bar i, .kc-scene { will-change: transform; }
+.kc-pitch, .kc-ballw, .kc-float, .kc-scan, .kc-glow, .kc-bar i, .kc-scene, .kc-fighter, .kc-runner { will-change: transform; }
 .kc-title, .kc-sub { backface-visibility: hidden; }

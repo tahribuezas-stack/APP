@@ -581,46 +581,84 @@
         .kinet-athlete-card.chains-locked .kinet-card-chains-overlay {
             opacity: 1;
         }
+        /* D10 · cadenas finas con fundido en los extremos + candado de cristal: presentes pero discretos */
+        .kinet-card-chains-overlay::before {
+            content: ''; position: absolute; inset: 0; pointer-events: none;
+            background: radial-gradient(120% 80% at 50% 50%, rgba(4, 6, 10, 0.34) 0%, rgba(4, 6, 10, 0.12) 55%, transparent 80%);
+        }
         .kinet-chains-svg {
             position: absolute;
             inset: -8%;
             width: 116%;
             height: 116%;
-            opacity: 0.38;
-            filter: drop-shadow(0 3px 8px rgba(0,0,0,0.8));
-            transition: opacity 0.28s ease, filter 0.28s ease;
+            opacity: 0.4;
+            filter: drop-shadow(0 0 3px rgba(var(--role-rgb), 0.45));
+            transition: opacity 0.35s ease, filter 0.35s ease;
         }
+        .kinet-lock-glint {
+            position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit;
+        }
+        .kinet-lock-glint::after {
+            content: ''; position: absolute; top: -20%; bottom: -20%; width: 38%; left: -60%;
+            background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.07) 45%, rgba(var(--role-rgb), 0.10) 52%, transparent 60%);
+            animation: kinetLockGlint 5.5s ease-in-out infinite;
+        }
+        @keyframes kinetLockGlint { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(460%); } }
 
-        /* CANDADO PURO TRANSLÚCIDO EN EL CENTRO (SIN CAJA NI BORDE EXTERIOR) */
         .kinet-center-padlock-btn {
             pointer-events: auto;
             position: relative;
             z-index: 30;
+            display: flex; flex-direction: column; align-items: center; gap: 7px;
             background: transparent !important;
             border: none !important;
-            outline: none !important;
+            outline: none;
             box-shadow: none !important;
-            padding: 8px;
+            padding: 6px;
             cursor: pointer;
             color: var(--role-color);
-            opacity: 0.68;
-            filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 14px rgba(var(--role-rgb), 0.45));
-            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.26s ease, filter 0.28s ease;
+            -webkit-tap-highlight-color: transparent;
         }
-        .kinet-center-padlock-btn svg {
-            width: 56px;
-            height: 56px;
-            display: block;
-            overflow: visible;
+        .kinet-center-padlock-btn:focus-visible .kinet-lock-disc { outline: 2px solid #fff; outline-offset: 3px; }
+        .kinet-lock-disc {
+            position: relative; width: 54px; height: 54px; border-radius: 50%;
+            display: grid; place-items: center;
+            background: radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.10), rgba(6, 9, 15, 0.62) 62%);
+            -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+            border: 1px solid rgba(var(--role-rgb), 0.55);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(var(--role-rgb), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease, border-color 0.28s ease;
         }
-        .kinet-center-padlock-btn:hover {
-            transform: scale(1.26);
-            opacity: 0.98;
-            filter: drop-shadow(0 0 22px var(--role-color)) drop-shadow(0 0 36px rgba(var(--role-rgb), 0.85));
+        .kinet-lock-disc::after {
+            content: ''; position: absolute; inset: -1px; border-radius: 50%;
+            border: 1px solid rgba(var(--role-rgb), 0.45);
+            animation: kinetLockRing 2.8s ease-out infinite; pointer-events: none;
         }
-        .kinet-center-padlock-btn:hover ~ .kinet-chains-svg {
-            opacity: 0.62;
-            filter: drop-shadow(0 0 12px var(--role-color));
+        @keyframes kinetLockRing { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.55); opacity: 0; } }
+        .kinet-lock-disc svg { width: 22px; height: 22px; display: block; filter: drop-shadow(0 0 6px rgba(var(--role-rgb), 0.6)); }
+        .kinet-lock-label {
+            font-family: 'JetBrains Mono', monospace; font-size: 0.5rem; font-weight: 700; letter-spacing: 0.24em;
+            color: rgba(255, 255, 255, 0.78); padding: 3px 9px 3px 11px; border-radius: 99px;
+            background: rgba(4, 6, 10, 0.55); border: 1px solid rgba(var(--role-rgb), 0.28);
+            -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+        }
+        .kinet-center-padlock-btn:hover .kinet-lock-disc {
+            transform: scale(1.08);
+            border-color: var(--role-color);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 26px rgba(var(--role-rgb), 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        }
+        .kinet-card-chains-overlay:has(.kinet-center-padlock-btn:hover) .kinet-chains-svg { opacity: 0.45; }
+        @media (prefers-reduced-motion: reduce) { .kinet-lock-glint::after, .kinet-lock-disc::after { animation: none; } }
+        /* D10 · en el móvil, «Descubrir mi KINET Card» nunca queda detrás de la barra inferior:
+           mientras la carta está a la vista y el botón caería bajo la barra, flota justo encima de ella */
+        @media (max-width: 960px) {
+            #btn-discover-card-main.kx-float {
+                position: fixed; left: 14px; right: 14px; width: auto !important; z-index: 60;
+                bottom: calc(var(--kx-nav-total, 62px) + 10px);
+                box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), 0 0 18px rgba(var(--role-rgb), 0.35);
+                animation: kxFloatIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+            }
+            @keyframes kxFloatIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         }
 
         .kinet-athlete-card.mystery-locked {
@@ -1094,7 +1132,7 @@
     <script src="kinet-api-config.js?v=47"></script>
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
 <link rel="stylesheet" href="kinet-fx.css?v=65">
-<script src="kinet-fx.js?v=56"></script>
+<script src="kinet-fx.js?v=57"></script>
 <script src="kinet-usage.js?v=48"></script>
     <script src="kinet-ads.js?v=39"></script>
 <link rel="stylesheet" href="kinet-mobile.css?v=48">
@@ -1225,7 +1263,7 @@
                 <div class="bento-grid">
                     <!-- COLUMNA IZQUIERDA: KINET CARD 3D -->
                     <div class="col-5">
-                        <div class="kinet-panel" style="height:100%; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div class="kinet-panel" id="kx-card-panel" style="height:100%; display:flex; flex-direction:column; justify-content:space-between;">
                             <div class="panel-head">
                                 <span class="panel-label" id="card-stage-instruction">CARTA INTERACTIVA 3D (PASA EL CURSOR)</span>
                                 <span style="font-family:'JetBrains Mono';font-size:0.66rem;color:var(--role-color);" id="card-mode-label">AI VERIFIED (??)</span>
@@ -1237,41 +1275,39 @@
                                     
                                     <!-- OVERLAY TRANSLÚCIDO CON CADENAS DE ESLABONES REALES (ESTILO IMAGEN 2) + CANDADO PURO SIN RECUADRO -->
                                     <div class="kinet-card-chains-overlay" id="card-chains-overlay">
-                                        <button type="button" class="kinet-center-padlock-btn" onclick="handleCenterPadlockClick(event)" title="Desbloquear con KINET PRO">
-                                            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                <!-- Arco superior del candado -->
-                                                <path d="M20 28V19C20 12.3726 25.3726 7 32 7C38.6274 7 44 12.3726 44 19V28" stroke="currentColor" stroke-width="5.2" stroke-linecap="round"/>
-                                                <!-- Cuerpo del candado translúcido sin caja exterior -->
-                                                <rect x="13" y="28" width="38" height="29" rx="8" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="4.2"/>
-                                                <!-- Ojo de la cerradura -->
-                                                <circle cx="32" cy="40" r="3.6" fill="#FFFFFF"/>
-                                                <path d="M32 43.5V49.5" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
-                                            </svg>
-                                        </button>
-
-                                        <svg class="kinet-chains-svg" viewBox="0 0 400 520" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+                                        <!-- D10 · cadenas finas y candado de cristal (sutil) -->
+                                        <svg class="kinet-chains-svg" viewBox="0 0 400 520" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                                             <defs>
-                                                <!-- Eslabón ovalado de frente + barra conectora de perfil (idéntico al vector de referencia) -->
-                                                <pattern id="realChainPattern" width="68" height="36" patternUnits="userSpaceOnUse">
-                                                    <!-- Sombra interior y anillo del eslabón abierto -->
-                                                    <rect x="4" y="5" width="40" height="26" rx="13" fill="none" stroke="rgba(255,255,255,0.68)" stroke-width="6.5"/>
-                                                    <rect x="4" y="5" width="40" height="26" rx="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-opacity="0.85"/>
-                                                    <!-- Eslabón de perfil que une un anillo con el siguiente -->
-                                                    <rect x="34" y="13.5" width="38" height="9" rx="4.5" fill="rgba(226,232,240,0.82)" stroke="rgba(15,23,42,0.85)" stroke-width="2"/>
-                                                    <line x1="38" y1="16.5" x2="68" y2="16.5" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.9" stroke-linecap="round"/>
+                                                <pattern id="realChainPattern" width="26" height="14" patternUnits="userSpaceOnUse">
+                                                    <rect x="2" y="3" width="15" height="8" rx="4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-opacity="0.9"/>
+                                                    <rect x="2.8" y="3.8" width="13.4" height="6.4" rx="3.2" fill="none" stroke="#FFFFFF" stroke-width="0.6" stroke-opacity="0.45"/>
+                                                    <line x1="14.5" y1="7" x2="27.5" y2="7" stroke="rgba(226,232,240,0.75)" stroke-width="2" stroke-linecap="round"/>
                                                 </pattern>
+                                                <linearGradient id="chainFade" x1="0" y1="0" x2="1" y2="0">
+                                                    <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+                                                    <stop offset="0.3" stop-color="#fff" stop-opacity="1"/>
+                                                    <stop offset="0.7" stop-color="#fff" stop-opacity="1"/>
+                                                    <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+                                                </linearGradient>
+                                                <mask id="chainMask"><rect x="-360" y="-10" width="720" height="20" fill="url(#chainFade)"/></mask>
                                             </defs>
                                             <g style="color: var(--role-color);">
-                                                <!-- Cadena diagonal 1 (Arriba-Izquierda a Abajo-Derecha) -->
-                                                <g transform="translate(200, 260) rotate(52.4)">
-                                                    <rect x="-360" y="-18" width="720" height="36" fill="url(#realChainPattern)"/>
-                                                </g>
-                                                <!-- Cadena diagonal 2 (Arriba-Derecha a Abajo-Izquierda) -->
-                                                <g transform="translate(200, 260) rotate(-52.4)">
-                                                    <rect x="-360" y="-18" width="720" height="36" fill="url(#realChainPattern)"/>
-                                                </g>
+                                                <g transform="translate(200, 260) rotate(52.4)"><rect x="-360" y="-7" width="720" height="14" fill="url(#realChainPattern)" mask="url(#chainMask)"/></g>
+                                                <g transform="translate(200, 260) rotate(-52.4)"><rect x="-360" y="-7" width="720" height="14" fill="url(#realChainPattern)" mask="url(#chainMask)"/></g>
                                             </g>
                                         </svg>
+                                        <span class="kinet-lock-glint" aria-hidden="true"></span>
+
+                                        <button type="button" class="kinet-center-padlock-btn" onclick="handleCenterPadlockClick(event)" title="Desbloquear con KINET PRO" aria-label="Carta bloqueada: desbloquear">
+                                            <span class="kinet-lock-disc">
+                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+                                                    <rect x="4.5" y="10.5" width="15" height="10" rx="2.6"/>
+                                                    <path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9"/>
+                                                    <path d="M12 14.6v2.2"/>
+                                                </svg>
+                                            </span>
+                                            <span class="kinet-lock-label">BLOQUEADA</span>
+                                        </button>
                                     </div>
 
                                     <div class="card-top-bar">
@@ -2411,6 +2447,41 @@
             document.getElementById('clips-counter-status').textContent = `${count} / 3 Micro-clips listos (Consumo total: 1.5 min de cuota)`;
         }
 
+        // D10 · botón «Descubrir mi KINET Card» siempre por encima de la barra inferior en el móvil
+        (function () {
+            let spacer = null, raf = 0;
+            function unfloat(btn) { if (btn.classList.contains('kx-float')) { btn.classList.remove('kx-float'); if (spacer) spacer.style.display = 'none'; } }
+            function upd() {
+                raf = 0;
+                const btn = document.getElementById('btn-discover-card-main'), panel = document.getElementById('kx-card-panel');
+                if (!btn || !panel) return;
+                const nav = document.querySelector('.mobile-bottom-nav');
+                const navVisible = nav && getComputedStyle(nav).display !== 'none' && window.innerWidth <= 960;
+                const hidden = getComputedStyle(btn).display === 'none' || btn.closest('[hidden]');
+                if (!navVisible || hidden) { unfloat(btn); return; }
+                if (!spacer) { spacer = document.createElement('div'); spacer.setAttribute('aria-hidden', 'true'); spacer.style.display = 'none'; btn.parentNode.insertBefore(spacer, btn); }
+                const floating = btn.classList.contains('kx-float');
+                const ref = (floating ? spacer : btn).getBoundingClientRect();
+                const navTop = nav.getBoundingClientRect().top, pr = panel.getBoundingClientRect();
+                const want = ref.bottom > navTop - 6 && pr.top < navTop - 140 && pr.bottom > navTop - 6;
+                if (want && !floating) { spacer.style.height = btn.offsetHeight + 'px'; spacer.style.display = 'block'; btn.classList.add('kx-float'); }
+                else if (!want && floating) unfloat(btn);
+            }
+            const ask = () => { if (!raf) raf = requestAnimationFrame(upd); };
+            window.addEventListener('scroll', ask, { passive: true });
+            window.addEventListener('resize', ask);
+            document.addEventListener('scroll', ask, { passive: true, capture: true });
+            if (document.readyState !== 'loading') setTimeout(ask, 300); else document.addEventListener('DOMContentLoaded', () => setTimeout(ask, 300));
+            setTimeout(ask, 1500);
+            window.kxCardCtaUpdate = ask;
+        })();
+
+        // Avisos con ventana KINET (D10): sustituyen a los avisos del navegador
+        function fichaAviso(titulo, texto, tipo) {
+            if (window.kinetAviso) { window.kinetAviso(titulo, texto, { tag: 'KINET CARD', tipo: tipo || 'error' }); return; }
+            alert(titulo + '\n\n' + texto);
+        }
+
         function triggerClipUpload(clipId) {
             pendingClipSlotId = clipId;
             const input = document.getElementById('hidden-clip-upload');
@@ -2421,7 +2492,7 @@
             if (!pendingClipSlotId) return;
             const f = input.files && input.files[0];
             if (!f) return;
-            if (!(window.kinetIsVideoFile ? window.kinetIsVideoFile(f) : /^video\//.test(f.type))) { alert('Selecciona un archivo de vídeo.'); input.value = ''; return; }
+            if (!(window.kinetIsVideoFile ? window.kinetIsVideoFile(f) : /^video\//.test(f.type))) { fichaAviso('Ese archivo no es un vídeo', 'Elige un clip de vídeo (MP4 o MOV) de tu galería o de tus archivos.', 'info'); input.value = ''; return; }
             uploadedClipFiles[pendingClipSlotId] = f;
             uploadedClipsMap[pendingClipSlotId] = true;
             input.value = '';
@@ -2437,11 +2508,11 @@
             const clips = activeSportSchema.requiredClips;
             const missing = clips.filter(c => !uploadedClipFiles[c.id]);
             if (missing.length) {
-                alert('Sube los ' + clips.length + ' clips requeridos antes de verificar. Faltan: ' + missing.map(c => c.id.toUpperCase()).join(', ') + '.');
+                fichaAviso('Faltan clips por subir', 'Sube los ' + clips.length + ' clips requeridos antes de verificar tu carta. Faltan: ' + missing.map(c => c.id.toUpperCase()).join(', ') + '.', 'info');
                 return;
             }
             if (!window.KinetAPIs || typeof window.KinetAPIs.analyzeTacticalVideoClip !== 'function') {
-                alert('El motor de IA no está disponible. Revisa tu clave en el botón "API IA" del Cuerpo Técnico.');
+                fichaAviso('La IA no está disponible', 'El análisis con IA no se ha podido cargar. Recarga la página y vuelve a intentarlo. No se ha descontado ningún minuto.');
                 return;
             }
             const hint = playerHintText();
@@ -2483,12 +2554,12 @@
                 }
             } catch (e) {
                 resetUi();
-                alert('No se pudo verificar tu carta: ' + e.message + '\nNo se ha descontado ningún minuto.');
+                fichaAviso('No se pudo verificar tu carta', (e && e.message ? e.message + '\n\n' : '') + 'No se ha descontado ningún minuto.');
                 return;
             }
             const agg = aggregateVerifiedCard(results);
-            if (!agg.found) { resetUi(); alert('La IA no te ha encontrado en ningún clip con la descripción «' + hint + '». Revisa tu dorsal o el color de tu camiseta, o sube clips donde se te vea mejor. No se ha descontado ningún minuto.'); return; }
-            if (agg.seen < 2) { resetUi(); alert('Con estos clips no hay material suficiente para puntuar tu carta (solo se ha podido valorar ' + agg.seen + ' de 6 atributos). Sube clips más largos (30-60 s) donde se te vea bien en varias acciones. No se ha descontado ningún minuto.'); return; }
+            if (!agg.found) { resetUi(); fichaAviso('No te hemos encontrado en los clips', 'La IA no te ha visto en ningún clip con la descripción «' + hint + '». Revisa tu dorsal o el color de tu camiseta, o sube clips donde se te vea mejor.\n\nNo se ha descontado ningún minuto.', 'info'); return; }
+            if (agg.seen < 2) { resetUi(); fichaAviso('Falta material para puntuar', 'Con estos clips solo se ha podido valorar ' + agg.seen + ' de 6 atributos. Sube clips más largos (30-60 s) donde se te vea bien en varias acciones.\n\nNo se ha descontado ningún minuto.', 'info'); return; }
             const prevStats = (() => { try { return JSON.parse(localStorage.getItem('kinet_custom_card_stats') || 'null'); } catch (e) { return null; } })();
             const finalStats = agg.stats.map((v, i) => v !== null ? v : ((Array.isArray(prevStats) && isFinite(+prevStats[i])) ? +prevStats[i] : 50));
             const pcts = [0, 0, 0]; let pc = 0;
@@ -2621,7 +2692,7 @@
         }
         function kinetPdfFail(e, what) {
             console.error('[KINET PDF]', e);
-            alert('No se pudo generar ' + what + '.\n\nMotivo: ' + ((e && e.message) || e) + '\n\nComprueba tu conexión y vuelve a intentarlo.');
+            fichaAviso('No se pudo generar ' + what, 'Motivo: ' + ((e && e.message) || e) + '\n\nComprueba tu conexión y vuelve a intentarlo.');
         }
         function kinetAthleteBrief() {
             const g = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
@@ -2796,6 +2867,6 @@
                 if (typeof refreshVideoQuotaUI === 'function') refreshVideoQuotaUI();
             });
     </script>
-<script src="/kinet-pulido-app.js?v=10" defer></script>
+<script src="/kinet-pulido-app.js?v=11" defer></script>
 </body>
 </html>

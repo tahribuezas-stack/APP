@@ -358,3 +358,74 @@
   function go() { luego(400); setTimeout(function () { luego(0); }, 1800); document.addEventListener('click', function () { luego(350); }, true); }
   if (document.readyState !== 'loading') go(); else document.addEventListener('DOMContentLoaded', go);
 })();
+
+/* ===== Ventana de aviso KINET (D10/D12): sustituye a los avisos del navegador (alert).
+   window.kinetAviso(titulo, texto, { tag: 'KINET CARD', tipo: 'error' | 'info' | 'ok', boton: 'Entendido' }) ===== */
+(function () {
+  'use strict';
+  if (window.kinetAviso) return;
+  var CSS = '' +
+    '.kxa-ov{position:fixed;inset:0;z-index:100050;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(2,4,8,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .22s ease}' +
+    '.kxa-ov.on{opacity:1;pointer-events:auto}' +
+    '.kxa-box{--a:var(--role-color,#00FF88);--ar:var(--role-rgb,0,255,136);position:relative;width:100%;max-width:420px;box-sizing:border-box;padding:18px 18px 16px;border-radius:18px;background:linear-gradient(160deg,rgba(14,19,30,.97),rgba(6,9,15,.98));border:1px solid rgba(var(--ar),.42);box-shadow:0 24px 60px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.03) inset,0 0 34px rgba(var(--ar),.14);color:#E2E8F0;font-family:Inter,system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .28s cubic-bezier(.16,1,.3,1)}' +
+    '.kxa-ov.on .kxa-box{transform:none}' +
+    '.kxa-box.err{--a:#F87171;--ar:248,113,113}' +
+    '.kxa-box::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--a),transparent);opacity:.8}' +
+    '.kxa-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}' +
+    '.kxa-ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--a);background:rgba(var(--ar),.10);border:1px solid rgba(var(--ar),.38);box-shadow:0 0 16px rgba(var(--ar),.18)}' +
+    '.kxa-ico svg{width:19px;height:19px}' +
+    '.kxa-tag{display:block;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.6rem;letter-spacing:.12em;color:var(--a);text-transform:uppercase}' +
+    '.kxa-t{margin:3px 0 0;font-family:Orbitron,Inter,sans-serif;font-size:.92rem;font-weight:900;letter-spacing:.02em;line-height:1.3;color:#fff}' +
+    '.kxa-p{margin:0 0 16px;font-size:.84rem;line-height:1.55;color:#CBD5E1;white-space:pre-line}' +
+    '.kxa-actions{display:flex;justify-content:flex-end;gap:8px}' +
+    '.kxa-btn{appearance:none;-webkit-appearance:none;border:0;cursor:pointer;min-height:42px;padding:10px 18px;border-radius:12px;font-family:Inter,sans-serif;font-size:.8rem;font-weight:800;color:#04060A;background:var(--role-gradient,linear-gradient(135deg,#00FF88,#00cc6a));box-shadow:0 0 16px rgba(var(--role-rgb,0,255,136),.3)}' +
+    '.kxa-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
+    '@media (max-width:640px){.kxa-ov{align-items:flex-end;padding:0}.kxa-box{max-width:none;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}.kxa-btn{width:100%}}' +
+    '@media (prefers-reduced-motion:reduce){.kxa-ov,.kxa-box{transition:none}}';
+  var ICO = {
+    error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg>'
+  };
+  var ov, last;
+  function build() {
+    if (!document.getElementById('kxa-style')) { var st = document.createElement('style'); st.id = 'kxa-style'; st.textContent = CSS; document.head.appendChild(st); }
+    ov = document.createElement('div');
+    ov.className = 'kxa-ov'; ov.setAttribute('role', 'alertdialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = '<div class="kxa-box"><div class="kxa-head"><span class="kxa-ico"></span><div><span class="kxa-tag"></span><h3 class="kxa-t"></h3></div></div><p class="kxa-p"></p><div class="kxa-actions"><button type="button" class="kxa-btn"></button></div></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    ov.querySelector('.kxa-btn').addEventListener('click', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ov.classList.contains('on')) close(); });
+    document.body.appendChild(ov);
+  }
+  function close() { if (!ov) return; ov.classList.remove('on'); try { if (last && last.focus) last.focus(); } catch (e) {} }
+  window.kinetAviso = function (titulo, texto, o) {
+    o = o || {};
+    if (!document.body) { try { window.alert((titulo ? titulo + '\n\n' : '') + (texto || '')); } catch (e) {} return; }
+    if (!ov) build();
+    var tipo = o.tipo || 'info';
+    var box = ov.querySelector('.kxa-box');
+    box.className = 'kxa-box' + (tipo === 'error' ? ' err' : '');
+    ov.querySelector('.kxa-ico').innerHTML = ICO[tipo] || ICO.info;
+    ov.querySelector('.kxa-tag').textContent = o.tag || 'KINET OS';
+    ov.querySelector('.kxa-t').textContent = titulo || '';
+    var pe = ov.querySelector('.kxa-p'); pe.textContent = texto || ''; pe.style.display = texto ? '' : 'none';
+    ov.querySelector('.kxa-btn').textContent = o.boton || 'Entendido';
+    last = document.activeElement;
+    void ov.offsetWidth; ov.classList.add('on');
+    if (window.matchMedia && matchMedia('(hover: hover)').matches) setTimeout(function () { var b = ov.querySelector('.kxa-btn'); if (b) b.focus(); }, 60);
+  };
+  /* Los avisos del navegador que quedan en la app (alert) salen con la ventana KINET.
+     confirm() y prompt() no se tocan: necesitan respuesta inmediata. */
+  var nativeAlert = window.alert;
+  window.kinetAlertNativo = function (m) { try { nativeAlert.call(window, m); } catch (e) {} };
+  window.alert = function (m) {
+    var t = String(m == null ? '' : m).replace(/\r/g, '').trim();
+    if (!document.body) { window.kinetAlertNativo(t); return; }
+    var titulo = 'Aviso', texto = t, partes = t.split(/\n+/);
+    if (partes.length > 1 && partes[0].length <= 80) { titulo = partes[0].replace(/[.:]\s*$/, ''); texto = partes.slice(1).join('\n'); }
+    else if (t.length <= 80) { titulo = t.replace(/\.\s*$/, ''); texto = ''; }
+    var err = /no se (ha )?pudo|error|fall[óo]|no est[áa] disponible|no se puede/i.test(t);
+    window.kinetAviso(titulo, texto, { tipo: err ? 'error' : 'info' });
+  };
+})();

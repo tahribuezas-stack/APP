@@ -12,7 +12,9 @@
   'use strict';
   if (window.KXLow) return;
   var H = document.documentElement, active = false;
-  function calm(a) { try { var t = a.effect && a.effect.getTiming && a.effect.getTiming(); if (t && t.iterations === Infinity) a.cancel(); } catch (e) {} }
+  // la pantalla de carga (.kc, cortina del Analizador) NO se para: es un indicador de carga y dura 2-3 s (D7)
+  function keep(a) { try { var el = a.effect && a.effect.target; return !!(el && el.closest && el.closest('.kc')); } catch (e) { return false; } }
+  function calm(a) { try { var t = a.effect && a.effect.getTiming && a.effect.getTiming(); if (t && t.iterations === Infinity && !keep(a)) a.cancel(); } catch (e) {} }
   function sweep() { try { if (document.getAnimations) document.getAnimations().forEach(calm); } catch (e) {} }
   function on() {
     if (active) return; active = true; H.classList.add('kx-low');

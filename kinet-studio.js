@@ -427,7 +427,7 @@
     ov.dataset.target = id; ov.classList.add('open');
     $('ks-text-ok').onclick = async function () {
       var t = $('ks-text-input').value.trim(); if (!t) return;
-      if (window.KinetModeration) { var m = KinetModeration.checkText(t); if (!m.ok) { alert(m.message); return; } }
+      if (window.KinetModeration) { var m = KinetModeration.checkText(t); if (!m.ok) { if (window.kinetAviso) window.kinetAviso('Texto no permitido', m.message, { tag: 'KINET STUDIO', tipo: 'error' }); else alert(m.message); return; } }
       var pos = (ov.querySelector('button[data-pos].active') || {}).dataset; var col = (ov.querySelector('button[data-col].active') || {}).dataset;
       var c = await compose(KS.items[ov.dataset.target], { text: t, pos: pos && pos.pos, color: col && col.col });
       ov.classList.remove('open');
