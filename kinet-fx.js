@@ -377,13 +377,15 @@
       if (room(om) > 40) return om;
       var d = document.scrollingElement || doc; return room(d) > 40 ? d : null;
     }
+    var updRaf = 0, lastP = '';
+    function updSoon() { if (!updRaf) updRaf = requestAnimationFrame(function () { updRaf = 0; upd(); }); }   // fluidez (P9): como mucho una vez por fotograma
     function upd() {
       var el = scroller();
       if (!el) { bar.classList.remove('on', 'full'); return; }
       var max = room(el), p = Math.max(0, Math.min(1, el.scrollTop / max));
-      bar.classList.add('on'); bar.style.setProperty('--p', p.toFixed(4)); bar.classList.toggle('full', p > .985);
+      var ps = p.toFixed(4); bar.classList.add('on'); if (ps !== lastP) { lastP = ps; bar.style.setProperty('--p', ps); } bar.classList.toggle('full', p > .985);
     }
-    document.addEventListener('scroll', upd, { passive: true, capture: true });
+    document.addEventListener('scroll', updSoon, { passive: true, capture: true });
     window.addEventListener('resize', upd, { passive: true });
     setInterval(function () { if (!document.hidden) upd(); }, 1500);   // el contenido llega tarde: recalcula
     setTimeout(upd, 700);   // (antes se medía al arrancar y forzaba un cálculo de layout justo durante la entrada)
@@ -394,13 +396,23 @@
     if (!ws || !om) return;
     var BLOCK = '.drawer,.modal,.pal,[class*="modal"],[class*="overlay"],[class*="drawer"],.kc,select,textarea,input,[contenteditable]';
     function target() { return ws.scrollHeight - ws.clientHeight > 4 ? ws : null; }
+    // fluidez (P9): escuchador PASIVO. Antes era no pasivo sobre toda la zona principal y el navegador tenía que esperar al
+    // JavaScript antes de mover cualquier lista con la rueda. Fuera del contenido no hay nada más que se desplace (el marco
+    // es fijo), así que basta con mover el contenido; si hay una lista propia que puede moverse, se deja que se mueva ella.
+    function canScroll(el, dy) {
+      for (; el && el !== om && el !== document.body; el = el.parentElement) {
+        if (el.scrollHeight - el.clientHeight > 2) { var oy = getComputedStyle(el).overflowY; if ((oy === 'auto' || oy === 'scroll') && (dy > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 0)) return true; }
+      }
+      return false;
+    }
     om.addEventListener('wheel', function (e) {
       if (e.ctrlKey || e.defaultPrevented || !e.deltaY) return;
       var t = e.target; if (!t || ws.contains(t)) return;
       if (t.closest && t.closest(BLOCK)) return;
       var w = target(); if (!w) return;
-      w.scrollTop += e.deltaY * (e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? w.clientHeight : 1); e.preventDefault();
-    }, { passive: false });
+      if (canScroll(t, e.deltaY)) return;
+      w.scrollTop += e.deltaY * (e.deltaMode === 1 ? 34 : e.deltaMode === 2 ? w.clientHeight : 1);
+    }, { passive: true });
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       var a = document.activeElement; if (a && a !== document.body && a !== document.documentElement) return;

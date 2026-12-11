@@ -48,7 +48,7 @@
       '<span class="lb">' + esc(tp.n) + '<small>' + cnt + '</small></span>';
     stage.appendChild(b);
     var r = RING[tp.id] || [tp.r === 0 ? 0 : 1, 0]; if (!RING[tp.id]) r[1] = ringCount[r[0]]++;
-    return { el: b, tp: tp, moon: moon ? b.querySelector('.pl-moon') : null, ring: r[0], idx: r[1], x: 0, y: 0, s: 0, o: 0, vx: 0, vy: 0, vs: 0, delay: 140 + i * 105, ph: Math.random() * TAU, ms: .0011 + Math.random() * .0007, lo: 1 };
+    return { el: b, tp: tp, lb: b.querySelector('.lb'), pc: {}, moon: moon ? b.querySelector('.pl-moon') : null, ring: r[0], idx: r[1], x: 0, y: 0, s: 0, o: 0, vx: 0, vy: 0, vs: 0, delay: 140 + i * 105, ph: Math.random() * TAU, ms: .0011 + Math.random() * .0007, lo: 1 };
   });
   var perRing = [0, 0]; nodes.forEach(function (n) { perRing[n.ring]++; });
   nodes.forEach(function (n) { n.a0 = (TAU * n.idx / perRing[n.ring]) + n.ring * .7 - 1.2; n.w = n.ring ? .000115 : .00021; });
@@ -194,21 +194,24 @@
     }
     n.o += (tg.o - n.o) * (1 - Math.exp(-dt * (mode === 'travel' ? 12 : 8)));
   }
+  /* fluidez (P9): solo se escribe en el estilo lo que cambia; la opacidad del rótulo va directa al rótulo (antes era una variable
+     heredada --lo en el planeta, que obligaba a recalcular y repintar todo el planeta en cada fotograma) */
+  function setSt(n, k, v) { if (n.pc[k] !== v) { n.pc[k] = v; n.el.style[k] = v; } }
   function paint(n, tg, now) {
-    var s = Math.max(0, n.s), st = n.el.style;
-    st.transform = 'translate3d(' + n.x.toFixed(1) + 'px,' + n.y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + s.toFixed(3) + ')';
-    st.opacity = Math.max(0, Math.min(1, n.o)).toFixed(2);
-    st.zIndex = n === selNode ? 40 : (tg.z || 1);
-    st.pointerEvents = (n.o < .3 || mode !== 'orbit') ? 'none' : '';
-    st.visibility = n.o < .01 && n.s < .05 ? 'hidden' : '';
-    if (mode === 'orbit' || mode === 'spin') { var lo = tg.dep === undefined ? 1 : Math.max(0, Math.min(1, (tg.dep - .28) / .3)); if (hov === n) lo = 1; n.lo += (lo - n.lo) * .12; st.setProperty('--lo', n.lo.toFixed(2)); }
+    var s = Math.max(0, n.s);
+    setSt(n, 'transform', 'translate3d(' + n.x.toFixed(1) + 'px,' + n.y.toFixed(1) + 'px,0) translate(-50%,-50%) scale(' + s.toFixed(3) + ')');
+    setSt(n, 'opacity', Math.max(0, Math.min(1, n.o)).toFixed(2));
+    setSt(n, 'zIndex', String(n === selNode ? 40 : (tg.z || 1)));
+    setSt(n, 'pointerEvents', (n.o < .3 || mode !== 'orbit') ? 'none' : '');
+    setSt(n, 'visibility', n.o < .01 && n.s < .05 ? 'hidden' : '');
+    if (mode === 'orbit' || mode === 'spin') { var lo = tg.dep === undefined ? 1 : Math.max(0, Math.min(1, (tg.dep - .28) / .3)); if (hov === n) lo = 1; n.lo += (lo - n.lo) * .12; var los = n.lo.toFixed(2); if (n.lb && n.plo !== los) { n.plo = los; n.lb.style.opacity = los; } }
     if (n.moon) {
       var ma = now * n.ms + n.ph, mx = Math.cos(ma) * NZ * .8, my = Math.sin(ma) * NZ * .28 - 4, front = Math.sin(ma) > 0, ms = .82 + .32 * (Math.sin(ma) * .5 + .5);
       n.moon.style.transform = 'translate(' + mx.toFixed(1) + 'px,' + my.toFixed(1) + 'px) scale(' + ms.toFixed(2) + ')'; n.moon.style.zIndex = front ? 4 : 0;
     }
   }
 
-  var running = false, scrollT = -1e5, fcount = 0;
+  var running = false, scrollT = -1e5, fcount = 0, coreO = '', coreT = '', wpS = '';
   addEventListener('scroll', function () { scrollT = performance.now(); }, { passive: true });
   function frame(now) {
     if (!running) return;
@@ -226,8 +229,9 @@
     for (var i = 0; i < nodes.length; i++) { var n = nodes[i], tg = target(n, now); spring(n, tg, dt); paint(n, tg, now); }
     var scr = now - scrollT < 140; if (!scr || (fcount++ & 1)) draw(now);   /* mientras se desplaza la página, el campo de partículas se redibuja a mitad de ritmo */
     var co = ((mode === 'orbit' || mode === 'spin') && live) ? (1 - wp) * (1 - spP * .85) : 0, cs = Math.max(0, Math.min(1, co)).toFixed(2), q = prj(0, 0, 0);
-    core.style.opacity = cs; core.style.transform = 'translate3d(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px,0) translate(-50%,-50%)';
-    stage.style.setProperty('--wp', wp.toFixed(3));
+    var ctf = 'translate3d(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px,0) translate(-50%,-50%)';
+    if (cs !== coreO) { coreO = cs; core.style.opacity = cs; } if (ctf !== coreT) { coreT = ctf; core.style.transform = ctf; }
+    var wps = wp.toFixed(3); if (wps !== wpS) { wpS = wps; stage.style.setProperty('--wp', wps); }
     requestAnimationFrame(frame);
   }
   function start() { if (running) return; running = true; last = 0; requestAnimationFrame(frame); }

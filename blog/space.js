@@ -20,7 +20,8 @@
   var ctx = cv.getContext('2d', { alpha: true });
   var W = 0, Hh = 0, DPR = 1, stars = [], N = 0;
   var warp = 0, warpT = 0, flash = 0, flashT = 0, col = [0, 255, 136], colT = [0, 255, 136];
-  var px = 0, py = 0, tx = 0, ty = 0, last = 0, running = false, over = false, navigating = false;
+  var px = 0, py = 0, tx = 0, ty = 0, last = 0, running = false, over = false, navigating = false, scrollT = -1e5;
+  addEventListener('scroll', function () { scrollT = performance.now(); }, { passive: true });
 
   function hex(c) {
     c = String(c || '').trim();
@@ -44,7 +45,7 @@
 
   function frame(now) {
     if (!running) return;
-    if (!warp && !warpT && flash < .01 && last && now - last < 30) { requestAnimationFrame(frame); return; }   /* en reposo basta con ~30 fps */
+    if (!warp && !warpT && flash < .01 && last && now - last < (now - scrollT < 180 ? 100 : 30)) { requestAnimationFrame(frame); return; }   /* en reposo basta con ~30 fps; mientras se desplaza la página, ~10 fps (P9: cada redibujo obligaba a recalcular el desenfoque de las tarjetas de cristal) */
     var dt = Math.min(48, now - (last || now)); last = now;
     /* suavizado hacia los objetivos */
     var k = 1 - Math.pow(.0016, dt / 1000);
@@ -95,6 +96,17 @@
   var liftTimer = 0;
   function setWarp(w, ms) { warpT = w; if (w > .3) { lift(true); clearTimeout(liftTimer); } else { clearTimeout(liftTimer); liftTimer = setTimeout(function () { lift(false); }, ms || 700); } start(); }
 
+  /* fluidez (P9): la página de destino se pide por adelantado (al tocar o pasar por el enlace, y al empezar el salto),
+     así se descarga mientras dura la animación y aparece antes */
+  var pre = {};
+  function prefetch(href) {
+    try {
+      var c = navigator.connection || {}; if (c.saveData) return;
+      var u = new URL(href, location.href); if (u.origin !== location.origin) return;
+      var nm = function (x) { return x.replace(/index\.html$/, ''); }, k = nm(u.pathname) + u.search; if (pre[k] || (k === nm(location.pathname) + location.search)) return; pre[k] = 1;
+      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u.href; l.as = 'document'; document.head.appendChild(l);
+    } catch (e) {}
+  }
   /* ───── API ───── */
   var api = {
     burst: function (color, ms) {
@@ -105,7 +117,7 @@
     go: function (url, color) {
       if (navigating) return; navigating = true;
       if (RM) { location.assign(url); return; }
-      colT = hex(color); try { sessionStorage.setItem('kb_warp', JSON.stringify({ c: color || '#00FF88', t: Date.now() })); } catch (e) {}
+      prefetch(url); colT = hex(color); try { sessionStorage.setItem('kb_warp', JSON.stringify({ c: color || '#00FF88', t: Date.now() })); } catch (e) {}
       H.classList.add('kb-warp-out'); flashT = H.classList.contains('kb-soft') ? .3 : .85; setWarp(1, 0);
       setTimeout(function () { location.assign(url); }, 560);
       setTimeout(function () { if (navigating) { navigating = false; H.classList.remove('kb-warp-out'); flashT = 0; setWarp(0, 400); } }, 4200);   /* por si la navegación no llega a ocurrir */
@@ -146,6 +158,13 @@
       }
     } else H.classList.remove('kb-arriving');
 
+    ['pointerover', 'touchstart', 'focusin'].forEach(function (ev) {
+      document.addEventListener(ev, function (e) {
+        var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+        var h = a.getAttribute('href') || ''; if (!h || h.charAt(0) === '#' || /^(mailto:|tel:|javascript:)/i.test(h) || /\.(pdf|zip|png|jpe?g|webp|svg|xml|txt|ico|webmanifest)(\?|$)/i.test(h)) return;
+        prefetch(a.href);
+      }, { passive: true, capture: true });
+    });
     /* todos los enlaces internos viajan */
     document.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
