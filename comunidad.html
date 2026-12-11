@@ -3675,9 +3675,15 @@
             setTimeout(() => document.getElementById('new-post-input')?.focus(), 100);
         }
 
+        // D17: preguntas con ventana KINET (si el pulido no está, la del navegador)
+        function kxPregunta(t, x, o) {
+            if (window.kinetPregunta) return window.kinetPregunta(t, x, o);
+            return Promise.resolve(o && o.campo ? prompt(t + '\n' + x, o.campo.valor || '') : confirm(t + '\n' + x));
+        }
+
         async function deleteOwnPost(postId, event) {
             if (event) event.stopPropagation();
-            if (!confirm('¿Seguro que deseas eliminar esta publicación de KINET Network™?')) return;
+            if (!(await kxPregunta('¿Eliminar tu publicación?', 'Desaparecerá del muro de KINET Network. No se puede deshacer.', { tipo: 'peligro', icono: 'borrar', ok: 'Eliminar', tag: 'COMUNIDAD' }))) return;
 
             const deletedMap = getDeletedPostIdsMap();
             deletedMap[postId] = true;
@@ -4744,7 +4750,7 @@
             updateUnreadBadgesUI();
         }
 
-        function toggleBlockActiveDmContact() {
+        async function toggleBlockActiveDmContact() {
             const person = findDirectoryPerson(currentDmContact);
             if (!person || person.isSystemChannel || person.isSupportChannel) {
                 alert('No puedes bloquear los canales oficiales del sistema KINET OS.');
@@ -4757,7 +4763,7 @@
             if (alreadyBlocked) {
                 list = list.filter(h => cleanHandleNormalized(h) !== norm);
             } else {
-                if (!confirm(`¿Seguro que deseas bloquear a ${person.shortName} (${kinetHandle(person.handle)})?\nNo podrá enviarte mensajes ni verás sus publicaciones.`)) return;
+                if (!(await kxPregunta(`¿Bloquear a ${person.shortName || person.name || kinetHandle(person.handle)}?`, `${kinetHandle(person.handle)} no podrá enviarte mensajes y dejarás de ver sus publicaciones. Puedes desbloquearlo cuando quieras.`, { tipo: 'peligro', icono: 'bloquear', ok: 'Bloquear', tag: 'MENSAJES' }))) return;
                 list.push(person.handle);
             }
             localStorage.setItem('kinet_blocked_handles', JSON.stringify(list));
@@ -4769,11 +4775,11 @@
             filterSocialFeed(true);
         }
 
-        function reportActiveDmContact() {
+        async function reportActiveDmContact() {
             const person = findDirectoryPerson(currentDmContact);
             if (!person) return;
             document.getElementById('dm-safety-dd')?.classList.remove('open');
-            const reason = prompt(`🚩 Denunciar a ${person.shortName} (${kinetHandle(person.handle)})\nIndica brevemente el motivo para el equipo de moderación de KINET OS:`, 'Spam o comportamiento inapropiado');
+            const reason = await kxPregunta(`Denunciar a ${person.shortName || person.name || kinetHandle(person.handle)}`, `Cuenta al equipo de moderación de KINET qué ha pasado con ${kinetHandle(person.handle)}.`, { tipo: 'peligro', icono: 'denunciar', ok: 'Enviar denuncia', tag: 'MODERACIÓN', campo: { valor: 'Spam o comportamiento inapropiado', placeholder: 'Motivo de la denuncia', max: 300 } });
             if (reason) {
                 alert(`✓ Reporte enviado al Centro de Seguridad de KINET OS sobre ${kinetHandle(person.handle)}. Si lo deseas, también puedes bloquearlo desde el menú ⋮.`);
             }
@@ -6856,7 +6862,7 @@
         window.staffModerateDeletePost = async function (postId, authorHandle, event) {
             if (event) event.stopPropagation();
             if (!isStaffModeratorOrAdmin()) return;
-            if (!confirm(`🛡️ [MODERACIÓN KINET OS] ¿Eliminar permanentemente esta publicación de ${authorHandle} en Supabase Cloud?`)) return;
+            if (!(await kxPregunta('¿Eliminar esta publicación?', `Se borrará para siempre la publicación de ${authorHandle} y nadie podrá volver a verla.`, { tipo: 'peligro', icono: 'borrar', ok: 'Eliminar', tag: 'MODERACIÓN KINET' }))) return;
 
             const deletedMap = getDeletedPostIdsMap();
             deletedMap[postId] = true;
@@ -6873,7 +6879,7 @@
         window.staffModerateBanUserFromFeed = async function (handle, authorName, event) {
             if (event) event.stopPropagation();
             if (!isStaffModeratorOrAdmin() || !handle) return;
-            const reason = prompt(`🛡️ [MODERACIÓN KINET OS] ¿Motivo de suspensión para ${authorName} (${handle})?`, 'Incumplimiento de normas de KINET Network');
+            const reason = await kxPregunta(`Suspender a ${authorName}`, `Escribe el motivo de la suspensión de ${handle}.`, { tipo: 'peligro', icono: 'bloquear', ok: 'Suspender', tag: 'MODERACIÓN KINET', campo: { valor: 'Incumplimiento de normas de KINET Network', placeholder: 'Motivo de la suspensión', max: 300 } });
             if (!reason) return;
             try {
                 if (window.KinetBackend && typeof window.KinetBackend.adminToggleBanUser === 'function') {
@@ -6882,7 +6888,7 @@
                 let blocked = getBlockedHandlesList();
                 if (!blocked.includes(handle)) blocked.push(handle);
                 localStorage.setItem('kinet_blocked_handles', JSON.stringify(blocked));
-                alert(`🚫 Usuario ${handle} suspendido en Supabase Cloud y ocultado del muro.`);
+                alert(`Usuario suspendido\n${handle} queda suspendido y sus publicaciones ya no salen en el muro.`);
                 filterSocialFeed(true);
                 if (currentInspectedPerson) closeUserProfileInspector();
             } catch (err) {
@@ -6898,7 +6904,7 @@
                     accountTier: tierToGrant,
                     bonusVideoMins: tierToGrant === 'club' ? 300 : 90
                 });
-                alert(`✓ Se ha activado el plan ${tierToGrant.toUpperCase()} en Supabase para ${handle}.`);
+                alert(`Plan activado\n${handle} tiene ya el plan ${tierToGrant.toUpperCase()}.`);
             } catch (err) {
                 alert('Error: ' + (err.message || err));
             }
@@ -7079,6 +7085,6 @@
         ['social-search-input', 'inline-dm-search', 'side-dm-search', 'modal-dm-search'].forEach(id => { const el = document.getElementById(id); if (el) { el.setAttribute('autocomplete', 'off'); el.setAttribute('name', 'kinet-search-' + id); } });
     })();
 </script>
-<script src="/kinet-pulido-app.js?v=11" defer></script>
+<script src="/kinet-pulido-app.js?v=12" defer></script>
 </body>
 </html>

@@ -3,8 +3,8 @@
    No toca lo que escriben las personas (publicaciones, mensajes, chats, campos de texto). */
 (function () {
   'use strict';
-  var EMO = /(?:[\u{1F300}-\u{1FAFF}☀-✔✖-➿⭐✅❌✨➕\u25B6\u25C0\u23E9-\u23FA\u2B05-\u2B07]️?(?:‍[\u{1F300}-\u{1FAFF}☀-➿]️?)*)\s?/gu;
-  var ONE = /^\s*((?:[\u{1F300}-\u{1FAFF}☀-✔✖-➿⭐✅❌✨➕\u25B6\u25C0\u23E9-\u23FA\u2B05-\u2B07]️?(?:‍[\u{1F300}-\u{1FAFF}☀-➿]️?)*))\s*$/u;
+  var EMO = /(?:(?:[\u{1F100}-\u{1F2FF}\u{1F300}-\u{1FAFF}☀-✔✖-➿⭐✅❌✨➕\u25B6\u25C0\u23E9-\u23FA\u2B05-\u2B07]️?|[\u2139\u2194-\u2199\u21A9\u21AA\u3030\u00A9]\uFE0F)(?:‍[\u{1F300}-\u{1FAFF}☀-➿]️?)*)\s?/gu;
+  var ONE = /^\s*((?:(?:[\u{1F100}-\u{1F2FF}\u{1F300}-\u{1FAFF}☀-✔✖-➿⭐✅❌✨➕\u25B6\u25C0\u23E9-\u23FA\u2B05-\u2B07]️?|[\u2139\u2194-\u2199\u21A9\u21AA\u3030\u00A9]\uFE0F)(?:‍[\u{1F300}-\u{1FAFF}☀-➿]️?)*))\s*$/u;
   var MAP = [[/Vestuario\s*&(amp;)?\s*Control Diario/g, 'Vestuario'], [/Ficha & KINET Card 3D/g, 'KINET Card'], [/Descubrir tu KINET Card \(Auditoría IA ~1\.5 min\)/g, 'Descubrir mi KINET Card · 1,5 min'], [/AI PRECISION\s*\/\/\s*/g, ''], [/([A-ZÁÉÍÓÚÑ0-9]{2,})\s&\s([A-ZÁÉÍÓÚÑ]{2,})/g, '$1 Y $2'], [/\s&\s/g, ' y '], [/™/g, ''], [/️/g, '']];
   /* contenido escrito por personas: publicaciones, mensajes, comentarios, chats */
   var UGC = /(post-card|post-body|post-text|post-content|caption|chat-messages|chat-msg|message|mensaje|msg-|-msg|bubble|burbuja|comment|coment|dm-thread|dm-msg|ugc|reply-text)/i;
@@ -104,6 +104,81 @@
     '⏱': '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4M12 2v3"/>', '⏳': '<path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/>',
     '⏲': '<circle cx="12" cy="13" r="8"/><path d="M12 13l3-3M12 5V3"/>', '⬆': '<path d="M12 20V5M5 12l7-7 7 7"/>', '⬇': '<path d="M12 4v15M5 12l7 7 7-7"/>', '⬅': '<path d="M20 12H5M12 5l-7 7 7 7"/>' };
   for (var k3 in IC3) if (!IC[k3]) IC[k3] = IC3[k3];
+  /* D14 (11 dic): emojis que no tenían icono y dejaban el cuadro vacío (medallas y brote de los onboardings, ✨, 🆔…) */
+  var IC4 = {
+    '✨': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+    '🥇': '<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
+    '🥈': '<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
+    '🥉': '<path d="M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"/><path d="M11 12 5.12 2.2"/><path d="m13 12 5.88-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
+    '🌱': '<path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/>',
+    '🧱': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 9v6"/><path d="M16 15v6"/><path d="M16 3v6"/><path d="M3 15h18"/><path d="M3 9h18"/><path d="M8 15v6"/><path d="M8 3v6"/>',
+    '🎉': '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17"/><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
+    '🎛': '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+    '🎧': '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+    '🥅': '<path d="M12 13V2l8 4-8 4"/><path d="M20.561 10.222a9 9 0 1 1-12.55-5.29"/><path d="M8.002 9.997a5 5 0 1 0 8.9 2.02"/>',
+    '⛰': '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+    '🧩': '<path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/>',
+    '🖐': '<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+    '🧬': '<path d="m10 16 1.5 1.5"/><path d="m14 8-1.5-1.5"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="m16.5 10.5 1 1"/><path d="m17 6-2.891-2.891"/><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="m20 9 .891.891"/><path d="M3.109 14.109 4 15"/><path d="m6.5 12.5 1 1"/><path d="m7 18 2.891 2.891"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/>',
+    '🪄': '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',
+    '🏓': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',
+    '🫁': '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',
+    '♻': '<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>',
+    '⏰': '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>',
+    '😴': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    '🪪': '<path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/>',
+    '💻': '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
+    '📶': '<path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/>',
+    '❐': '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    '🪟': '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/>',
+    '🍏': '<path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/>',
+    '🐧': '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+    '✎': '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+    '🎂': '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/>',
+    '💰': '<circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/>',
+    '🔐': '<circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/>',
+    '💨': '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',
+    '🎓': '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    '🤪': '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
+    '💭': '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+    '🏗': '<rect x="2" y="6" width="20" height="8" rx="1"/><path d="M17 14v7"/><path d="M7 14v7"/><path d="M17 3v3"/><path d="M7 3v3"/><path d="M10 14 2.3 6.3"/><path d="m14 6 7.7 7.7"/><path d="m8 6 8 8"/>',
+    '🎲': '<rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/>',
+    '🐙': '<line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+    '🥳': '<path d="M5.8 11.3 2 22l10.7-3.79"/><path d="M4 3h.01"/><path d="M22 8h.01"/><path d="M15 2h.01"/><path d="M22 20h.01"/><path d="m22 2-2.24.75a2.9 2.9 0 0 0-1.96 3.12c.1.86-.57 1.63-1.45 1.63h-.38c-.86 0-1.6.6-1.76 1.44L14 10"/><path d="m22 13-.82-.33c-.86-.34-1.82.2-1.98 1.11c-.11.7-.72 1.22-1.43 1.22H17"/><path d="m11 2 .33.82c.34.86-.2 1.82-1.11 1.98C9.52 4.9 9 5.52 9 6.23V7"/><path d="M11 13c1.93 1.93 2.83 4.17 2 5-.83.83-3.07-.07-5-2-1.93-1.93-2.83-4.17-2-5 .83-.83 3.07.07 5 2Z"/>',
+    '🔤': '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" x2="15" y1="20" y2="20"/><line x1="12" x2="12" y1="4" y2="20"/>',
+    '✉': '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+    '🥤': '<path d="m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8"/><path d="M5 8h14"/><path d="M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/><path d="m12 8 1-6h2"/>',
+    '🏷': '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+    '➡': '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    '☑': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m9 12 2 2 4-4"/>',
+    '🚶': '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+    '☀': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    '➤': '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+    '📎': '<path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/>',
+    '💶': '<path d="M4 10h12"/><path d="M4 14h9"/><path d="M19 6a7.7 7.7 0 0 0-5.2-2A7.9 7.9 0 0 0 6 12c0 4.4 3.5 8 7.8 8 2 0 3.8-.8 5.2-2"/>',
+    '🧭': '<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/>',
+    '♪': '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+    '🆔': '<path d="M16 10h2"/><path d="M16 14h2"/><path d="M6.17 15a3 3 0 0 1 5.66 0"/><circle cx="9" cy="11" r="2"/><rect x="2" y="5" width="20" height="14" rx="2"/>',
+    '✦': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+    '♂': '<circle cx="10" cy="14" r="6"/><path d="M14.3 9.7L21 3M15 3h6v6"/>',
+    'ℹ': '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+    '↔': '<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+    '↕': '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>',
+    '↩': '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>',
+    '↪': '<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>',
+    '↗': '<path d="M7 17L17 7M8 7h9v9"/>',
+    '↙': '<path d="M17 7L7 17M16 17H7V8"/>',
+    '↖': '<path d="M17 17L7 7M7 16V7h9"/>',
+    '↘': '<path d="M7 7l10 10M17 8v9H8"/>',
+    '〰': '<path d="M2 12c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/>',
+    '©': '<circle cx="12" cy="12" r="9"/><path d="M15 9.4a4 4 0 100 5.2"/>'
+  };
+  for (var k4 in IC4) if (!IC[k4]) IC[k4] = IC4[k4];
+  /* medallas: mismo icono con el color de su puesto */
+  var MEDAL = { '🥇': '#FACC15', '🥈': '#CBD5E1', '🥉': '#FB923C' };
+  /* si un emoji suelto no tiene icono propio, va un destello KINET: nunca un cuadro vacío */
+  var GEN = '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>';
+  window.kxIconMiss = window.kxIconMiss || [];
   /* puntos de color (estado): se quedan como un punto del mismo color */
   var DOT = { '🔴': '#F43F5E', '🟢': '#00FF88', '🟠': '#FB923C', '🔵': '#38BDF8', '🟡': '#FACC15', '🟣': '#A78BFA', '⚪': '#E5E7EB', '⚫': '#64748B' };
   function clean(t) { var o = t.replace(/▶️?/g, '▸').replace(/◀️?/g, '◂').replace(EMO, ''); MAP.forEach(function (m) { o = o.replace(m[0], m[1]); }); return o; }
@@ -117,7 +192,8 @@
     if (m) {
       var k = m[1].replace(/️/g, ''), b = Array.from(k)[0], d = IC[m[1]] || IC[k] || IC[k + '️'] || IC[b] || IC[b + '️'];
       if (DOT[b] && x.parentNode) { var dt = document.createElement('span'); dt.className = 'kx-dot'; dt.style.background = DOT[b]; x.parentNode.replaceChild(dt, x); return; }
-      if (d && x.parentNode) { var sp = document.createElement('span'); sp.className = 'kx-ic'; sp.innerHTML = SV(d); x.parentNode.replaceChild(sp, x); return; }
+      if (!d && x.parentNode) { d = GEN; if (window.kxIconMiss.indexOf(k) < 0) window.kxIconMiss.push(k); }
+      if (d && x.parentNode) { var sp = document.createElement('span'); sp.className = 'kx-ic'; if (MEDAL[b]) sp.style.color = MEDAL[b]; sp.innerHTML = SV(d); x.parentNode.replaceChild(sp, x); return; }
     }
     var c = clean(v); if (c !== v) x.nodeValue = c;
   }
@@ -415,8 +491,58 @@
     void ov.offsetWidth; ov.classList.add('on');
     if (window.matchMedia && matchMedia('(hover: hover)').matches) setTimeout(function () { var b = ov.querySelector('.kxa-btn'); if (b) b.focus(); }, 60);
   };
+  /* D17 (11 dic): preguntas con la ventana KINET en vez de confirm()/prompt() del navegador.
+     window.kinetPregunta(titulo, texto, { tag, tipo: 'peligro' | 'info', icono: 'borrar' | 'bloquear' | 'denunciar', ok: 'Eliminar', cancelar: 'Cancelar', campo: { valor, placeholder, max } })
+     → Promise: true/false; con «campo», el texto escrito o null si se cancela. */
+  var PCSS = '.kxa-btn.sec{color:#CBD5E1;background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.28);box-shadow:none}' +
+    '.kxa-btn.sec:hover{background:rgba(148,163,184,.14)}' +
+    '.kxa-box.err .kxa-btn.ok{color:#fff;background:linear-gradient(135deg,#EF4444,#B91C1C);box-shadow:0 0 16px rgba(248,113,113,.32)}' +
+    '.kxa-in{display:block;width:100%;box-sizing:border-box;margin:0 0 16px;padding:11px 13px;border-radius:12px;border:1px solid rgba(var(--ar),.32);background:rgba(2,6,12,.7);color:#F1F5F9;font:500 16px/1.4 Inter,system-ui,sans-serif;outline:none;resize:none}' +
+    '.kxa-in:focus{border-color:var(--a);box-shadow:0 0 0 3px rgba(var(--ar),.15)}' +
+    '@media (max-width:640px){.kxa-actions.two{flex-direction:column-reverse}}';
+  var ICO_P = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6M14 11v6"/></svg>';
+  var ICO_B = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>';
+  var ICO_F = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 8 2a6 6 0 0 0 3.6-1.2 1 1 0 0 1 1.4.9V14a1 1 0 0 1-.4.8A6 6 0 0 1 17 16c-3 0-5-2-8-2a6 6 0 0 0-5 1.8"/></svg>';
+  window.kinetPregunta = function (titulo, texto, o) {
+    o = o || {};
+    return new Promise(function (resolve) {
+      if (!document.body) { resolve(o.campo ? window.prompt(titulo, o.campo.valor || '') : window.confirm(titulo)); return; }
+      if (!document.getElementById('kxa-style')) { var st = document.createElement('style'); st.id = 'kxa-style'; st.textContent = CSS; document.head.appendChild(st); }
+      if (!document.getElementById('kxa-style-p')) { var sp = document.createElement('style'); sp.id = 'kxa-style-p'; sp.textContent = PCSS; document.head.appendChild(sp); }
+      var peligro = o.tipo === 'peligro', prev = document.activeElement, done = false;
+      var q = document.createElement('div');
+      q.className = 'kxa-ov'; q.setAttribute('role', 'alertdialog'); q.setAttribute('aria-modal', 'true');
+      q.innerHTML = '<div class="kxa-box' + (peligro ? ' err' : '') + '"><div class="kxa-head"><span class="kxa-ico"></span><div><span class="kxa-tag"></span><h3 class="kxa-t"></h3></div></div><p class="kxa-p"></p>' +
+        (o.campo ? '<textarea class="kxa-in" rows="2"></textarea>' : '') +
+        '<div class="kxa-actions two"><button type="button" class="kxa-btn sec"></button><button type="button" class="kxa-btn ok"></button></div></div>';
+      q.querySelector('.kxa-ico').innerHTML = o.icono === 'borrar' ? ICO_P : o.icono === 'bloquear' ? ICO_B : o.icono === 'denunciar' ? ICO_F : peligro ? ICO.error : ICO.info;
+      q.querySelector('.kxa-tag').textContent = o.tag || 'KINET OS';
+      q.querySelector('.kxa-t').textContent = titulo || '';
+      var pe = q.querySelector('.kxa-p'); pe.textContent = texto || ''; pe.style.display = texto ? '' : 'none';
+      var bOk = q.querySelector('.kxa-btn.ok'), bNo = q.querySelector('.kxa-btn.sec'), inp = q.querySelector('.kxa-in');
+      bOk.textContent = o.ok || 'Aceptar'; bNo.textContent = o.cancelar || 'Cancelar';
+      if (inp) { inp.value = o.campo.valor || ''; if (o.campo.placeholder) inp.placeholder = o.campo.placeholder; inp.maxLength = o.campo.max || 300; }
+      function fin(v) {
+        if (done) return; done = true;
+        document.removeEventListener('keydown', key, true);
+        q.classList.remove('on'); setTimeout(function () { if (q.parentNode) q.parentNode.removeChild(q); }, 260);
+        try { if (prev && prev.focus) prev.focus(); } catch (e) {}
+        resolve(v);
+      }
+      function si() { if (inp) { var t = inp.value.trim(); if (!t) { inp.focus(); return; } fin(t); } else fin(true); }
+      function no() { fin(inp ? null : false); }
+      function key(e) { if (e.key === 'Escape') { e.preventDefault(); no(); } else if (e.key === 'Enter' && inp && !e.shiftKey) { e.preventDefault(); si(); } }
+      bOk.addEventListener('click', si); bNo.addEventListener('click', no);
+      q.addEventListener('click', function (e) { if (e.target === q) no(); });
+      document.addEventListener('keydown', key, true);
+      document.body.appendChild(q);
+      void q.offsetWidth; q.classList.add('on');
+      var pc = window.matchMedia && matchMedia('(hover: hover)').matches;
+      setTimeout(function () { if (inp && pc) { inp.focus(); inp.select(); } else if (pc) (peligro ? bNo : bOk).focus(); }, 60);
+    });
+  };
   /* Los avisos del navegador que quedan en la app (alert) salen con la ventana KINET.
-     confirm() y prompt() no se tocan: necesitan respuesta inmediata. */
+     confirm() y prompt() del navegador ya no se usan en la app: kinetPregunta. */
   var nativeAlert = window.alert;
   window.kinetAlertNativo = function (m) { try { nativeAlert.call(window, m); } catch (e) {} };
   window.alert = function (m) {
