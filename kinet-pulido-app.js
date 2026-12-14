@@ -555,3 +555,28 @@
     window.kinetAviso(titulo, texto, { tipo: err ? 'error' : 'info' });
   };
 })();
+
+/* D20 · Icono de la pestaña: el mismo dibujo de la K que /icons/favicon.svg (degradado, esquinas de 26),
+   con el color del rol, el acento del Despacho o el arcoíris. Una sola función para todas las páginas:
+   window.kinetFavicon('#RRGGBB'). Solo cambia los rel="icon": el apple-touch-icon y el manifest no se tocan. */
+(function () {
+  var last = '';
+  function hex6(c) {
+    c = String(c || '').trim();
+    if (/^#[0-9a-f]{3}$/i.test(c)) c = '#' + c.slice(1).split('').map(function (x) { return x + x; }).join('');
+    return /^#[0-9a-f]{6}$/i.test(c) ? c.toUpperCase() : '';
+  }
+  function dark(c) { var n = parseInt(c.slice(1), 16); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (v) { return Math.round(v * .7).toString(16).padStart(2, '0'); }).join(''); }
+  window.kinetFavicon = function (color) {
+    try {
+      var c = hex6(color) || '#00FF88'; if (c === last && document.getElementById('dynamic-favicon')) return; last = c;
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + c + '"/><stop offset="1" stop-color="' + dark(c) + '"/></linearGradient></defs><rect width="100" height="100" rx="26" fill="url(#g)"/><path d="M30 28H40V47L57 28H71L50 50L72 72H58L40 53V72H30Z" fill="#04060A"/></svg>';
+      document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"]').forEach(function (l) { l.remove(); });
+      var l = document.createElement('link'); l.rel = 'icon'; l.type = 'image/svg+xml'; l.id = 'dynamic-favicon';
+      l.href = 'data:image/svg+xml,' + encodeURIComponent(svg); document.head.appendChild(l);
+    } catch (e) {}
+  };
+  /* páginas sin código propio de icono: color del rol de la página al cargar */
+  function auto() { if (last) return; try { var c = hex6(getComputedStyle(document.body).getPropertyValue('--role-color')); if (c) window.kinetFavicon(c); } catch (e) {} }
+  if (document.readyState === 'complete') auto(); else window.addEventListener('load', auto);
+})();

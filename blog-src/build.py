@@ -102,12 +102,12 @@ def cover(cat, slug, label='', num='', uid='', wide=False):
 
 
 # ───────── estructura común ─────────
-def seo_title(t, suffix=' | KINET OS'):
+def seo_title(t, suffix=' | KINET OS', mx=75):
+    # D20: siempre «Página | KINET OS»; si no cabe, la parte antes de «:» o sin paréntesis
     base = t[:-len(suffix)] if t.endswith(suffix) else t
-    cands = [base + suffix, base, base.split(':')[0] + suffix, base.split(':')[0], re.sub(r'\s*\([^)]*\)', '', base)]
-    for c in cands:
-        if 18 <= len(c) <= 60: return c
-    return base[:57].rsplit(' ', 1)[0] + '…'
+    for c in (base + suffix, base.split(':')[0] + suffix, re.sub(r'\s*\([^)]*\)', '', base) + suffix):
+        if len(c) <= mx: return c
+    return base[:mx - len(suffix) - 1].rsplit(' ', 1)[0] + '…' + suffix
 
 def header(active, back=None):
     return kbnav.header_html(active)
