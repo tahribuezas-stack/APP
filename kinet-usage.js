@@ -58,10 +58,10 @@
   '.kx-us-chip.warn{color:#F59E0B;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.1)}.kx-us-chip.bad{color:#FCA5A5;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1)}' +
   '.kx-us-strip.low{--kx-us-c:#F59E0B}.kx-us-strip.out{--kx-us-c:#EF4444}' +
   /* D16 · círculo del chat de especialistas (sustituye a la franja): esquina superior derecha, encima de los mensajes */
-  '.kx-us-orbwrap{position:relative;height:0;z-index:6;flex:0 0 0}' +
+  '.kx-us-orbwrap{position:relative;height:0;z-index:6;flex:0 0 0;width:100%;align-self:stretch}' +
   '.kx-us-orb{all:unset;box-sizing:border-box;position:absolute;top:10px;right:14px;width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.10),rgba(8,11,18,.78) 62%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 14px rgba(var(--role-rgb,0,255,136),.14);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s,border-color .25s,opacity .3s;animation:kxUsPop .5s cubic-bezier(.2,.8,.2,1) backwards}' +
   '.kx-us-orb:hover{transform:translateY(-1px) scale(1.06);border-color:rgba(var(--role-rgb,0,255,136),.6);box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 20px rgba(var(--role-rgb,0,255,136),.3)}' +
-  '.kx-us-orb.kx-dim{opacity:.22;transform:scale(.9)}' +
+  '.kx-us-orb.kx-dim{opacity:.22;transform:scale(.9)}.kx-us-orb.kx-hide{opacity:0;transform:scale(.8);pointer-events:none}' +
   '.kx-us-orb:focus-visible{outline:2px solid var(--role-color,#00FF88);outline-offset:2px}' +
   '.kx-us-orb .kx-us-ring{position:absolute;inset:3px;width:auto;height:auto;flex:none}.kx-us-orb .kx-us-ring svg{width:100%;height:100%}.kx-us-orb .kx-us-ring circle{stroke-width:3.4}' +
   '.kx-us-orb .kx-us-ring b{font-size:.62rem;letter-spacing:-.02em}' +
@@ -168,7 +168,24 @@
     b.addEventListener('click', openPanel);
     w.appendChild(b); box.parentNode.insertBefore(w, box); strips.push(b);
     /* mientras se desplazan los mensajes se aparta (casi transparente) para no tapar lo que se lee */
-    var t = 0; box.addEventListener('scroll', function () { b.classList.add('kx-dim'); clearTimeout(t); t = setTimeout(function () { b.classList.remove('kx-dim'); }, 900); }, { passive: true });
+    /* fila 18: en reposo nunca tapa texto: si hay texto o imagen debajo del círculo, se aparta (se oculta) hasta que deje de haberlo */
+    function clash() {
+      var r = b.getBoundingClientRect(); if (!r.width) return false;
+      var L = r.left - 4, R = r.right + 4, T = r.top - 4, B = r.bottom + 4, bx = box.getBoundingClientRect();
+      if (B < bx.top || T > bx.bottom) return false;
+      var w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), n, rg = document.createRange();
+      while ((n = w.nextNode())) {
+        var rs;
+        if (n.nodeType === 1) { if (n.tagName !== 'IMG' && n.tagName !== 'VIDEO' && n.tagName !== 'BUTTON') continue; rs = [n.getBoundingClientRect()]; }
+        else { if (!n.nodeValue.trim()) continue; rg.selectNodeContents(n); rs = rg.getClientRects(); }
+        for (var i = 0; i < rs.length; i++) { var q = rs[i]; if (q.width && q.right > L && q.left < R && q.bottom > T && q.top < B) return true; }
+      }
+      return false;
+    }
+    var ck = 0; function check() { clearTimeout(ck); ck = setTimeout(function () { b.classList.toggle('kx-hide', clash()); }, 60); }
+    var t = 0; box.addEventListener('scroll', function () { b.classList.add('kx-dim'); clearTimeout(t); t = setTimeout(function () { b.classList.remove('kx-dim'); check(); }, 900); }, { passive: true });
+    try { new MutationObserver(check).observe(box, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    window.addEventListener('resize', check); setTimeout(check, 300);
     return true;
   }
   function paintOrb(b, q) {

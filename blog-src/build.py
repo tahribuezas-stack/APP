@@ -142,6 +142,7 @@ def page(title, desc, path, body, active, extra_head='', og_type='website', json
 {header(active, back)}
 {backbar(back)}<main>{body}</main>
 {FOOTER}{scripts}
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{{"token": "2eb29ff55d954c7cb20b19198c4f9264"}}'></script><!-- End Cloudflare Web Analytics -->
 </body></html>'''
 
 def slugify(t):
