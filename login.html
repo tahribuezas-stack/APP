@@ -432,21 +432,29 @@
 
     function animateAuthStageHeight(callback) {
       const stage = document.getElementById('auth-morph-stage');
-      if (!stage) {
+      const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!stage || reduce) {
+        if (stage) { clearTimeout(stage._t); stage.style.height = ''; }
         callback();
         return;
       }
-      const startH = stage.offsetHeight;
-      stage.style.height = `${startH}px`;
+      // Altura real de partida (también a mitad de otra animación)
+      const startH = stage.getBoundingClientRect().height;
       callback();
-      requestAnimationFrame(() => {
-        const targetH = stage.scrollHeight;
-        stage.style.height = `${targetH}px`;
-        clearTimeout(stage._t);
-        stage._t = setTimeout(() => {
-          stage.style.height = '';
-        }, 560);
-      });
+      // Medir la altura final con el contenido nuevo (sirve al crecer y al encoger)
+      clearTimeout(stage._t);
+      if (stage._end) stage.removeEventListener('transitionend', stage._end);
+      stage.style.height = 'auto';
+      const targetH = stage.getBoundingClientRect().height;
+      stage.style.height = `${startH}px`;
+      void stage.offsetHeight;
+      if (Math.abs(targetH - startH) < 1) { stage.style.height = ''; return; }
+      stage.style.height = `${targetH}px`;
+      const done = () => { stage.style.height = ''; stage.removeEventListener('transitionend', onEnd); };
+      const onEnd = (e) => { if (e.target === stage && e.propertyName === 'height') { clearTimeout(stage._t); done(); } };
+      stage._end = onEnd;
+      stage.addEventListener('transitionend', onEnd);
+      stage._t = setTimeout(done, 650);
     }
 
     function switchMainTab(tab) {

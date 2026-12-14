@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import navdata, games_build
 SRC = os.path.join(ROOT, 'blog-src')
 SITE = 'https://kinetos.es'
-V = '32'   # versión de css/js: súbela si cambias el diseño
+V = '33'   # versión de css/js: súbela si cambias el diseño
 CATS = {
  'entrenamiento': 'Entrenamiento', 'futbol': 'Fútbol', 'tenis': 'Tenis y pádel', 'salud': 'Salud y recuperación',
  'carrera': 'Carrera deportiva', 'tecnologia': 'Tecnología y IA', 'nutricion': 'Nutrición', 'mental': 'Mente y rendimiento',
@@ -408,7 +408,7 @@ document.getElementById('chips').addEventListener('click',function(e){{var b=e.t
     ld = {"@context": "https://schema.org", "@type": "CollectionPage", "name": "Herramientas gratis para deportistas", "url": SITE + "/herramientas/", "inLanguage": "es"}
     open(os.path.join(ROOT, 'herramientas', 'index.html'), 'w', encoding='utf-8').write(page('Herramientas gratis para deportistas | KINET OS', 'Calculadoras, planificadores y generadores gratis para deportistas y entrenadores. Sin registro: tus datos no salen de tu navegador.', '/herramientas/', hub, 'tools', jsonld=ld, back=('/', 'Inicio'), extra_head=f'<link rel="stylesheet" href="/blog/nav.css?v={V}">', scripts=f'<script src="/blog/art.js?v={V}" defer></script><script src="/blog/nav.js?v={V}" defer></script>'))
 
-    urls += games_build.build(ROOT, SRC, V + 'g97', page, BACK, ARROW)
+    urls += games_build.build(ROOT, SRC, V + 'g98', page, BACK, ARROW)
     urls += [('/inauguracion.html', 0.6), ('/privacidad.html', 0.3), ('/condiciones.html', 0.3)]
     # lastmod real: solo cambia cuando cambia el contenido de la página (se ignoran los ?v= de caché)
     import hashlib, re as _re

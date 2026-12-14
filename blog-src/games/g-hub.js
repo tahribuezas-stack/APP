@@ -103,8 +103,10 @@
   }
   function step(n) { dir = n > 0 ? 1 : -1; target = Math.round(target) + n; }
 
-  stage.addEventListener('dragstart', function (e) { e.preventDefault(); });
-  stage.addEventListener('pointerdown', function (e) { if (e.button || (e.target.closest && e.target.closest('.kh-ar'))) return; drag = { x: e.clientX, t: target, px: e.clientX, pt: performance.now(), v: 0 }; moved = 0; stage.classList.add('drag'); });
+  /* el arrastre se escucha en el marco (kh-wrap): el escenario es más alto que el marco para que el brillo no se corte, pero no captura toques */
+  var hit = stage.parentNode || stage;
+  hit.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  hit.addEventListener('pointerdown', function (e) { if (e.button || (e.target.closest && e.target.closest('.kh-ar,.kh-dots'))) return; drag = { x: e.clientX, t: target, px: e.clientX, pt: performance.now(), v: 0 }; moved = 0; stage.classList.add('drag'); });
   addEventListener('pointermove', function (e) {
     if (!drag) return; var dx = e.clientX - drag.x; moved = Math.max(moved, Math.abs(dx));
     if (moved > 5) { target = drag.t - dx / (GAP * .9); var now = performance.now(), dtm = Math.max(8, now - drag.pt); drag.v = drag.v * .6 + (-(e.clientX - drag.px) / (GAP * .9) / dtm) * .4; drag.px = e.clientX; drag.pt = now; dir = dx < 0 ? 1 : -1; }
@@ -113,7 +115,7 @@
   addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
   ring.addEventListener('click', function (e) { var a = e.target.closest('.kh-c'); if (!a) return; if (moved > 5) { e.preventDefault(); return; } if (!a.classList.contains('front')) { e.preventDefault(); go(+a.dataset.i); } });
   KG.$('#kh-prev').addEventListener('click', function () { step(-1); }); KG.$('#kh-next').addEventListener('click', function () { step(1); });
-  stage.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) { e.preventDefault(); target += (e.deltaX || e.deltaY) / 260; dir = (e.deltaX || e.deltaY) > 0 ? 1 : -1; clearTimeout(stage._w); stage._w = setTimeout(function () { target = Math.round(target); }, 140); } }, { passive: false });
+  hit.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.shiftKey) { e.preventDefault(); target += (e.deltaX || e.deltaY) / 260; dir = (e.deltaX || e.deltaY) > 0 ? 1 : -1; clearTimeout(stage._w); stage._w = setTimeout(function () { target = Math.round(target); }, 140); } }, { passive: false });
   addEventListener('keydown', function (e) { if (/INPUT|TEXTAREA|SELECT/.test((e.target.tagName || ''))) return; if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } });
   dots.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(+b.dataset.i); });
   list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) go(+b.dataset.i); });

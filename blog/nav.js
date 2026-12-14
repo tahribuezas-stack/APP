@@ -24,7 +24,7 @@
   stage.innerHTML = '<canvas class="kbn-cv" aria-hidden="true"></canvas><div class="kbn-spot" aria-hidden="true"></div>' +
     '<div class="kbn-core" aria-hidden="true"><i class="rp"></i><i class="rp r2"></i><div class="sun">' + KLOGO + '</div><span class="cl">' + (D.coreLabel || 'Elige un tema') + '</span></div>' +
     '<div class="kbn-hint" id="kbn-hint" aria-live="polite"></div>' +
-    '<div class="kbn-sel"><h3 id="kbn-t"></h3><p id="kbn-s"></p><button type="button" class="kbn-back" id="kbn-back">' + ARROW + '<span>Volver a la órbita</span></button></div>' +
+    '<div class="kbn-sel"><h3 id="kbn-t"></h3><p id="kbn-s"></p></div><button type="button" class="kbn-back" id="kbn-back" aria-label="Volver a la órbita">' + ARROW + '<span class="kbn-bl" aria-hidden="true">Volver a la órbita</span><span class="kbn-bs" aria-hidden="true">Órbita</span></button>' +
     '<div class="kbn-dock" id="kbn-dock"></div><div class="kbn-fan" id="kbn-fan"></div><div class="kbn-flash" aria-hidden="true"></div>';
   var cvs = stage.querySelector('.kbn-cv'), ctx = cvs.getContext('2d');
   var core = stage.querySelector('.kbn-core'), hint = document.getElementById('kbn-hint');
@@ -300,7 +300,7 @@
       buildFan(tp);   /* todas las secciones se abren como «Cómo funciona»: baraja de cartas */
       stage.classList.add('open');
       requestAnimationFrame(function () { requestAnimationFrame(function () { dock.classList.add('is-in'); fan.classList.add('is-in'); }); });
-      try { backB.focus({ preventScroll: true }); } catch (e) {}
+      try { backB.focus({ preventScroll: true, focusVisible: false }); } catch (e) {}
     }, RM ? 0 : 700);
   }
   function back() {
