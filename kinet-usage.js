@@ -1,6 +1,6 @@
 /* KINET OS · Medidor de uso de IA
  * - Tarjeta limpia en la barra lateral de toda la app (anillo + barras que se vacían a medida que gastas consultas)
- * - Franja en el chat del Cuerpo Técnico (encima de la caja de texto)
+ * - Chat del Cuerpo Técnico: círculo en la esquina superior derecha de los mensajes (D16; antes franja encima de la caja de texto)
  * - Panel de detalle (clic en cualquiera de los dos): potente / básico, asistentes, imágenes, vídeo y cuenta atrás hasta las 00:00 h
  * Lee los contadores de KinetAPIs.getQuotaStatus() y se refresca solo (evento "kinet:usage", sincronización con la nube, pestaña visible).
  * Respeta prefers-reduced-motion. No bloquea nada: si falta el motor de IA o es invitado, no se muestra. */
@@ -57,6 +57,18 @@
   '.kx-us-chip{padding:4px 8px;border-radius:999px;border:1px solid rgba(var(--role-rgb,0,255,136),.35);color:var(--role-color,#00FF88);background:rgba(var(--role-rgb,0,255,136),.08);white-space:nowrap;font-size:.54rem;letter-spacing:.08em;animation:kxUsPop .45s cubic-bezier(.2,.8,.2,1) both}' +
   '.kx-us-chip.warn{color:#F59E0B;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.1)}.kx-us-chip.bad{color:#FCA5A5;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.1)}' +
   '.kx-us-strip.low{--kx-us-c:#F59E0B}.kx-us-strip.out{--kx-us-c:#EF4444}' +
+  /* D16 · círculo del chat de especialistas (sustituye a la franja): esquina superior derecha, encima de los mensajes */
+  '.kx-us-orbwrap{position:relative;height:0;z-index:6;flex:0 0 0}' +
+  '.kx-us-orb{all:unset;box-sizing:border-box;position:absolute;top:10px;right:14px;width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.10),rgba(8,11,18,.78) 62%);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 14px rgba(var(--role-rgb,0,255,136),.14);transition:transform .25s cubic-bezier(.16,1,.3,1),box-shadow .25s,border-color .25s,opacity .3s;animation:kxUsPop .5s cubic-bezier(.2,.8,.2,1) backwards}' +
+  '.kx-us-orb:hover{transform:translateY(-1px) scale(1.06);border-color:rgba(var(--role-rgb,0,255,136),.6);box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 20px rgba(var(--role-rgb,0,255,136),.3)}' +
+  '.kx-us-orb.kx-dim{opacity:.22;transform:scale(.9)}' +
+  '.kx-us-orb:focus-visible{outline:2px solid var(--role-color,#00FF88);outline-offset:2px}' +
+  '.kx-us-orb .kx-us-ring{position:absolute;inset:3px;width:auto;height:auto;flex:none}.kx-us-orb .kx-us-ring svg{width:100%;height:100%}.kx-us-orb .kx-us-ring circle{stroke-width:3.4}' +
+  '.kx-us-orb .kx-us-ring b{font-size:.62rem;letter-spacing:-.02em}' +
+  '.kx-us-orb.low{--kx-us-c:#F59E0B}.kx-us-orb.out{--kx-us-c:#EF4444;animation:kxUsPop .5s backwards,kxUsPulse 2.4s ease-in-out infinite}' +
+  '.kx-us-orb .tip{position:absolute;right:calc(100% + 8px);top:50%;transform:translate(6px,-50%);opacity:0;pointer-events:none;white-space:nowrap;font:700 .6rem/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:.08em;color:#E2E8F0;background:rgba(6,9,15,.92);border:1px solid rgba(var(--role-rgb,0,255,136),.35);padding:6px 9px;border-radius:8px;transition:opacity .2s,transform .2s}' +
+  '@media (hover:hover){.kx-us-orb:hover .tip{opacity:1;transform:translate(0,-50%)}}' +
+  '@media (max-width:640px){.kx-us-orb{top:8px;right:10px;width:36px;height:36px}.kx-us-orb .kx-us-ring b{font-size:.56rem}}' +
   /* panel */
   '.kx-us-ov{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,4,8,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .3s}' +
   '.kx-us-ov.open{opacity:1;pointer-events:auto}' +
@@ -148,9 +160,30 @@
   }
 
   /* ---------- franja del chat ---------- */
+  function buildOrb(box) {
+    if (document.querySelector('.kx-us-orb')) return true;
+    var w = document.createElement('div'); w.className = 'kx-us-orbwrap';
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'kx-us-orb'; b.setAttribute('aria-label', 'Ver mi uso de IA de hoy');
+    b.innerHTML = ringHTML() + '<span class="tip" data-tip>USO DE IA HOY</span>';
+    b.addEventListener('click', openPanel);
+    w.appendChild(b); box.parentNode.insertBefore(w, box); strips.push(b);
+    /* mientras se desplazan los mensajes se aparta (casi transparente) para no tapar lo que se lee */
+    var t = 0; box.addEventListener('scroll', function () { b.classList.add('kx-dim'); clearTimeout(t); t = setTimeout(function () { b.classList.remove('kx-dim'); }, 900); }, { passive: true });
+    return true;
+  }
+  function paintOrb(b, q) {
+    var n = b.querySelector('.kx-us-ring b'), tip = b.querySelector('[data-tip]');
+    if (q.isStaff) { b.classList.remove('low', 'out'); n.textContent = '∞'; tip.textContent = 'IA HOY · SIN LÍMITE'; b.setAttribute('aria-label', 'Uso de IA de hoy: sin límite'); setRing(b, 1); return; }
+    var m = model(q); setState(b, m.st);
+    countTo(n, m.rem, 'orb'); setRing(b, frac(m.rem, m.total));
+    tip.textContent = m.rem <= 0 ? 'AGOTADO · VUELVE A LAS 00:00' : ('IA HOY · ' + m.rem + ' DE ' + m.total);
+    b.setAttribute('aria-label', 'Uso de IA de hoy: ' + m.rem + ' de ' + m.total + '. Ver detalle');
+  }
   function buildStrip() {
     var bar = document.querySelector('.chat-input-bar');
     if (!bar || document.querySelector('.kx-us-strip')) return;
+    var box = bar.closest('.chat-main-area') && document.getElementById('chat-messages-box');
+    if (box && buildOrb(box)) return;
     var b = document.createElement('button'); b.type = 'button'; b.className = 'kx-us-strip'; b.setAttribute('aria-label', 'Ver el detalle de mi uso de IA');
     b.innerHTML = '<span class="lbl">IA HOY</span><div class="kx-us-seg"><span data-s1><i></i></span><span data-s2><i></i></span></div><span class="num"><b data-n>0</b> / <span data-t>0</span></span><span class="kx-us-chip" data-chip style="display:none"></span>';
     b.addEventListener('click', openPanel);
@@ -259,7 +292,7 @@
   function refresh() {
     var q = getQ(); if (!q) return;
     cards.forEach(function (c) { paintCard(c, q); });
-    strips.forEach(function (s) { paintStrip(s, q); });
+    strips.forEach(function (s) { if (s.classList.contains('kx-us-orb')) paintOrb(s, q); else paintStrip(s, q); });
     pills.forEach(function (p) { paintPill(p, q); });
     if (panel && panel.classList.contains('open')) paintPanel(q);
   }

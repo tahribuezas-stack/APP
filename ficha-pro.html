@@ -648,6 +648,23 @@
             box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 26px rgba(var(--role-rgb), 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
         }
         .kinet-card-chains-overlay:has(.kinet-center-padlock-btn:hover) .kinet-chains-svg { opacity: 0.45; }
+        /* D19 · el candado va sobre el retrato (no tapa nombre, categoría, rango ni atributos) y la X cruza
+           exactamente por el centro del disco: kxLockAlign() mide el retrato y fija --kx-lx/--kx-ly en px.
+           translateZ: en Safari, dentro de preserve-3d, la capa se pinta siempre por encima del contenido. */
+        .kinet-card-chains-overlay { transform: translateZ(2px); display: block; }
+        .kinet-card-chains-overlay.kx-aligned .kinet-chains-svg { inset: 0; width: 100%; height: 100%; }
+        .kinet-center-padlock-btn {
+            position: absolute; left: var(--kx-lx, 50%); top: var(--kx-ly, 50%);
+            width: 54px; height: 54px; padding: 0; margin: 0;
+            transform: translate(-50%, -50%); display: block;
+        }
+        .kinet-center-padlock-btn .kinet-lock-disc { position: absolute; inset: 0; width: 54px; height: 54px; }
+        .kinet-center-padlock-btn .kinet-lock-label {
+            position: absolute; left: 50%; top: calc(100% + var(--kx-lgap, 4px)); transform: translateX(-50%);
+            white-space: nowrap; line-height: 1; font-size: 0.46rem; padding: 3px 8px 3px 10px;
+        }
+        /* el «LVL ??» no dice nada con la carta cerrada: su sitio lo ocupa «BLOQUEADA» */
+        .kinet-athlete-card.chains-locked .card-lvl-badge { visibility: hidden; }
         @media (prefers-reduced-motion: reduce) { .kinet-lock-glint::after, .kinet-lock-disc::after { animation: none; } }
         /* D10 · en el móvil, «Descubrir mi KINET Card» nunca queda detrás de la barra inferior:
            mientras la carta está a la vista y el botón caería bajo la barra, flota justo encima de ella */
@@ -1133,7 +1150,7 @@
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
 <link rel="stylesheet" href="kinet-fx.css?v=65">
 <script src="kinet-fx.js?v=57"></script>
-<script src="kinet-usage.js?v=48"></script>
+<script src="kinet-usage.js?v=49"></script>
     <script src="kinet-ads.js?v=39"></script>
 <link rel="stylesheet" href="kinet-mobile.css?v=48">
 <script defer src="kinet-mobile.js?v=49"></script>
@@ -2868,5 +2885,41 @@
             });
     </script>
 <script src="/kinet-pulido-app.js?v=12" defer></script>
+<script id="kx-d19-candado">
+/* D19 · candado sobre el retrato y X que cruza por su centro (mismo resultado en Safari y Chrome: todo en px medidos) */
+(function () {
+  function off(el, root) { var x = 0, y = 0; while (el && el !== root) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return el === root ? { x: x, y: y } : null; }
+  function align() {
+    var card = document.getElementById('kinet-3d-card'), ov = document.getElementById('card-chains-overlay');
+    var av = document.getElementById('card-avatar-ring-box'); if (!card || !ov || !av) return;
+    var W = card.clientWidth, H = card.clientHeight; if (!W || !H) return;
+    var o = off(av, card); if (!o) return;
+    var cx = Math.round(o.x + av.offsetWidth / 2), cy = Math.round(o.y + av.offsetHeight / 2);
+    ov.style.setProperty('--kx-lx', cx + 'px'); ov.style.setProperty('--kx-ly', cy + 'px');
+    /* «BLOQUEADA» se apoya en el borde inferior del retrato, donde estaba «LVL ??» */
+    ov.style.setProperty('--kx-lgap', Math.max(0, Math.round(av.offsetHeight / 2 - 27 - 8)) + 'px');
+    var svg = ov.querySelector('.kinet-chains-svg'); if (!svg) return;
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    /* inclinación: la media de las diagonales hacia las 4 esquinas desde el centro del candado */
+    var a = (Math.atan2(H - cy, W - cx) + Math.atan2(H - cy, cx) + Math.atan2(cy, W - cx) + Math.atan2(cy, cx)) / 4 * 180 / Math.PI;
+    var g = svg.querySelectorAll('g > g');
+    if (g.length >= 2) {
+      g[0].setAttribute('transform', 'translate(' + cx + ', ' + cy + ') rotate(' + a.toFixed(1) + ')');
+      g[1].setAttribute('transform', 'translate(' + cx + ', ' + cy + ') rotate(' + (-a).toFixed(1) + ')');
+    }
+    if (!ov.classList.contains('kx-aligned')) ov.classList.add('kx-aligned');
+  }
+  window.kxLockAlign = align;
+  var t = 0; function soon() { cancelAnimationFrame(t); t = requestAnimationFrame(align); }
+  function init() {
+    align(); setTimeout(align, 400); setTimeout(align, 1600);
+    window.addEventListener('resize', soon, { passive: true });
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(align); } catch (e) {}
+    var card = document.getElementById('kinet-3d-card');
+    if (card && window.MutationObserver) new MutationObserver(soon).observe(card, { attributes: true, attributeFilter: ['class', 'data-rarity'], childList: true, subtree: true, characterData: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>

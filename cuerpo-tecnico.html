@@ -1063,6 +1063,12 @@
         .plan-table td { padding: 8px 10px; border-top: 1px solid rgba(255,255,255,0.06); vertical-align: top; color: #CBD5E1; }
         .plan-table td.c0 { color: #fff; font-weight: 700; }
         .plan-table tbody tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+        /* D18 · las palabras de las tablas no se parten por la mitad («Sema/na»): la burbuja corta palabras
+           (word-break: break-word) y la tabla lo heredaba; ahora la columna mide al menos su palabra más larga */
+        .plan-table th, .plan-table td { word-break: normal; overflow-wrap: break-word; -webkit-hyphens: none; hyphens: none; }
+        .plan-table td.c0 { white-space: nowrap; min-width: 4.6em; }
+        .plan-table.ex td.c0 { white-space: normal; }
+        .plan-table td:empty::before { content: '—'; color: #475569; }
         .kq-wrap { display: grid; gap: 9px; margin: 6px 0 4px; }
         .kq { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
         .kq-head { display: flex; gap: 9px; align-items: flex-start; }
@@ -1087,6 +1093,7 @@
             .plan-table.ex tr { padding: 8px 10px; border-top: 1px solid rgba(255,255,255,0.07); }
             .plan-table.ex td { border: 0 !important; padding: 1px 0; background: transparent !important; }
             .plan-table.ex td.c0 { font-size: 0.84rem; padding-bottom: 3px; }
+            .plan-table.ex td:empty { display: none; }
             .plan-table.ex td:not(.c0)::before { content: attr(data-label) ': '; color: var(--role-color); font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; text-transform: uppercase; letter-spacing: 0.05em; }
         }
         .chat-input:-webkit-autofill,.chat-input:-webkit-autofill:hover,.chat-input:-webkit-autofill:focus,.quick-input:-webkit-autofill,.kinet-input:-webkit-autofill{
@@ -1095,9 +1102,72 @@
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
 <link rel="stylesheet" href="kinet-fx.css?v=65">
 <script src="kinet-fx.js?v=57"></script>
-<script src="kinet-usage.js?v=48"></script>
+<script src="kinet-usage.js?v=49"></script>
     <script src="kinet-ads.js?v=39"></script>
 <link rel="stylesheet" href="kinet-mobile.css?v=48">
+<style id="kx-d16-chat">
+/* D16 · cuadro de escribir flotante (limpieza tipo Gemini, estética KINET): «+», crece hasta 4 líneas,
+   aviso de IA al final de cada respuesta y contador como círculo (kinet-usage.js). Va detrás de kinet-mobile.css. */
+.chat-main-area .chat-messages-scroll { padding-bottom: 30px; }
+.chat-main-area .chat-input-bar {
+  position: relative; z-index: 4; display: block !important;
+  margin-top: -22px; padding: 0 14px 14px !important;
+  background: transparent !important; border-top: 0 !important;
+}
+.chat-main-area .chat-input-bar::before {
+  content: ''; position: absolute; left: 0; right: 0; top: -14px; bottom: 0; pointer-events: none; z-index: -1;
+  background: linear-gradient(to bottom, rgba(6, 8, 14, 0), rgba(6, 8, 14, 0.86) 42%, rgba(6, 8, 14, 0.94));
+}
+.kx-composer {
+  display: flex; align-items: flex-end; gap: 4px; max-width: 860px; margin: 0 auto;
+  padding: 5px; border-radius: 26px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)), rgba(10, 14, 23, 0.78);
+  -webkit-backdrop-filter: blur(16px) saturate(140%); backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.kx-composer:focus-within {
+  border-color: rgba(var(--role-rgb), 0.55);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(var(--role-rgb), 0.08), 0 0 22px rgba(var(--role-rgb), 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.chat-input-bar .kx-composer .upload-img-btn.kx-plus {
+  width: 38px !important; height: 38px !important; flex: 0 0 38px !important; border-radius: 50% !important;
+  background: transparent !important; border: 0 !important; color: #CBD5E1; transform: none;
+}
+.chat-input-bar .kx-composer .upload-img-btn.kx-plus:hover { background: rgba(var(--role-rgb), 0.12) !important; color: var(--role-color); }
+.chat-input-bar .kx-composer .upload-img-btn.kx-plus svg { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.chat-input-bar .kx-composer .upload-img-btn.kx-plus:hover svg { transform: rotate(90deg); }
+.chat-input-bar .kx-composer textarea.chat-input {
+  flex: 1 1 0 !important; min-width: 0; width: 0; display: block;
+  min-height: 38px !important; max-height: calc(4 * 1.4em + 18px); height: 38px;
+  padding: 9px 6px !important; margin: 0; border: 0 !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; outline: none;
+  font-family: 'Inter', sans-serif; font-size: 0.9rem; line-height: 1.4; color: #F1F5F9;
+  resize: none; overflow-x: hidden; overflow-y: hidden; scrollbar-width: thin; -webkit-appearance: none; appearance: none;
+  /* overflow-x: hidden: si no, el pulido lo toma por una «tira con scroll» y le mete 10 px de aire al enfocarlo */
+}
+.chat-input-bar .kx-composer textarea.chat-input::placeholder { color: #64748B; }
+.chat-input-bar .kx-composer .send-btn {
+  width: 38px !important; height: 38px !important; min-width: 38px; flex: 0 0 38px !important; border-radius: 50% !important;
+  padding: 0 !important; display: flex; align-items: center; justify-content: center;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+.kx-composer.kx-empty .send-btn { opacity: 0.38; box-shadow: none; filter: saturate(0.6); }
+.kx-composer.kx-empty .send-btn:hover { transform: none; }
+/* aviso de IA: al final de cada respuesta, no debajo del cuadro */
+.msg-bubble .ai-note {
+  display: flex; gap: 6px; align-items: flex-start; margin-top: 10px; padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  font-size: 0.64rem; line-height: 1.4; color: #64748B;
+}
+.msg-bubble .ai-note svg { flex: 0 0 12px; width: 12px; height: 12px; margin-top: 1px; color: rgba(var(--role-rgb), 0.6); }
+@media (max-width: 960px) {
+  .chat-main-area .chat-input-bar { margin-top: -20px; padding: 0 10px calc(10px + var(--kx-sa-b, 0px)) !important; }
+  .chat-input-bar .kx-composer textarea.chat-input { font-size: 16px; }
+  .msg-bubble .ai-note { font-size: 0.66rem; }
+}
+</style>
 <script defer src="kinet-mobile.js?v=49"></script>
     <script defer src="kinet-housekeeping.js?v=44"></script>
 <link rel="stylesheet" href="/kinet-pulido-app.css?v=7">
@@ -1300,13 +1370,16 @@
                         </div>
 
                         <div class="chat-input-bar">
-                            <button type="button" class="upload-img-btn" onclick="document.getElementById('chat-image-upload-input').click()" title="Subir imagen al especialista IA (compresión automática ligera)">
-                                🖼️
-                            </button>
-                            <input type="text" id="chat-user-input" class="chat-input" name="kinet-chat-msg" autocomplete="off" autocapitalize="sentences" data-lpignore="true" data-1p-ignore="true" placeholder="Escribe tu consulta o sube una foto (ej: hazme una rutina o un edit para Media Studio)..." onkeydown="if(event.key==='Enter') sendUserMessage()">
-                            <button class="send-btn" id="chat-send-btn" onclick="sendUserMessage()">→</button>
+                            <div class="kx-composer">
+                                <button type="button" class="upload-img-btn kx-plus" onclick="document.getElementById('chat-image-upload-input').click()" title="Añadir una foto para el especialista" aria-label="Añadir una foto">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                                </button>
+                                <textarea id="chat-user-input" class="chat-input" name="kinet-chat-msg" rows="1" autocomplete="off" autocapitalize="sentences" data-lpignore="true" data-1p-ignore="true" placeholder="Escribe a tu especialista…" aria-label="Escribe tu consulta" oninput="kxChatGrow(this)" onkeydown="kxChatKey(event)"></textarea>
+                                <button class="send-btn" id="chat-send-btn" onclick="sendUserMessage()" aria-label="Enviar">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+                                </button>
+                            </div>
                         </div>
-                        <div class="ai-fineprint">Los especialistas son una IA y pueden cometer errores. No sustituyen a un profesional sanitario ni a tu entrenador.</div>
 
                     </div>
 
@@ -2452,7 +2525,7 @@ Responde siempre en español con naturalidad y precisión técnica.`;
 
         function kinetTableHeads(section, cols) {
             const s = String(section || '').toLowerCase();
-            if (/calendario|semanal/.test(s)) return ['Día', 'Sesión', 'Duración'];
+            if (/calendario|semanal/.test(s)) return ['Día', 'Sesión', 'Duración', 'Tipo'];
             if (/progres/.test(s)) return ['Semana', 'Qué haces', 'Cómo sube'];
             if (cols >= 4) return ['Ejercicio', 'Series × reps', 'Descanso', 'Intención'];
             return ['Ejercicio', 'Pauta', 'Detalle'];
@@ -2728,6 +2801,7 @@ Responde siempre en español con naturalidad y precisión técnica.`;
                         ${handoffHtml}
                         ${mediaStudioBridgeHtml}
                         ${inlineToolsHtml}
+                        ${m.incoming ? '<div class="ai-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Los especialistas son una IA y pueden cometer errores. No sustituyen a un profesional sanitario ni a tu entrenador.</span></div>' : ''}
                         <span class="msg-time">${m.time}</span>
                     </div>
                 `;
@@ -3105,7 +3179,7 @@ Responde siempre en español con naturalidad y precisión técnica.`;
             if (window.KINET_FLAGS && window.KINET_FLAGS.ai_chat_off) {
                 // El equipo ha pausado la IA: se avisa sin perder lo escrito
                 let n = document.getElementById('kinet-ai-paused');
-                if (!n) { n = document.createElement('div'); n.id = 'kinet-ai-paused'; n.style.cssText = 'margin:8px 12px;padding:10px 14px;border-radius:12px;border:1px solid #F59E0B;background:rgba(245,158,11,.08);color:#FCD34D;font:600 .78rem/1.4 Inter,sans-serif'; n.textContent = '⏸ El Cuerpo Técnico IA está en pausa temporal por mantenimiento. Tu mensaje no se ha perdido: inténtalo de nuevo en unos minutos.'; input.parentNode.insertBefore(n, input); setTimeout(function () { n.remove(); }, 8000); }
+                if (!n) { n = document.createElement('div'); n.id = 'kinet-ai-paused'; n.style.cssText = 'margin:8px 12px;padding:10px 14px;border-radius:12px;border:1px solid #F59E0B;background:rgba(245,158,11,.08);color:#FCD34D;font:600 .78rem/1.4 Inter,sans-serif'; n.textContent = '⏸ El Cuerpo Técnico IA está en pausa temporal por mantenimiento. Tu mensaje no se ha perdido: inténtalo de nuevo en unos minutos.'; var kxBar = input.closest('.chat-input-bar') || input; kxBar.parentNode.insertBefore(n, kxBar); setTimeout(function () { n.remove(); }, 8000); }
                 return;
             }
 
@@ -3451,5 +3525,41 @@ Responde siempre en español con naturalidad y precisión técnica.`;
         })();
     </script>
 <script src="/kinet-pulido-app.js?v=12" defer></script>
+<script id="kx-d16-chat-js">
+/* D16 · el cuadro crece con el texto hasta 4 líneas (después, scroll dentro) y vuelve a una línea al enviar.
+   En el PC, Intro envía y Mayús+Intro hace salto de línea; con el dedo, Intro hace salto de línea y se envía con la flecha. */
+function kxChatGrow(el) {
+  el = el || document.getElementById('chat-user-input'); if (!el) return;
+  var cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight) || 20;
+  var pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  var max = Math.round(lh * 4 + pad);
+  el.style.height = 'auto';
+  var h = Math.min(el.scrollHeight, max);
+  el.style.height = Math.max(h, 38) + 'px';
+  el.style.overflowY = el.scrollHeight > max + 1 ? 'auto' : 'hidden';
+  var c = el.closest('.kx-composer'); if (c) var pv = document.getElementById('chat-image-preview-bar'); c.classList.toggle('kx-empty', !el.value.trim() && !(pv && pv.classList.contains('visible')));
+}
+function kxChatKey(e) {
+  if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+  var pc = false; try { pc = window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (x) {}
+  if (!pc) return;
+  e.preventDefault(); sendUserMessage();
+}
+(function () {
+  function init() {
+    var el = document.getElementById('chat-user-input'); if (!el || el.__kxGrow) return; el.__kxGrow = true;
+    /* cualquier cambio de valor desde el código (enviar, respuestas rápidas, plantillas) recoloca la altura */
+    try {
+      var d = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+      Object.defineProperty(el, 'value', { configurable: true, get: function () { return d.get.call(this); }, set: function (v) { d.set.call(this, v); var t = this; requestAnimationFrame(function () { kxChatGrow(t); }); } });
+    } catch (x) {}
+    kxChatGrow(el);
+    var pv = document.getElementById('chat-image-preview-bar');
+    if (pv && window.MutationObserver) new MutationObserver(function () { kxChatGrow(el); }).observe(pv, { attributes: true, attributeFilter: ['class'] });
+    window.addEventListener('resize', function () { kxChatGrow(el); }, { passive: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
 </body>
 </html>
