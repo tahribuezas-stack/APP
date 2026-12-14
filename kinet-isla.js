@@ -37,18 +37,14 @@
     island.id = 'kx-isla'; island.setAttribute('aria-label', 'Navegación principal');
     var cur = page(), html = '<div class="kx-half">';
     ITEMS.forEach(function (it) {
-      if (!it) { html += '</div><button type="button" id="kx-isla-k" aria-label="Abrir el menú de KINET" aria-expanded="false" aria-controls="kx-isla-menu">K</button><div class="kx-half">'; return; }
+      if (!it) { html += '</div><span class="kx-isla-c"><button type="button" id="kx-isla-k" aria-label="Abrir el menú de KINET" aria-expanded="false" aria-controls="kx-isla-menu">K</button></span><div class="kx-half">'; return; }
       var on = cur === it[0];
       html += '<a class="kx-i' + (on ? ' on' : '') + '" href="' + it[0] + '"' + (on ? ' aria-current="page"' : '') + ' aria-label="' + it[1] + '">' + SV(it[2]) + '<span>' + it[1] + '</span></a>';
     });
-    island.innerHTML = '<i class="kx-isla-bg" aria-hidden="true"></i><i class="kx-isla-rim" aria-hidden="true"></i>' + html + '</div>';
+    island.innerHTML = '<i class="kx-isla-bg" aria-hidden="true"></i>' + html + '</div>';
     document.body.appendChild(island);
     kBtn = island.querySelector('#kx-isla-k');
     kBtn.addEventListener('click', function () { toggle(); });
-    notch();
-    if (window.ResizeObserver) new ResizeObserver(notch).observe(island);
-    window.addEventListener('resize', notch);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(notch);
 
     velo = document.createElement('div'); velo.id = 'kx-isla-velo'; velo.setAttribute('aria-hidden', 'true');
     velo.addEventListener('click', function () { close(); });
@@ -79,9 +75,6 @@
     swipe();
     return true;
   }
-
-  // la muesca sigue a la K aunque cambie el ancho de las mitades
-  function notch() { if (island && kBtn) island.style.setProperty('--kxi-kx', (kBtn.offsetLeft + kBtn.offsetWidth / 2) + 'px'); }
 
   // teclado abierto (campo de texto con foco): la isla se aparta para no tapar lo que se escribe
   function isField(el) { return el && (el.tagName === 'TEXTAREA' || el.isContentEditable || (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|reset|file|color|image)$/i.test(el.type || ''))); }

@@ -23,27 +23,32 @@
 
   /* ───────── ISLA ───────── */
   html.kx-isla #kx-isla {
-    display: flex; align-items: center; gap: 4px;
-    position: fixed; left: 50%; bottom: calc(var(--kxi-gap) + env(safe-area-inset-bottom, 0px));
-    transform: translate3d(-50%, 0, 0);
-    height: var(--kxi-h); width: calc(100vw - 24px); max-width: 420px; padding: 0 5px; box-sizing: border-box;
+    display: flex; align-items: center; gap: 0;
+    /* ancho par y posición en píxel entero: nada queda a medio píxel */
+    position: fixed; left: 12px; bottom: calc(var(--kxi-gap) + env(safe-area-inset-bottom, 0px));
+    left: max(12px, round(down, calc(50vw - 210px), 1px));
+    transform: translate3d(0, 0, 0);
+    height: var(--kxi-h); width: calc(100vw - 24px); width: min(420px, round(down, calc(100vw - 24px), 2px)); padding: 0 6px; box-sizing: border-box;
     border-radius: 30px; z-index: 130; isolation: isolate;
     filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .45));
     transition: transform .38s cubic-bezier(.16, 1, .3, 1), opacity .25s ease;
   }
-  /* fondo de la isla, partido en dos por la muesca de la K (la posición la pone kinet-isla.js en --kxi-kx) */
+  /* fondo de la isla */
   html.kx-isla .kx-isla-bg {
     position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
     background: #0A0D15;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Crect width='52' height='52' rx='18' fill='%23000'/%3E%3C/svg%3E") calc(var(--kxi-kx, 50%) - 26px) 50% / 52px 52px no-repeat, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Crect width='52' height='52' rx='18' fill='%23000'/%3E%3C/svg%3E") calc(var(--kxi-kx, 50%) - 26px) 50% / 52px 52px no-repeat exclude, linear-gradient(#000 0 0);
   }
-  /* filo de la muesca: abraza la K con el color del Despacho */
-  html.kx-isla .kx-isla-rim {
-    position: absolute; top: 4px; left: calc(var(--kxi-kx, 50%) - 26px); width: 52px; height: 52px; box-sizing: border-box;
-    border-radius: 18px; border: 1px solid rgba(var(--role-rgb), .28); background: #04060B; pointer-events: none; z-index: -1;
+  /* un solo contenedor centrado para hueco, halo y K: 52×52, la K de 44×44 queda a 4 px exactos por los cuatro lados */
+  html.kx-isla .kx-isla-c {
+    position: relative; flex: 0 0 52px; width: 52px; height: 52px; box-sizing: border-box;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 18px; background: #04060B; box-shadow: inset 0 0 0 1px rgba(var(--role-rgb), .28);
+  }
+  /* halo suave bajo la K, del mismo ancho que la K */
+  html.kx-isla .kx-isla-c::after {
+    content: ''; position: absolute; left: 4px; right: 4px; bottom: -9px; height: 8px; border-radius: 50%; pointer-events: none; z-index: -1;
+    background: radial-gradient(closest-side, rgba(var(--role-rgb), .35), transparent); filter: blur(2px); opacity: .7;
   }
   /* efecto KINET: un trazo de luz del color del Despacho recorre el borde de la isla */
   html.kx-isla .kx-isla-bg::before {
@@ -55,14 +60,10 @@
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     animation: kxiSpin 7s linear infinite;
   }
-  /* halo suave bajo la isla */
-  html.kx-isla #kx-isla::after {
-    content: ''; position: absolute; left: calc(var(--kxi-kx, 50%) - 22px); width: 44px; bottom: -5px; height: 8px; border-radius: 50%; pointer-events: none; z-index: -1;
-    background: radial-gradient(closest-side, rgba(var(--role-rgb), .35), transparent); filter: blur(2px); opacity: .7;
-  }
   @keyframes kxiSpin { to { --kxi-a: 360deg; } }
 
   html.kx-isla #kx-isla .kx-half { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 2px; }
+  html.kx-isla #kx-isla .kx-half:first-child, html.kx-isla #kx-isla .kx-isla-bg + .kx-half { padding-right: 4px; } html.kx-isla #kx-isla .kx-isla-c + .kx-half { padding-left: 4px; }
   html.kx-isla #kx-isla .kx-i {
     position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     flex: 1 1 0; min-width: 0; height: 52px; padding: 0 2px; box-sizing: border-box; border-radius: 22px;
@@ -80,11 +81,11 @@
 
   /* botón central: la K de KINET */
   html.kx-isla #kx-isla-k {
-    position: relative; z-index: 2; flex: 0 0 auto; width: var(--kxi-kw); height: var(--kxi-kh); margin: 0 var(--kxi-n); border: 0; border-radius: 14px; cursor: pointer;
+    position: relative; z-index: 2; flex: 0 0 auto; width: var(--kxi-kw); height: var(--kxi-kh); margin: 0; border: 0; border-radius: 14px; cursor: pointer;
     display: grid; place-items: center; align-self: center;
     background: var(--role-gradient); color: #04060A;
     font: 900 1rem/1 Orbitron, 'Inter', system-ui, sans-serif;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, .45), 0 0 8px rgba(var(--role-rgb), .3), inset 0 1px 0 rgba(255, 255, 255, .3);
+    box-shadow: 0 0 6px rgba(0, 0, 0, .4), 0 0 8px rgba(var(--role-rgb), .3), inset 0 1px 0 rgba(255, 255, 255, .3);
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
     transition: transform .2s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s ease;
     animation: kxiBreath 3.6s ease-in-out infinite;
@@ -95,8 +96,8 @@
     animation: kxiShine 5.5s ease-in-out infinite 1.2s;
   }
   html.kx-isla #kx-isla-k:active { transform: scale(.92); }
-  @keyframes kxiBreath { 0%, 100% { box-shadow: 0 3px 8px rgba(0,0,0,.45), 0 0 6px rgba(var(--role-rgb), .25), inset 0 1px 0 rgba(255,255,255,.3); }
-                         50% { box-shadow: 0 3px 8px rgba(0,0,0,.45), 0 0 12px rgba(var(--role-rgb), .45), inset 0 1px 0 rgba(255,255,255,.3); } }
+  @keyframes kxiBreath { 0%, 100% { box-shadow: 0 0 6px rgba(0,0,0,.4), 0 0 6px rgba(var(--role-rgb), .25), inset 0 1px 0 rgba(255,255,255,.3); }
+                         50% { box-shadow: 0 0 6px rgba(0,0,0,.4), 0 0 12px rgba(var(--role-rgb), .45), inset 0 1px 0 rgba(255,255,255,.3); } }
   @keyframes kxiShine { 0%, 70% { background-position: -120% 0; } 100% { background-position: 220% 0; } }
 
   /* arcoíris: la K fluye con los mismos colores que el logo de la app */
@@ -107,7 +108,7 @@
   @keyframes kxiFlow { to { background-position: 400% 50%; } }
 
   /* con el menú abierto la isla baja y se esconde */
-  html.kx-isla-open #kx-isla { transform: translate3d(-50%, 150%, 0); opacity: 0; pointer-events: none; }
+  html.kx-isla-open #kx-isla { transform: translate3d(0, 150%, 0); opacity: 0; pointer-events: none; }
   /* chat a pantalla completa (Cuerpo técnico) y teclado: sin isla */
   body.kx-chat-open #kx-isla, html.kx-kb #kx-isla { display: none !important; }
 
