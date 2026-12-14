@@ -53,7 +53,7 @@
     
     <!-- Librerías Oficiales PDF + Supabase + KINET Backend + Config APIs -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script defer src="kinet-pdf.js?v=44"></script>
+    <script defer src="kinet-pdf.js?v=45"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="kinet-backend.js?v=52"></script>
 <script src="kinet-gestion.js?v=38"></script>
@@ -2305,29 +2305,8 @@
         function exportVisionReportPDF() {
             if (!currentActiveSession) { kinetLabAviso('Aún no hay ningún análisis', 'Primero sube y analiza un clip de vídeo para sacar el informe.'); return; }
             try {
-                if (!window.KinetPDF || !(window.jspdf && window.jspdf.jsPDF)) throw new Error('el generador de PDF aún no se ha cargado');
-                const s = currentActiveSession;
-                const d = KinetPDF.create({
-                    title: 'Dossier ejecutivo de vídeo',
-                    subtitle: 'Análisis biomecánico y táctico por IA',
-                    tag: 'Kinet Vision Analytics',
-                    athlete: { name: s ? `${s.subjectName} (${s.subjectPos})` : 'Pendiente', sub: activeSportName }
-                });
-                if (!s) {
-                    d.callout('Aún no se ha subido ningún clip de vídeo en esta sesión. Sube un clip en Vision Lab y vuelve a exportar el informe.', { title: 'Sin datos' });
-                } else {
-                    d.heading('Ficha técnica del bloque');
-                    d.kv([['Bloque táctico', s.optionLabel], ['Contexto', s.matchContext], ['Sujeto evaluado', `${s.subjectName} (${s.subjectPos})`], ['Disciplina', activeSportName]], 2);
-                    if (s.userNotes) d.callout(s.userNotes, { title: 'Observación analizada' });
-                    d.heading('Telemetría extraída por IA');
-                    const L = currentSportSchema.pillLabels || [];
-                    d.table([{ label: 'Métrica', w: 3, bold: true }, { label: 'Valor', w: 2, align: 'center' }], (s.metrics || []).map((m, i) => [L[i] || ('Métrica ' + (i + 1)), String(m)]));
-                    d.heading('Desglose biomecánico');
-                    d.bars((s.bars || []).map(b => ({ label: String(b[0]), pct: parseFloat(b[1]) || 0, unit: ' %' })));
-                    d.heading('Dictamen personalizado de la IA');
-                    d.callout(s.aiVerdict || 'Sin dictamen disponible.', {});
-                }
-                d.save(`Dossier_Vision_Analytics_${activeSportName}.pdf`, 'Certificado generado por KINET Vision Analytics · orientativo');
+                if (!window.KinetPDF || !KinetPDF.videoReport || !(window.jspdf && window.jspdf.jsPDF)) throw new Error('el generador de PDF aún no se ha cargado');
+                KinetPDF.videoReport(currentActiveSession, { sport: activeSportName, labels: (currentSportSchema && currentSportSchema.pillLabels) || [] });
             } catch (e) {
                 console.error('[KINET PDF]', e);
                 kinetLabAviso('No se pudo generar el informe', 'Motivo: ' + ((e && e.message) || e) + '. Comprueba tu conexión y vuelve a intentarlo.');

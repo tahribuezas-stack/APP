@@ -1,5 +1,5 @@
 /* =========================================================================
-   KINET OS · motor de documentos PDF (v40)
+   KINET OS · motor de documentos PDF (v45 · informe de Vídeo Lab D11)
    Un único sitio para que TODOS los PDF de la app tengan la misma estructura profesional:
    cabecera KINET, título, secciones numeradas, tablas con filas alternas, avisos, pie con paginación.
    - Texto vectorial real (seleccionable, pesa KBs, no una foto aplastada de 20 MB).
@@ -73,6 +73,7 @@
     if (!first) pdf.addPage();
     this.n++;
     this.fill(PAPER); pdf.rect(0, 0, this.W, this.H, 'F');
+    if (first && o.skipHeader) { this.y = 0; return; }
     if (first) {
       this.fill(NAVY); pdf.rect(0, 0, this.W, 34, 'F');
       this.fill(this.acc); pdf.rect(0, 34, this.W, 1.3, 'F');
@@ -262,7 +263,7 @@
       this.setFont('normal', 6.8, MUTE);
       pdf.text(safe(disclaimer || this.o.footer || 'Generado por KINET OS · orientativo'), this.mx, this.H - 7.6);
       this.setFont('bold', 6.8, MUTE);
-      pdf.text('kinetos.es  \u2022  Pagina ' + i + ' / ' + N, this.W - this.mx, this.H - 7.6, { align: 'right' });
+      pdf.text('kinetos.es  \u2022  P\u00e1gina ' + i + ' / ' + N, this.W - this.mx, this.H - 7.6, { align: 'right' });
     }
     return pdf;
   };
@@ -471,5 +472,184 @@
     pdf.save(o.filename || 'KINET.pdf');
   }
 
-  window.KinetPDF = { visual: visual, create: function (o) { return new Doc(o); }, plan: plan, chat: chat, capture: capture, place: place, shot: shot, safe: safe };
+  /* ───────────────────────── Informe de Vídeo Lab (D11) ─────────────────────────
+     KinetPDF.videoReport(sesion, { sport, labels, accent, filename })
+     Portada oscura KINET (estrellas, nota global tipo carta) + cuerpo blanco imprimible.
+     Nunca deja secciones vacías: si falta un dato, la sección no sale o se explica por qué. */
+  function mix(a, b, k) { return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)]; }
+  function clean(t) { return safe(t).replace(/^[\s•\-–—]+/, '').replace(/\s{2,}/g, ' ').trim(); }
+  function rating(v) { v = Number(v); if (!isFinite(v)) return ''; return v >= 90 ? 'ÉLITE' : v >= 80 ? 'ALTO' : v >= 65 ? 'MEDIO' : 'A MEJORAR'; }
+  function fitSize(pdf, txt, maxW, start, min) { var s = start; pdf.setFontSize(s); while (s > min && pdf.getTextWidth(txt) > maxW) { s -= 0.5; pdf.setFontSize(s); } return s; }
+
+  function videoReport(s, o) {
+    s = s || {}; o = o || {};
+    var d = new Doc({ title: 'Informe de vídeo · ' + (clean(s.subjectName) || 'KINET'), tag: 'VISION LAB', accent: o.accent, skipHeader: true });
+    var pdf = d.pdf, W = d.W, mx = d.mx, acc = d.acc, accT = d.accT, cw = d.cw();
+    var sport = clean(o.sport || s.sport || ''), labels = o.labels || [];
+    var metrics = (Array.isArray(s.metrics) ? s.metrics : []).map(function (m) { return clean(m); }).filter(function (m) { return m && m !== '—'; });
+    var bars = (Array.isArray(s.bars) ? s.bars : []).filter(function (b) { return b && clean(b[0]) && isFinite(parseFloat(b[1])); });
+    var verdict = clean(String(s.aiVerdict || '').replace(/^[\s✓✔]*\[[^\]]{0,160}\]\s*:\s*/, ''));
+    var grl = Number(s.estimatedGrl); grl = isFinite(grl) && grl > 0 ? Math.round(grl) : null;
+    var name = clean(s.subjectName) || 'Deportista sin nombre', pos = clean(s.subjectPos);
+    var block = clean(s.optionLabel), ctx = clean(s.matchContext);
+    var when = s.createdAt ? new Date(s.createdAt) : null;
+    var whenTxt = when && !isNaN(when) ? when.toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' }) + ' · ' + when.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : clean(s.dateStr || '');
+    var ref = 'VL-' + String(s.id || Date.now()).replace(/\D/g, '').slice(-6).padStart(6, '0');
+
+    /* ── Portada oscura ── */
+    var HH = 82, rnd = 7;
+    d.fill(NAVY); pdf.rect(0, 0, W, HH, 'F');
+    // halo de acento detrás de la nota (capas de color mezclado: sin transparencias, se imprime igual en todos los visores)
+    var gx = W - mx - 22, gy = 54;
+    for (var r = 27; r > 3; r -= 3) { d.fill(mix(NAVY, acc, 0.05 * (29 - r) / 6)); pdf.circle(gx, gy, r, 'F'); }
+    // estrellas
+    for (var i = 0; i < 70; i++) {
+      rnd = (rnd * 9301 + 49297) % 233280; var sx = rnd / 233280 * W;
+      rnd = (rnd * 9301 + 49297) % 233280; var sy = rnd / 233280 * (HH - 4);
+      rnd = (rnd * 9301 + 49297) % 233280; var sz = 0.12 + rnd / 233280 * 0.32;
+      if (Math.abs(sx - gx) < 28 && Math.abs(sy - gy) < 28) continue;
+      d.fill(mix(NAVY, [200, 214, 240], 0.25 + sz)); pdf.circle(sx, sy, sz, 'F');
+    }
+    // marca
+    d.fill(acc); pdf.roundedRect(mx, 9, 12, 12, 2.8, 2.8, 'F');
+    d.setFont('bold', 12.5, NAVY); pdf.text('K', mx + 6, 17.4, { align: 'center' });
+    d.setFont('bold', 12.5, [255, 255, 255]); pdf.text('KINET OS', mx + 16, 14.6);
+    d.setFont('bold', 6.4, acc); pdf.text('VISION LAB  ·  INFORME DE ANÁLISIS DE VÍDEO', mx + 16, 19.6);
+    d.setFont('bold', 6.4, [140, 156, 180]); pdf.text('INFORME ' + ref, W - mx, 14.6, { align: 'right' });
+    d.setFont('normal', 7.2, [170, 184, 204]); pdf.text(safe(whenTxt || today()), W - mx, 19.6, { align: 'right' });
+    d.stroke([34, 44, 66], 0.25); pdf.line(mx, 26, W - mx, 26);
+
+    // nota global (estilo carta KINET)
+    var tw = 44, th = 47, tx = W - mx - tw, ty = 31;
+    d.fill(mix(NAVY, acc, 0.1)); d.stroke(acc, 0.6); pdf.roundedRect(tx, ty, tw, th, 3.5, 3.5, 'FD');
+    d.fill(acc); pdf.rect(tx + 8, ty, tw - 16, 1.1, 'F');
+    d.setFont('bold', 6.4, acc); pdf.text('NOTA GLOBAL', tx + tw / 2, ty + 7.5, { align: 'center' });
+    d.setFont('bold', grl ? 38 : 30, [255, 255, 255]); pdf.text(grl ? String(grl) : '—', tx + tw / 2, ty + 27.5, { align: 'center' });
+    d.setFont('bold', 6.4, [150, 166, 190]); pdf.text('GRL KINET', tx + tw / 2, ty + 34, { align: 'center' });
+    var rw = grl ? rating(grl) : 'SIN NOTA';
+    d.setFont('bold', 6.6, grl ? NAVY : [190, 200, 220]); var rwW = pdf.getTextWidth(rw) + 8;
+    d.fill(grl ? acc : [40, 52, 76]); pdf.roundedRect(tx + (tw - rwW) / 2, ty + 37.5, rwW, 5.6, 2.8, 2.8, 'F');
+    pdf.text(rw, tx + tw / 2, ty + 41.4, { align: 'center' });
+
+    // título y datos del deportista
+    var lw = cw - tw - 8;
+    d.setFont('bold', 19, [255, 255, 255]); pdf.text('Informe de vídeo', mx, 38);
+    var sub = [block, ctx].filter(Boolean).join('  ·  ') || 'Análisis de un clip con KINET Vision AI';
+    d.setFont('normal', 9.2, [184, 196, 216]); var sl = pdf.splitTextToSize(sub, lw).slice(0, 2); pdf.text(sl, mx, 45.5);
+    var chips = [sport, pos].filter(Boolean), cx = mx, cy = 45.5 + sl.length * 4.4 + 2.5;
+    chips.forEach(function (c) {
+      var t = c.toUpperCase(); d.setFont('bold', 6.6, acc); var w = pdf.getTextWidth(t) + 7;
+      d.fill(mix(NAVY, acc, 0.12)); d.stroke(mix(NAVY, acc, 0.55), 0.3); pdf.roundedRect(cx, cy, w, 5.8, 2.9, 2.9, 'FD');
+      pdf.text(t, cx + w / 2, cy + 4, { align: 'center' }); cx += w + 2.5;
+    });
+    d.setFont('bold', 6.2, [120, 136, 162]); pdf.text('DEPORTISTA EVALUADO', mx, 67);
+    d.setFont('bold', 12.5, [255, 255, 255]); fitSize(pdf, name.toUpperCase(), lw, 12.5, 8); pdf.text(name.toUpperCase(), mx, 73.4);
+    d.fill(acc); pdf.rect(0, HH, W, 1.2, 'F');
+    d.y = HH + 9;
+
+    var hasAny = metrics.length || bars.length || verdict;
+
+    /* ── 01 Resumen: métricas clave ── */
+    if (metrics.length) {
+      d.heading('Métricas clave', { chip: 'KINET VISION AI' });
+      var n = metrics.length, gap = 3, w = (cw - gap * (n - 1)) / n, h = 20; d.ensure(h + 2);
+      metrics.forEach(function (m, k) {
+        var x = mx + k * (w + gap);
+        d.fill(SOFT); d.stroke(LINE, 0.22); pdf.roundedRect(x, d.y, w, h, 2, 2, 'FD');
+        d.fill(acc); pdf.roundedRect(x + 4, d.y, w - 8, 0.9, 0.45, 0.45, 'F');
+        var lab = clean(labels[k] || ('Métrica ' + (k + 1))).toUpperCase();
+        d.setFont('bold', 5.9, MUTE); pdf.text(pdf.splitTextToSize(lab, w - 7).slice(0, 2), x + 3.5, d.y + 6);
+        d.setFont('bold', 13, INK); var fs = fitSize(pdf, m, w - 7, 13, 8.5);
+        if (pdf.getTextWidth(m) > w - 7) { pdf.setFontSize(8.5); pdf.text(pdf.splitTextToSize(m, w - 7).slice(0, 2), x + 3.5, d.y + 13.8); }
+        else pdf.text(m, x + 3.5, d.y + 16.2); pdf.setFontSize(fs);
+      });
+      d.y += h + 5;
+    }
+
+    /* ── 02 Dictamen ── */
+    if (verdict) {
+      d.heading('Dictamen de la IA');
+      var size = 9.4, lh = d.lh(size), ln = d.lines(verdict, cw - 16, size), pad = 5;
+      var i2 = 0;
+      while (i2 < ln.length) {
+        d.ensure(lh * 2 + pad * 2);
+        var room = d.H - d.bottom - d.y - pad * 2, take = Math.max(1, Math.min(ln.length - i2, Math.floor(room / lh))), seg = ln.slice(i2, i2 + take), bh2 = seg.length * lh + pad * 2;
+        d.fill(SOFT); pdf.roundedRect(mx, d.y, cw, bh2, 2.2, 2.2, 'F');
+        d.fill(acc); pdf.rect(mx, d.y, 1.4, bh2, 'F');
+        if (i2 === 0) { d.setFont('bold', 26, mix(acc, [255, 255, 255], 0.35)); pdf.text('“', mx + 4.5, d.y + 11.5); }
+        d.setFont('normal', size, TEXT); pdf.text(seg, mx + 12, d.y + pad + lh - 1.2);
+        d.y += bh2 + 3; i2 += take; if (i2 < ln.length) d.page(false);
+      }
+    }
+
+    /* ── 03 Desglose biomecánico ── */
+    if (bars.length) {
+      d.heading('Desglose técnico', { chip: 'ESCALA 0-100' });
+      bars.forEach(function (b) {
+        d.ensure(11.5);
+        var v = Math.max(0, Math.min(100, Math.round(parseFloat(b[1])))), lab = clean(b[0]), rt = rating(v);
+        d.setFont('bold', 8.6, INK); pdf.text(pdf.splitTextToSize(lab, cw - 40)[0], mx, d.y);
+        d.setFont('bold', 10, INK); pdf.text(String(v), W - mx, d.y + 0.2, { align: 'right' });
+        d.setFont('bold', 10, INK); var vW = pdf.getTextWidth(String(v));
+        d.setFont('bold', 5.8, accT); pdf.text(rt, W - mx - vW - 2.2, d.y, { align: 'right' });
+        var by = d.y + 2.3, bh = 2.4;
+        d.fill([231, 236, 243]); pdf.roundedRect(mx, by, cw, bh, 1.2, 1.2, 'F');
+        d.fill(mix(acc, [255, 255, 255], 0)); if (v > 0) pdf.roundedRect(mx, by, Math.max(bh, cw * v / 100), bh, 1.2, 1.2, 'F');
+        d.stroke([255, 255, 255], 0.35); [65, 80, 90].forEach(function (t) { pdf.line(mx + cw * t / 100, by - 0.2, mx + cw * t / 100, by + bh + 0.2); });
+        d.y += 9.0;
+      });
+      d.setFont('normal', 6.6, MUTE); pdf.text('Referencias: 90+ élite · 80-89 alto · 65-79 medio · menos de 65 a mejorar (marcas en la barra).', mx, d.y - 0.6);
+      d.y += 4.5;
+    }
+
+    /* ── Clip analizado: fotograma + lo que se pidió + método (sin repetir la portada) ── */
+    if (!hasAny) {
+      d.heading('Resultado', { number: false }); d.secN--;
+      d.callout('Este análisis no tiene métricas ni dictamen guardados (puede ser un análisis antiguo o que no terminó). Vuelve a subir el clip en Vídeo Lab para obtener el informe completo.', { title: 'Análisis incompleto', color: [245, 158, 11] });
+    }
+    d.heading('Clip analizado');
+    var fw = 64, fh = 36, rx = mx + fw + 7, rwid = cw - fw - 7;
+    var notes = clean(s.userNotes), facts = [['Fecha', whenTxt], ['Clip', clean(s.fileName)]].filter(function (p) { return p[1]; });
+    var noteL = notes ? d.lines(notes, rwid, 8.8) : [];
+    var methL = d.lines('KINET Vision AI analiza fotogramas clave del clip; el vídeo no se sube ni se guarda. Valores orientativos para el entrenamiento: no sustituyen la valoración de un profesional.', rwid, 7);
+    var rH = (notes ? 5 + noteL.length * d.lh(8.8) + 3 : 0) + facts.length * 5.4 + 3 + 4.5 + methL.length * d.lh(7);
+    d.ensure(Math.max(fh + 5, rH) + 2);
+    var y0 = d.y;
+    d.fill(NAVY); pdf.roundedRect(mx, y0, fw, fh, 2, 2, 'F');
+    var drawn = false;
+    if (s.thumb && /^data:image\/(jpe?g|png)/i.test(s.thumb)) {
+      try {
+        var ip = pdf.getImageProperties(s.thumb), ir = ip.width / ip.height, iw = fw - 2, ih = iw / ir;
+        if (ih > fh - 2) { ih = fh - 2; iw = ih * ir; }
+        pdf.addImage(s.thumb, /png/i.test(s.thumb.slice(0, 20)) ? 'PNG' : 'JPEG', mx + (fw - iw) / 2, y0 + (fh - ih) / 2, iw, ih, undefined, 'FAST'); drawn = true;
+      } catch (e) {}
+    }
+    if (!drawn) {
+      d.fill(mix(NAVY, acc, 0.25)); pdf.roundedRect(mx + fw / 2 - 5, y0 + fh / 2 - 8, 10, 10, 2.3, 2.3, 'F');
+      d.setFont('bold', 10, NAVY); pdf.text('K', mx + fw / 2, y0 + fh / 2 - 1.2, { align: 'center' });
+      d.setFont('bold', 6.2, [150, 166, 190]); pdf.text('FOTOGRAMA NO DISPONIBLE', mx + fw / 2, y0 + fh / 2 + 7, { align: 'center' });
+    }
+    d.stroke(acc, 0.55); var c = 5, e = 1.6;
+    [[mx + e, y0 + e, 1, 1], [mx + fw - e, y0 + e, -1, 1], [mx + e, y0 + fh - e, 1, -1], [mx + fw - e, y0 + fh - e, -1, -1]].forEach(function (q) { pdf.line(q[0], q[1], q[0] + c * q[2], q[1]); pdf.line(q[0], q[1], q[0], q[1] + c * q[3]); });
+    d.setFont('bold', 5.6, MUTE); pdf.text('FOTOGRAMA DEL CLIP', mx, y0 + fh + 3.8);
+    var yy = y0 + 2.6;
+    if (notes) {
+      d.setFont('bold', 6.2, accT); pdf.text('LO QUE PEDISTE ANALIZAR', rx, yy); yy += 4.6;
+      d.setFont('normal', 8.8, TEXT); pdf.text(noteL, rx, yy); yy += noteL.length * d.lh(8.8) + 2;
+    }
+    facts.forEach(function (p, k) {
+      if (notes || k) { d.stroke(LINE, 0.2); pdf.line(rx, yy - 1.4, mx + cw, yy - 1.4); }
+      d.setFont('bold', 6.2, MUTE); pdf.text(p[0].toUpperCase(), rx, yy + 2.4);
+      d.setFont('bold', 8.2, INK); pdf.text(d.lines(p[1], rwid - 20, 8.2, 'bold')[0], rx + 20, yy + 2.4); yy += 5.4;
+    });
+    yy += 3.2;
+    d.setFont('bold', 6.2, MUTE); pdf.text('CÓMO SE HA HECHO', rx, yy); yy += 3.6;
+    d.setFont('normal', 7, MUTE); pdf.text(methL, rx, yy); yy += methL.length * d.lh(7);
+    d.y = Math.max(y0 + fh + 6, yy) + 2;
+
+    var fn = o.filename || ('KINET_Informe_Video_' + name.replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.pdf');
+    d.save(fn, 'KINET OS · Vision Lab · Informe ' + ref + ' · orientativo');
+  }
+
+  window.KinetPDF = { visual: visual, videoReport: videoReport, create: function (o) { return new Doc(o); }, plan: plan, chat: chat, capture: capture, place: place, shot: shot, safe: safe };
 })();
