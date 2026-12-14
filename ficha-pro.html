@@ -1139,7 +1139,7 @@
         .m-nav-btn.active { color: var(--role-color); background: rgba(var(--role-rgb), 0.15); }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=52"></script>
+    <script src="kinet-backend.js?v=53"></script>
 <script src="kinet-gestion.js?v=38"></script>
     <script src="kinet-api-config.js?v=47"></script>
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
@@ -1251,7 +1251,7 @@
                     <button type="button" class="kinet-section-info-btn" onclick="openSectionInfoModal()" title="Guía de Ficha & KINET Card">i</button>
                     <div class="active-role-indicator">
                         <span class="dot"></span>
-                        <span class="active-role-text" id="topbar-role-title">ATLETA PRO</span>
+                        <span class="active-role-text" id="topbar-role-title">ATLETA</span>
                     </div>
                 </div>
             </header>
@@ -2028,11 +2028,11 @@
             localStorage.setItem('kinet_role', activeRoleKey);
 
             const roleLabels = {
-                athlete: 'ATLETA PRO',
+                athlete: 'ATLETA',
                 staff: 'CUERPO TÉCNICO',
                 scout: 'CLUB / OJEADOR'
             };
-            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA PRO';
+            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA';
 
             const sportChosen = localStorage.getItem('kinet_sport') || localStorage.getItem('sport') || 'Fútbol';
             document.getElementById('sidebar-sport-subtitle').textContent = `AI PRECISION // ${sportChosen.toUpperCase()}`;
@@ -2701,6 +2701,39 @@
                 cardEl.style.transform = prevTransform;
                 if (wasChainsVisible) cardEl.classList.add('chains-locked');
             }
+        }
+        // P11: «Publicar Carta en Comunidad» solo abría Comunidad y en el muro salía un texto («KINET CARD // AI VERIFIED»), no la carta.
+        // Ahora se hace una imagen de la carta (la misma captura que el PDF) y se abre el cuadro de publicar con ella adjunta.
+        async function shareCardToCommunity(ev) {
+            if (ev) ev.preventDefault();
+            const btn = document.getElementById('btn-share-community');
+            const cardEl = document.getElementById('kinet-3d-card');
+            if (!cardEl || cardEl.classList.contains('mystery-locked')) {
+                fichaAviso('Primero descubre tu KINET Card', 'Tu carta aún está oculta. Analiza tus clips con «Descubrir mi KINET Card» y luego podrás publicarla en Comunidad.', 'info');
+                return;
+            }
+            const old = btn ? btn.innerHTML : '';
+            if (btn) { btn.innerHTML = 'Preparando la carta…'; btn.style.pointerEvents = 'none'; }
+            try {
+                if (!window.KinetPDF || !KinetPDF.capture) throw new Error('el capturador aún no se ha cargado');
+                const big = await captureKinetCard();
+                const w = Math.min(640, big.width), h = Math.round(big.height * w / big.width);
+                const c = document.createElement('canvas'); c.width = w; c.height = h;
+                const g = c.getContext('2d'); g.fillStyle = '#06080E'; g.fillRect(0, 0, w, h); g.drawImage(big, 0, 0, w, h);
+                const img = c.toDataURL('image/jpeg', 0.86);
+                sessionStorage.setItem('kx_share_card', JSON.stringify({ img: img, at: Date.now(), sport: localStorage.getItem('kinet_sport') || '' }));
+                const base = (btn && btn.getAttribute('href')) || 'comunidad.html';
+                location.href = base + (base.indexOf('?') >= 0 ? '&' : '?') + 'publicar=carta';
+            } catch (e) {
+                fichaAviso('No se pudo preparar la carta', 'Motivo: ' + ((e && e.message) || e) + '. Comprueba tu conexión y vuelve a intentarlo.');
+            } finally {
+                if (btn) { btn.innerHTML = old; btn.style.pointerEvents = ''; }
+            }
+        }
+        document.addEventListener('click', function (e) { const b = e.target && e.target.closest && e.target.closest('#btn-share-community'); if (b) shareCardToCommunity(e); }, true);
+        // Desde el cuadro de publicar de Comunidad («KINET Card»): se viene aquí con ?publicar=carta y se prepara sola
+        if (new URLSearchParams(location.search).get('publicar') === 'carta') {
+            window.addEventListener('load', function () { setTimeout(function () { shareCardToCommunity(null); }, 2200); });
         }
         function kinetPdfFail(e, what) {
             console.error('[KINET PDF]', e);

@@ -82,7 +82,7 @@
     <script defer src="kinet-pdf.js?v=45"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="kinet-sport.js?v=38"></script>
-<script src="kinet-backend.js?v=47"></script>
+<script src="kinet-backend.js?v=53"></script>
     <script src="kinet-positions.js?v=38"></script>
     <script src="kinet-api-config.js?v=47"></script>
 
@@ -3776,9 +3776,9 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
                 const urlRole = normalizeRole(urlParams.get('role'));
                 activeRoleKey = storedRole || urlRole || 'athlete';
                 document.body.setAttribute('data-role', activeRoleKey);
-                const roleLabels = { athlete: 'ATLETA PRO', staff: 'CUERPO TÉCNICO', scout: 'CLUB / OJEADOR' };
+                const roleLabels = { athlete: 'ATLETA', staff: 'CUERPO TÉCNICO', scout: 'CLUB / OJEADOR' };
                 const roleTitleEl = document.getElementById('topbar-role-title');
-                if (roleTitleEl) roleTitleEl.textContent = roleLabels[activeRoleKey] || 'ATLETA PRO';
+                if (roleTitleEl) roleTitleEl.textContent = roleLabels[activeRoleKey] || 'ATLETA';
                 activeArenaSport = normalizeArenaSport(urlParams.get('sport') || localStorage.getItem('kinet_sport') || 'Fútbol');
                 if (window.KinetTeams) KinetTeams.mount('kinet-team-slot', activeArenaSport);
                 // Coherencia multideporte: el laboratorio de balón (campo/cancha) solo sirve a Fútbol y Baloncesto.
@@ -4567,8 +4567,22 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
                 text: `🏟️ [JUGADA TÁCTICA COMPARTIDA — ${activeArenaSport.toUpperCase()}]: "${item.title}" (${item.notes}). Creada en el Laboratorio de Estrategias 3D de KINET OS.`,
                 likes: 1
             };
+            // P11: la jugada se publicaba solo como texto; ahora va con la imagen de la pizarra
+            try {
+                await new Promise((r) => setTimeout(r, 450));
+                const box = document.getElementById('arena-viewport-box');
+                if (box && window.KinetPDF && KinetPDF.capture) {
+                    const cv = await KinetPDF.capture(box, { scale: 1.3, bg: '#050811' });
+                    postObj.imageUrl = cv.toDataURL('image/jpeg', 0.8);
+                }
+            } catch (e) {}
+            let res = null;
             if (window.KinetBackend && typeof window.KinetBackend.createCloudPost === 'function') {
-                await window.KinetBackend.createCloudPost(postObj);
+                res = await window.KinetBackend.createCloudPost(postObj);
+            }
+            if (!res || res.ok === false) {
+                alert(window.KinetBackend && KinetBackend.isGuest && KinetBackend.isGuest() ? 'Crea una cuenta para publicar\nLos invitados no pueden publicar en Comunidad. Crea tu cuenta gratis y vuelve a intentarlo.' : 'No se pudo publicar la jugada\nInténtalo de nuevo en unos minutos.');
+                return;
             }
             alert(`✓ Jugada "${item.title}" publicada en Comunidad KINET.`);
         }

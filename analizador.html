@@ -27,7 +27,7 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="kinet-pdf.js?v=45"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="kinet-backend.js?v=47"></script>
+    <script src="kinet-backend.js?v=53"></script>
 <script src="kinet-gestion.js?v=38"></script>
     <script src="kinet-positions.js?v=38"></script>
     <script src="kinet-api-config.js?v=47"></script>
@@ -1650,7 +1650,7 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
                 <div class="topbar-actions">
                     <div class="active-role-indicator">
                         <span class="dot"></span>
-                        <span class="active-role-text" id="topbar-role-title">ATLETA PRO</span>
+                        <span class="active-role-text" id="topbar-role-title">ATLETA</span>
                     </div>
                 </div>
             </header>
@@ -2728,11 +2728,11 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
             localStorage.setItem('kinet_role', activeRoleKey);
 
             const roleLabels = {
-                athlete: 'ATLETA PRO',
+                athlete: 'ATLETA',
                 staff: 'CUERPO TÉCNICO',
                 scout: 'CLUB / OJEADOR'
             };
-            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA PRO';
+            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA';
 
             const rawSport = localStorage.getItem('kinet_sport') || localStorage.getItem('sport') || 'Fútbol';
             activeArenaSport = normalizeSportName(rawSport);
@@ -4065,7 +4065,13 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
             };
 
             if (window.KinetBackend && typeof window.KinetBackend.createCloudPost === 'function') {
-                await window.KinetBackend.createCloudPost(newPostObj);
+                const res = await window.KinetBackend.createCloudPost(newPostObj);
+                // P11: antes decía «publicado» aunque fallara (invitado, sin conexión)
+                if (res && res.ok === false) {
+                    if (statusEl) statusEl.textContent = 'NO SE PUDO PUBLICAR';
+                    alert(KinetBackend.isGuest && KinetBackend.isGuest() ? 'Crea una cuenta para publicar\nLos invitados no pueden publicar en Comunidad. Crea tu cuenta gratis y vuelve a intentarlo.' : 'No se pudo publicar\nInténtalo de nuevo en unos minutos.');
+                    return;
+                }
             }
 
             if (statusEl) statusEl.textContent = '✓ PUBLICADO CON IMAGEN EN COMUNIDAD KINET';

@@ -52,7 +52,7 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script defer src="kinet-pdf.js?v=45"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=52"></script>
+    <script src="kinet-backend.js?v=53"></script>
 <script src="kinet-gestion.js?v=38"></script>
     <script src="kinet-api-config.js?v=47"></script>
     <script src="kinet-sensors.js?v=38"></script>
@@ -1743,7 +1743,7 @@
 
             ensureActiveProfileInDB(activeRoleKey);
 
-            const roleLabels = { athlete: "ATLETA PRO", staff: "CUERPO TÉCNICO", scout: "CLUB / OJEADOR" };
+            const roleLabels = { athlete: "ATLETA", staff: "CUERPO TÉCNICO", scout: "CLUB / OJEADOR" };
             document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey];
 
             draftSettings.userName = localStorage.getItem('kinet_user_name') || 'Atleta KINET';
@@ -3255,6 +3255,9 @@ function stageResetRoleColor() {
         }
 
         async function executeLogout() {
+            // P17: el invitado no tiene cuenta en la nube; «Cerrar sesión» borraba todo lo que había hecho. Ahora se guarda en este
+            // navegador y el inicio de sesión le ofrece «Continuar» (o borrarlo con la ✕).
+            try { if (window.KinetBackend && KinetBackend.isGuest && KinetBackend.isGuest()) { window.location.href = 'login.html'; return; } } catch (e) {}
             if (window.KinetBackend && typeof window.KinetBackend.logoutUser === 'function') {
                 await window.KinetBackend.logoutUser();
             } else {

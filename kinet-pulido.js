@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  window.kxGuest = function () { var go = function () { location.href = 'fase1.html?guest=true'; }; try { if (window.KinetBackend && KinetBackend.resetAndStartCleanGuestSession) return KinetBackend.resetAndStartCleanGuestSession().then(go, go); } catch (e) {} go(); };
+  window.kxGuest = function () { var go = function () { location.href = 'fase1.html?guest=true'; }; try { if (window.KinetBackend && KinetBackend.hasSavedGuestSession && KinetBackend.hasSavedGuestSession()) { location.href = KinetBackend.guestResumeUrl(); return; } } catch (e) {} try { if (window.KinetBackend && KinetBackend.resetAndStartCleanGuestSession) return KinetBackend.resetAndStartCleanGuestSession().then(go, go); } catch (e) {} go(); };
   function boot() {
     var root = document.documentElement, hero = document.getElementById('hero-section');
     /* hilo de galaxia */

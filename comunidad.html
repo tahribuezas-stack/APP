@@ -27,7 +27,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <!-- SDK Oficial de Supabase + Motor Central KINET Backend + Config APIs -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=52"></script>
+    <script src="kinet-backend.js?v=53"></script>
 <script src="kinet-gestion.js?v=38"></script>
     <script src="kinet-positions.js?v=39"></script>
     <script src="kinet-api-config.js?v=47"></script>
@@ -1652,7 +1652,7 @@
                     </button>
                     <div class="active-role-indicator">
                         <span class="dot"></span>
-                        <span class="active-role-text" id="topbar-role-title">ATLETA PRO</span>
+                        <span class="active-role-text" id="topbar-role-title">ATLETA</span>
                     </div>
                 </div>
             </header>
@@ -3189,11 +3189,11 @@
             localStorage.setItem('kinet_role', activeRoleKey);
 
             const roleLabels = {
-                athlete: 'ATLETA PRO',
+                athlete: 'ATLETA',
                 staff: 'CUERPO TÉCNICO',
                 scout: 'CLUB / OJEADOR'
             };
-            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA PRO';
+            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA';
 
             const exploreWord = isScoutOrStaffRole() ? '📡 Ojear Red' : '➕ Explorar';
             ['topbar-explore-btn-lbl', 'side-discover-lbl', 'modal-discover-lbl', 'inline-discover-lbl'].forEach(id => {
@@ -3899,10 +3899,46 @@
             input.value = '';
         }
 
-        function attachTelemetryBadgeToPost(badgeLabel) {
+        // P11: la KINET Card se adjunta como IMAGEN de la carta (antes solo era la etiqueta «KINET CARD // AI VERIFIED»)
+        function kxTakeSharedCard() {
+            try {
+                const d = JSON.parse(sessionStorage.getItem('kx_share_card') || 'null');
+                if (d && d.img && /^data:image\/jpeg;base64,/.test(d.img) && Date.now() - (d.at || 0) < 30 * 60 * 1000) return d;
+            } catch (e) {}
+            return null;
+        }
+        async function attachTelemetryBadgeToPost(badgeLabel) {
+            if (/KINET CARD/i.test(badgeLabel || '')) {
+                const card = kxTakeSharedCard();
+                if (card) {
+                    pendingComposerAttachment = { type: 'image', url: card.img, label: 'KINET Card' };
+                    rpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63();
+                    return;
+                }
+                const ok = await kxPregunta('Adjuntar tu KINET Card', 'Vamos a tu KINET Card para hacer una imagen de ella y volvemos aquí con la carta adjunta. Lo que hayas escrito se conserva.', { tipo: 'info', ok: 'Ir a mi carta', tag: 'KINET CARD' });
+                if (!ok) return;
+                try { sessionStorage.setItem('kx_post_draft', document.getElementById('new-post-input')?.value || ''); } catch (e) {}
+                location.href = 'ficha-pro.html' + location.search.replace(/([?&])publicar=carta&?/, '$1').replace(/[?&]$/, '') + (location.search && location.search !== '?' ? '&' : '?') + 'publicar=carta';
+                return;
+            }
             pendingComposerAttachment = { type: 'badge', url: '', label: badgeLabel };
             rpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63();
         }
+        // Al volver de la carta con ?publicar=carta: se abre el cuadro de publicar con la carta adjunta
+        window.addEventListener('load', function () {
+            if (new URLSearchParams(location.search).get('publicar') !== 'carta') return;
+            setTimeout(function () {
+                const card = kxTakeSharedCard();
+                if (!card) return;
+                try { openCreatePostModal('post'); } catch (e) { return; }
+                let draft = ''; try { draft = sessionStorage.getItem('kx_post_draft') || ''; sessionStorage.removeItem('kx_post_draft'); } catch (e) {}
+                const inp = document.getElementById('new-post-input');
+                if (inp) inp.value = draft || 'Mi KINET Card.';
+                pendingComposerAttachment = { type: 'image', url: card.img, label: 'KINET Card' };
+                rpZEAWYtiB6bJ16NuLbGCc6CZ6jJdKfb63();
+                try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])publicar=carta&?/, '$1').replace(/[?&]$/, '')); } catch (e) {}
+            }, 900);
+        });
 
         function clearComposerAttachment() {
             pendingComposerAttachment = null;
@@ -4776,7 +4812,21 @@
             document.getElementById('dm-safety-dd')?.classList.remove('open');
             const reason = await kxPregunta(`Denunciar a ${person.shortName || person.name || kinetHandle(person.handle)}`, `Cuenta al equipo de moderación de KINET qué ha pasado con ${kinetHandle(person.handle)}.`, { tipo: 'peligro', icono: 'denunciar', ok: 'Enviar denuncia', tag: 'MODERACIÓN', campo: { valor: 'Spam o comportamiento inapropiado', placeholder: 'Motivo de la denuncia', max: 300 } });
             if (reason) {
-                alert(`✓ Reporte enviado al Centro de Seguridad de KINET OS sobre ${kinetHandle(person.handle)}. Si lo deseas, también puedes bloquearlo desde el menú ⋮.`);
+                // Antes solo enseñaba «Reporte enviado» y no se guardaba en ningún sitio: ahora va a content_reports (Gestión → Moderación)
+                let res = null;
+                const kinetAviso = window.kinetAviso || ((t, x) => alert(t + '\n' + x));
+                try {
+                    if (window.KinetModeration && KinetModeration.report) {
+                        res = await KinetModeration.report({ type: 'user', targetId: person.id || person.userId || '', handle: kinetHandle(person.handle), reason: String(reason).trim().slice(0, 60), text: 'Denuncia desde mensajes directos: ' + String(reason).trim() });
+                    }
+                } catch (e) { res = null; }
+                if (res && res.ok && !res.queued) {
+                    kinetAviso('Denuncia enviada', `El equipo de moderación de KINET revisará el caso de ${kinetHandle(person.handle)}. Si quieres, también puedes bloquearlo desde el menú ⋮.`, { tag: 'MODERACIÓN', tipo: 'ok' });
+                } else if (res && res.ok && res.queued) {
+                    kinetAviso('Denuncia guardada', `Ahora no hay conexión con KINET. La denuncia sobre ${kinetHandle(person.handle)} se enviará sola en cuanto vuelva la conexión.`, { tag: 'MODERACIÓN', tipo: 'info' });
+                } else {
+                    kinetAviso('No se pudo enviar la denuncia', 'Inténtalo de nuevo en unos minutos. Mientras tanto, puedes bloquear a este usuario desde el menú ⋮.', { tag: 'MODERACIÓN', tipo: 'error' });
+                }
             }
         }
 

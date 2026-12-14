@@ -18,7 +18,7 @@
 
   <!-- SDK Oficial de Supabase + Motor Central KINET Backend -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-  <script src="kinet-backend.js?v=52"></script>
+  <script src="kinet-backend.js?v=53"></script>
 
   <script src="https://unpkg.com/lucide@1.85.0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -872,6 +872,8 @@
     }
 
     async function goToGuest() {
+      // P17: si ya hay un invitado con perfil en este navegador, se retoma (antes se borraba y había que empezar de cero)
+      try { if (window.KinetBackend && KinetBackend.hasSavedGuestSession && KinetBackend.hasSavedGuestSession()) { cambiarPagina(null, KinetBackend.guestResumeUrl()); return; } } catch (e) {}
       if (window.KinetBackend && typeof window.KinetBackend.resetAndStartCleanGuestSession === 'function') {
         await window.KinetBackend.resetAndStartCleanGuestSession();
       } else {
@@ -927,6 +929,7 @@
     }
 
     function continueWithExistingSession() {
+      if (window.kxGuestBanner && window.KinetBackend && KinetBackend.guestResumeUrl) { cambiarPagina(null, KinetBackend.guestResumeUrl()); return; }
       cambiarPagina(null, getNextDestination());
     }
 
@@ -975,6 +978,15 @@
             banner.classList.remove('hidden');
           }
         })();
+      } else if (window.KinetBackend && KinetBackend.hasSavedGuestSession && KinetBackend.hasSavedGuestSession() && !returningFromLink) {
+        // Invitado guardado en este navegador: se ofrece seguir donde lo dejó (✕ lo borra)
+        const banner = document.getElementById('existing-session-banner');
+        const userLbl = document.getElementById('existing-session-user');
+        if (banner && userLbl) {
+          userLbl.textContent = 'Invitado (sin cuenta)';
+          window.kxGuestBanner = true;
+          banner.classList.remove('hidden');
+        }
       } else if (urlParams.get('expired') === '1' && !returningFromLink) {
         showAuthHelp('Tu sesión se ha cerrado. Vuelve a entrar y seguirás donde lo dejaste.');
       }

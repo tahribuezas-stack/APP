@@ -143,7 +143,9 @@
 
   try {
     const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('guest') === 'true') {
+    const yaInvitado = localStorage.getItem('kinet_is_guest') === 'true' || localStorage.getItem('kinet_guest_session') === 'true' || localStorage.getItem('kinet_mode') === 'guest';
+    // P17: ?guest=true borraba TODO en cada carga (volver atrás, recargar o abrir el enlace otra vez = invitado perdido). Solo se empieza de cero si aún no hay invitado.
+    if (urlParams.get('guest') === 'true' && !yaInvitado) {
       Object.keys(localStorage).forEach((k) => {
         if (k.startsWith('kinet_') || k.startsWith('sb-') || k.includes('supabase')) {
           localStorage.removeItem(k);
@@ -525,8 +527,11 @@
     // Mensajes de un solo uso entre pantallas: NUNCA deben viajar a la nube (si no, al recargar se repiten)
     kinet_pending_question: 1, kinet_target_agent: 1, kinet_pending_dm_broadcast: 1, kinet_ct_consumed: 1,
     kinet_hk_day: 1, kinet_media_studio_auto_prompt: 1, kinet_media_studio_auto_preset: 1, kinet_vision_lab_import_target: 1,
-    kinet_spotify_verifier: 1, kinet_spotify_return: 1, kinet_sync_toast_at: 1, kinet_sync_reload_at: 1, kinet_lite_notice: 1, kinet_pending_stripe_item: 1
+    kinet_spotify_verifier: 1, kinet_spotify_return: 1, kinet_sync_toast_at: 1, kinet_sync_reload_at: 1, kinet_lite_notice: 1, kinet_pending_stripe_item: 1, kinet_report_queue: 1
   };
+  // Contadores y fechas de uso (límites de IA, bots, plantillas…): viajan a la nube, pero que cambien en otro dispositivo
+  // no es un cambio de datos que haya que avisar ni por el que recargar la página (P20).
+  const CHANGE_IGNORE_RE = /^kinet_(ai_(chat|strong|lite|img|daily)_(count|date|used)|ai_daily_(used|date)|ai_cost_(eur|month)|cbot_(count|date)|sbot_(count|date)|tai_(count|date)|onb_(turn|llm)_(n|date)|free_template_used_date|calendar_overrides_ym|rate_[a-z0-9_]+)$/;
   const CHANGE_IGNORE = {
     kinet_auth_session_token: 1, kinet_avatar_updated_at: 1, kinet_unread_dm_count: 1, kinet_mode: 1, kinet_logged_in: 1,
     kinet_account_tier: 1, kinet_is_pro: 1, kinet_bonus_video_mins: 1, kinet_video_mins_used: 1, kinet_user_id: 1,
@@ -1328,6 +1333,20 @@
       };
     },
 
+    // P17: ¿hay en este navegador una sesión de invitado con perfil hecho? Entonces «Probar sin cuenta» la retoma en vez de borrarla.
+    hasSavedGuestSession() {
+      try {
+        const g = localStorage.getItem('kinet_is_guest') === 'true' || localStorage.getItem('kinet_guest_session') === 'true' || localStorage.getItem('kinet_mode') === 'guest';
+        if (!g || isStrictlyAuthenticatedUser()) return false;
+        let db = {}; try { db = JSON.parse(localStorage.getItem('kinet_profiles_db') || '{}') || {}; } catch (e) {}
+        return localStorage.getItem('kinet_profile_completed') === 'true' || Object.keys(db).length > 0 || !!localStorage.getItem('kinet_role');
+      } catch (e) { return false; }
+    },
+    guestResumeUrl() {
+      const r = localStorage.getItem('kinet_active_role') || localStorage.getItem('kinet_role') || 'athlete';
+      return 'app.html?role=' + encodeURIComponent(r);
+    },
+
     async resetAndStartCleanGuestSession() {
       await signOutHere();
 
@@ -1462,11 +1481,13 @@
         authedUserId = sess.user.id;
         lookupEmail = (sess.user.email || '').toLowerCase();
       }
-      // Si en este navegador había OTRA cuenta, se borra todo resto suyo antes de cargar la nueva (nunca se mezclan perfiles)
+      // Si en este navegador había OTRA cuenta o una sesión de invitado (o restos sin cuenta), se borra todo antes de cargar la cuenta:
+      // nunca se mezclan perfiles. P20 (14 dic): los datos del invitado se subían a la cuenta al entrar (pisaban datos y el otro
+      // dispositivo veía «Tus datos se actualizaron desde otro dispositivo» sin que el usuario hubiera cambiado nada).
       try {
         const prevUid = localStorage.getItem('kinet_user_id');
-        if (prevUid && prevUid !== authedUserId) {
-          Object.keys(localStorage).forEach((k) => { if (k.startsWith('kinet_') && k !== 'kinet_device_id') originalRemoveItem.call(localStorage, k); });
+        if (prevUid !== authedUserId) {
+          Object.keys(localStorage).forEach((k) => { if (k.startsWith('kinet_') && k !== 'kinet_device_id' && k !== 'kinet_lang') originalRemoveItem.call(localStorage, k); });
         }
       } catch (e) {}
       originalSetItem.call(localStorage, 'kinet_user_id', authedUserId);
@@ -1697,7 +1718,7 @@
           restoreCloudStateToLocal(rows[0]);
           const after = currentSyncHashes();
           const keys = {}; Object.keys(before).concat(Object.keys(after)).forEach((k) => { keys[k] = 1; });
-          lastPullChanged = Object.keys(keys).filter((k) => before[k] !== after[k] && !CHANGE_IGNORE[k]);
+          lastPullChanged = Object.keys(keys).filter((k) => before[k] !== after[k] && !CHANGE_IGNORE[k] && !CHANGE_IGNORE_RE.test(k));
           lastPullWriter = (rows[0].user_state && rows[0].user_state.kinet_sync_writer) || null;
           initialCloudPullFinished = true;
           window.dispatchEvent(new CustomEvent('kinet:cloud-synced', { detail: rows[0] }));
@@ -1732,6 +1753,13 @@
 
       try {
         const userId = await resolveCurrentUserId();
+        // P11: la imagen de la publicación (Estudio, KINET Card, pizarras…) iba en imageUrl, que NO se guardaba en la nube:
+        // en el muro salía solo el texto. Ahora viaja siempre en reel_data.posterImage (lo que lee Comunidad).
+        let reelData = postObj.reelData || null;
+        const imgUrl = postObj.imageUrl || postObj.mediaUrl || '';
+        if (imgUrl && /^(https:\/\/|data:image\/(png|jpe?g|webp);base64,)/.test(imgUrl) && imgUrl.length < 1800000 && !(reelData && reelData.posterImage)) {
+          reelData = Object.assign({}, reelData || {}, { posterImage: imgUrl });
+        }
         const insertPayload = {
           author_id: userId || null,
           author_name: postObj.author || localStorage.getItem('kinet_user_name') || 'Atleta KINET',
@@ -1742,7 +1770,7 @@
           mode: postObj.mode || 'post',
           content: postObj.text,
           badge: postObj.badge || 'KINET PULSE',
-          reel_data: postObj.reelData || null,
+          reel_data: reelData,
           likes_count: typeof postObj.likes === 'number' ? postObj.likes : 0
         };
 
@@ -1984,6 +2012,9 @@ window.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', async (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (window.KinetBackend && window.KinetBackend.hasSavedGuestSession && window.KinetBackend.hasSavedGuestSession()) {
+          window.location.href = window.KinetBackend.guestResumeUrl(); return;
+        }
         if (window.KinetBackend && typeof window.KinetBackend.resetAndStartCleanGuestSession === 'function') {
           await window.KinetBackend.resetAndStartCleanGuestSession();
         }

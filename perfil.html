@@ -53,7 +53,7 @@
     <!-- Librerías Oficiales PDF + Supabase + KINET Backend v5.8 + Config APIs -->
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=52"></script>
+    <script src="kinet-backend.js?v=53"></script>
 <script src="kinet-gestion.js?v=38"></script>
     <script src="kinet-api-config.js?v=47"></script>
 
@@ -974,7 +974,7 @@
                     <button type="button" class="kinet-section-info-btn" onclick="openSectionInfoModal()" title="Guía de Mi Perfil & Pasaporte">i</button>
                     <div class="active-role-indicator">
                         <span class="dot"></span>
-                        <span class="active-role-text" id="topbar-role-title">ATLETA PRO</span>
+                        <span class="active-role-text" id="topbar-role-title">ATLETA</span>
                     </div>
                 </div>
             </header>
@@ -1015,7 +1015,7 @@
                                             <h2 style="font-family:'Orbitron';font-size:1.12rem;font-weight:900;color:white;" id="display-full-name">USUARIO KINET</h2>
                                             <span class="verified-badge" style="padding:2px 8px;font-size:0.55rem;" id="display-age-badge">— AÑOS</span>
                                         </div>
-                                        <span style="font-family:'JetBrains Mono';font-size:0.66rem;color:var(--role-color);display:block;margin-top:2px;" id="display-handle-role">@usuario // ATLETA PRO</span>
+                                        <span style="font-family:'JetBrains Mono';font-size:0.66rem;color:var(--role-color);display:block;margin-top:2px;" id="display-handle-role">@usuario // ATLETA</span>
                                         <span style="font-size:0.72rem;color:var(--text-secondary);display:block;margin-top:3px;" id="display-sport-pos">Fútbol • Delantero Centro / Nueve (DC)</span>
                                     </div>
                                 </div>
@@ -1852,7 +1852,7 @@
             populateProfileCustomDropdown(catalog.lateralities, 'prof-input-laterality', 'trigger-txt-lat', 'menu-select-lat', 'wrap-select-lat');
 
             const roleLabels = {
-                athlete: 'ATLETA PRO',
+                athlete: 'ATLETA',
                 staff: 'CUERPO TÉCNICO',
                 scout: 'CLUB / OJEADOR'
             };
@@ -1952,6 +1952,17 @@
 
             document.getElementById('display-full-name').textContent = userName.toUpperCase();
             document.getElementById('display-handle-role').textContent = `${handle} // ${roleLabels[activeRoleKey]}`;
+            // KINET-ID (P17): antes era el texto fijo «#KN-2026-PRO» aunque el plan fuera Gratis o fuese un invitado
+            try {
+                const idBadge = document.getElementById('profile-id-badge');
+                if (idBadge) {
+                    const uidRaw = localStorage.getItem('kinet_user_id') || '';
+                    const isGuestId = !(window.KinetBackend && KinetBackend.isGuest) ? !(uidRaw.length > 15) : KinetBackend.isGuest();
+                    const idTxt = isGuestId ? 'KINET-ID: INVITADO (sin cuenta)' : 'KINET-ID: #KN-' + uidRaw.replace(/[^a-z0-9]/gi, '').slice(0, 6).toUpperCase();
+                    const tn = Array.from(idBadge.childNodes).reverse().find((n) => n.nodeType === 3);
+                    if (tn) tn.nodeValue = idTxt; else idBadge.appendChild(document.createTextNode(idTxt));
+                }
+            } catch (e) {}
             const locSuffix = city ? ` • 📍 ${city}` : '';
             const clubSuffix = club ? ` • 🏟️ ${club}` : '';
             document.getElementById('display-sport-pos').textContent = `${activeSportName} • ${cleanPos}${clubSuffix}${locSuffix}`;
@@ -2158,11 +2169,11 @@
             localStorage.setItem('kinet_role', activeRoleKey);
 
             const roleLabels = {
-                athlete: 'ATLETA PRO',
+                athlete: 'ATLETA',
                 staff: 'CUERPO TÉCNICO',
                 scout: 'CLUB / OJEADOR'
             };
-            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA PRO';
+            document.getElementById('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA';
 
             activeSportName = (window.KinetSport ? window.KinetSport.terms(localStorage.getItem('kinet_sport') || localStorage.getItem('sport') || 'Fútbol').name : (localStorage.getItem('kinet_sport') || 'Fútbol'));
             document.getElementById('sidebar-sport-subtitle').textContent = `AI PRECISION // ${activeSportName.toUpperCase()}`;

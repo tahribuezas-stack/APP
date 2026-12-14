@@ -463,7 +463,9 @@
     var track = activeSpotifyTrack ? '\n♪ ' + activeSpotifyTrack.title + (activeSpotifyTrack.artist ? ' · ' + activeSpotifyTrack.artist : '') : '';
     var text = (caption || it.prompt || 'Creado en KINET Media Studio') + track;
     try {
-      await KinetBackend.createCloudPost({ id: 'studio_' + Date.now(), mode: 'post', text: text, imageUrl: f.url, badge: 'MEDIA STUDIO', reelData: activeSpotifyTrack ? { spotify: { id: activeSpotifyTrack.id, title: activeSpotifyTrack.title, artist: activeSpotifyTrack.artist || '', cover: activeSpotifyTrack.cover || '' }, track: activeSpotifyTrack.title } : null, likes: 0 });
+      var res = await KinetBackend.createCloudPost({ id: 'studio_' + Date.now(), mode: 'post', text: text, imageUrl: f.url, badge: 'MEDIA STUDIO', reelData: activeSpotifyTrack ? { spotify: { id: activeSpotifyTrack.id, title: activeSpotifyTrack.title, artist: activeSpotifyTrack.artist || '', cover: activeSpotifyTrack.cover || '' }, track: activeSpotifyTrack.title } : null, likes: 0 });
+      // P11: antes decía «Publicado» aunque el servidor lo rechazara (invitado, sin conexión)
+      if (!res || res.ok === false) { bubble(KinetBackend.isGuest && KinetBackend.isGuest() ? 'Los invitados no pueden publicar en Comunidad. Crea tu cuenta gratis para hacerlo.' : 'No se pudo publicar ahora mismo. Inténtalo de nuevo.', true); return; }
       bubble('Publicado en KINET Network™. Puedes verlo en Comunidad.', true);
       if (capEl) capEl.value = '';
     } catch (e) { bubble('No se pudo publicar ahora mismo. Inténtalo de nuevo.', true); }

@@ -81,7 +81,7 @@
     <script defer src="kinet-pdf.js?v=45"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="kinet-sport.js?v=38"></script>
-<script src="kinet-backend.js?v=47"></script>
+<script src="kinet-backend.js?v=53"></script>
     <script src="kinet-positions.js?v=38"></script>
     <script src="kinet-api-config.js?v=47"></script>
 
@@ -610,7 +610,7 @@ var r=n(localStorage.getItem('kinet_active_role'))||n(localStorage.getItem('kine
                 </div>
                 <div class="active-role-indicator">
                     <span class="dot"></span>
-                    <span class="active-role-text" id="topbar-role-title">ATLETA PRO</span>
+                    <span class="active-role-text" id="topbar-role-title">ATLETA</span>
                 </div>
             </header>
 
@@ -2423,7 +2423,12 @@ Los bloques son una sesión de entrenamiento complementaria (máx. 8). Para type
             const item = savedPlans.find(x => x.id === id); if (!item) return;
             const myName = localStorage.getItem('kinet_user_name') || 'Atleta KINET', myHandle = localStorage.getItem('kinet_social_handle') || '@kinet_pro';
             const postObj = { id: 'lab3_post_' + Date.now(), author: myName, handle: myHandle.startsWith('@') ? myHandle : `@${myHandle}`, role: activeRoleKey, sport: activeArenaSport, mode: 'post', badge: `ESTRATEGIA ${activeArenaSport.toUpperCase()}`, text: `🎯 [PLAN ESPECIALIZADO — ${activeArenaSport.toUpperCase()}]: "${item.title}" diseñado en el Laboratorio 3D de KINET OS.`, likes: 1 };
-            try { if (window.KinetBackend && typeof window.KinetBackend.createCloudPost === 'function') await window.KinetBackend.createCloudPost(postObj); toast(`Plan "${item.title}" publicado en Comunidad`); }
+            // P11: decía «publicado» aunque fallara (invitado, sin conexión). Sigue siendo solo texto: sacar la imagen obligaría a cargar el plan encima del que estás editando.
+            try {
+                const res = (window.KinetBackend && typeof window.KinetBackend.createCloudPost === 'function') ? await window.KinetBackend.createCloudPost(postObj) : null;
+                if (!res || res.ok === false) { toast(window.KinetBackend && KinetBackend.isGuest && KinetBackend.isGuest() ? 'Crea una cuenta para publicar en Comunidad' : 'No se pudo publicar ahora mismo'); return; }
+                toast(`Plan "${item.title}" publicado en Comunidad`);
+            }
             catch (e) { toast('No se pudo publicar ahora mismo'); }
         }
         function planSummaryLines() {
@@ -2641,8 +2646,8 @@ Los bloques son una sesión de entrenamiento complementaria (máx. 8). Para type
                 const storedRole = normalizeRole(localStorage.getItem('kinet_active_role')) || normalizeRole(localStorage.getItem('kinet_role'));
                 activeRoleKey = storedRole || normalizeRole(urlParams.get('role')) || 'athlete';
                 document.body.setAttribute('data-role', activeRoleKey);
-                const roleLabels = { athlete: 'ATLETA PRO', staff: 'CUERPO TÉCNICO', scout: 'CLUB / OJEADOR' };
-                $('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA PRO';
+                const roleLabels = { athlete: 'ATLETA', staff: 'CUERPO TÉCNICO', scout: 'CLUB / OJEADOR' };
+                $('topbar-role-title').textContent = roleLabels[activeRoleKey] || 'ATLETA';
 
                 activeArenaSport = normalizeSport(urlParams.get('sport') || localStorage.getItem('kinet_sport') || 'Running');
                 if (activeArenaSport === 'Fútbol' || activeArenaSport === 'Baloncesto') {
