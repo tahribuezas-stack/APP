@@ -979,9 +979,10 @@
         .quick-input:-webkit-autofill,.quick-input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 1000px #0A0E16 inset !important;-webkit-text-fill-color:#F1F5F9 !important;caret-color:#F1F5F9}
 </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=53"></script>
+    <script src="kinet-backend.js?v=54"></script>
 <script src="kinet-gestion.js?v=38"></script>
-    <script src="kinet-api-config.js?v=47"></script>
+    <script src="kinet-api-config.js?v=48"></script>
+    <script src="kinet-rutinas.js?v=1"></script>
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
 <link rel="stylesheet" href="kinet-fx.css?v=65">
 <script src="kinet-fx.js?v=57"></script>
@@ -991,6 +992,7 @@
 <script defer src="kinet-mobile.js?v=49"></script>
     <script defer src="kinet-housekeeping.js?v=44"></script>
 <link rel="stylesheet" href="/kinet-pulido-app.css?v=7">
+<link rel="stylesheet" href="/kinet-rutinas.css?v=1">
 </head>
 <body data-role="athlete">
 
@@ -1160,10 +1162,12 @@
                         <div class="kinet-panel" style="height:100%;display:flex;flex-direction:column;justify-content:space-between;">
                             <div>
                                 <div class="panel-head">
-                                    <span class="panel-label" id="directive-label">CONSEJO DIRECTO DEL CUERPO TÉCNICO IA</span>
+                                    <span class="panel-label" id="directive-label">CUERPO TÉCNICO IA</span>
                                     <span style="font-family:'JetBrains Mono';font-size:0.65rem;color:var(--role-color);font-weight:700;" id="xp-score-badge">⚡ 0 XP</span>
                                 </div>
-                                <p id="daily-ai-advice" style="font-size:0.84rem;line-height:1.48;color:#CBD5E1;background:rgba(255,255,255,0.02);padding:11px 12px;border-radius:12px;border-left:3px solid var(--role-color);">
+                                <!-- P18 · «Mis rutinas» sustituye a la caja de consejo; la <p> se queda oculta porque la usa el check-in de energía (refreshReadiness) -->
+                                <div id="kr-mount"></div>
+                                <p id="daily-ai-advice" hidden style="display:none;font-size:0.84rem;line-height:1.48;color:#CBD5E1;background:rgba(255,255,255,0.02);padding:11px 12px;border-radius:12px;border-left:3px solid var(--role-color);">
                                     "Hoy tienes el depósito de energía al 92%. Aprovecha los primeros 30 minutos de sesión para trabajo explosivo y prioriza hidratación + carbohidratos complejos al terminar."
                                 </p>
                             </div>
@@ -1859,7 +1863,9 @@
             gym: { label: 'Gimnasio', icon: () => '🏋️' },
             rest: { label: 'Recuperación', icon: () => '🩹' },
             match: { label: 'Competición', icon: () => '🏆' },
-            team: { label: 'Sesión de equipo', icon: () => '👥' }
+            team: { label: 'Sesión de equipo', icon: () => '👥' },
+            food: { label: 'Nutrición', icon: () => '🍎' },
+            mind: { label: 'Mente', icon: () => '🧠' }
         };
         function dateKeyOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
         function loadJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; } }
@@ -1929,6 +1935,9 @@
             if (types.has('gym')) return '🏋️';
             if (types.has('team')) return '👥';
             if (types.has('field')) return sportFieldIcon();
+            if (types.has('rest')) return '🩹';
+            if (types.has('mind')) return '🧠';
+            if (types.has('food')) return '🍎';
             return '🩹';
         }
         function weekDateFor(idx) {
@@ -1974,7 +1983,7 @@
             document.getElementById('month-modal-title').textContent = `${monthNames[now.getMonth()]} ${now.getFullYear()}`;
             const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
             const grid = document.getElementById('full-month-grid');
-            const labelOf = icon => icon === '🩹' ? 'Descanso' : (icon === '🏆' ? sportTerms().compCap : (icon.includes('🏋️') ? (icon.length > 3 ? 'Doble' : 'Gym') : sportTerms().fieldShort));
+            const labelOf = icon => icon === '🩹' ? 'Fisio' : icon === '🧠' ? 'Mente' : icon === '🍎' ? 'Nutrición' : (icon === '🏆' ? sportTerms().compCap : (icon.includes('🏋️') ? (icon.length > 3 ? 'Doble' : 'Gym') : sportTerms().fieldShort));
             // Cabecera L M X J V S D y huecos iniciales para que el día 1 caiga en su día real de la semana (semana empieza en lunes)
             let html = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'].map(n => `<div class="month-dow">${n}</div>`).join('');
             const firstDow = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
@@ -2038,6 +2047,31 @@
                 </div>`).join('');
         }
         function escHtml(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+        // P18 · «Mis rutinas»: entrada en el Vestuario y ganchos con el calendario
+        function kxRutinasMount() {
+            const box = document.getElementById('kr-mount');
+            if (!box || !window.KinetRutinas) return;
+            box.innerHTML = KinetRutinas.entryHTML();
+            KinetRutinas.entrySpot();
+        }
+        if (window.KinetRutinas) {
+            const kxN = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+            // Un día de la rutina está «hecho» si en el calendario de esa fecha hay una sesión hecha con su título
+            KinetRutinas.isDone = function (dateObj, dia) {
+                const t = kxN(dia && dia.titulo).slice(0, 24);
+                return !!t && getSessionsForDate(dateObj).some(x => x.done && kxN(x.title).indexOf(t) === 0);
+            };
+            KinetRutinas.onCalendar = function (dateObj) {
+                const now = new Date();
+                selectedDateObj = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+                selectedMonthDateNum = selectedDateObj.getDate();
+                if (selectedDateObj.getMonth() === now.getMonth() && selectedDateObj.getFullYear() === now.getFullYear()) openMonthCalendarModal();
+                else { refreshScheduleViews(); const ws = document.getElementById('week-strip'); if (ws) ws.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+            };
+            window.addEventListener('DOMContentLoaded', kxRutinasMount);
+            window.addEventListener('kinet:cloud-synced', kxRutinasMount);
+        }
 
         function addCustomSessionFromForm() {
             const time = (document.getElementById('cal-add-time') || {}).value || '18:30';

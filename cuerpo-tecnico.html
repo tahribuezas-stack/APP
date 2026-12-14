@@ -54,9 +54,10 @@
     <script defer src="kinet-pdf.js?v=45"></script>
     <!-- SDK Oficial de Supabase + Motor Central KINET Backend + Config APIs -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
-    <script src="kinet-backend.js?v=53"></script>
+    <script src="kinet-backend.js?v=54"></script>
 <script src="kinet-gestion.js?v=38"></script>
-    <script src="kinet-api-config.js?v=47"></script>
+    <script src="kinet-api-config.js?v=48"></script>
+    <script src="kinet-rutinas.js?v=1"></script>
 
     <style>
         :root {
@@ -2322,6 +2323,16 @@ Responde siempre en español con naturalidad y precisión técnica.`;
             });
         }
 
+        window.addEventListener('load', () => {
+            let pre = null;
+            try { pre = sessionStorage.getItem('kx_chat_prefill'); sessionStorage.removeItem('kx_chat_prefill'); } catch (e) {}
+            const input = document.getElementById('chat-user-input');
+            if (!pre || !input) return;
+            input.value = pre;
+            try { if (window.kxChatGrow) window.kxChatGrow(input); } catch (e) {}
+            if (matchMedia('(hover: hover)').matches) { input.focus(); try { input.setSelectionRange(pre.length, pre.length); } catch (e) {} }
+        });
+
         window.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
             const sportParam = urlParams.get('sport') || urlParams.get('deporte');
@@ -2696,7 +2707,13 @@ Responde siempre en español con naturalidad y precisión técnica.`;
                 return;
             }
             // Tipos del calendario: preparación física = gimnasio (pesas) aunque se haga en el campo; sesión con balón = balón (icono del deporte); sesión de equipo = equipo
-            const ICON = { field: '🏃', gym: '🏋️', rest: '🩹', match: '🏆', team: '👥' };
+            const ICON = { field: '🏃', gym: '🏋️', rest: '🩹', match: '🏆', team: '👥', food: '🍎', mind: '🧠' };
+            // P19 · cada especialista tiene un tipo fijo: preparador = gimnasio, técnica = balón, fisio = 🩹, nutrición = 🍎, psicología = 🧠.
+            // Partido y sesión con el equipo se respetan (son del calendario del deportista); los días de descanso no se programan
+            // (🩹 es el icono de fisio). Antes el tipo salía de palabras sueltas y se mezclaban.
+            const espKey = (window.KinetRutinas && KinetRutinas.espOf) ? KinetRutinas.espOf(currentChatKey, msg.text) : null;
+            const fixedType = espKey ? KinetRutinas.calType(espKey) : null;
+            try { if (window.KinetRutinas) KinetRutinas.ingest(msg.text, currentChatKey); } catch (e) {}
             const map = {}; let total = 0;
             for (let d = 0; d <= 6; d++) map[d] = { dayIndex: d, sessions: [] };
             const fromPhysical = currentChatKey === 'fisico_nutri';
@@ -2711,9 +2728,16 @@ Responde siempre en español con naturalidad y precisión técnica.`;
                 else if (/bal[oó]n/.test(k)) type = 'field';
                 else if (/fuerza|gimnasio|pesas|potencia|\bgym\b|tren superior|tren inferior|core|pliometr|circuito|hiit|acondicionamiento|preparaci[oó]n f[ií]sica|f[ií]sic|resistencia|velocidad|sprint|aceleraci|agilidad|movilidad|prevenci[oó]n|cardio|aer[oó]bic/.test(s)) type = isRunning && /carrera|series|rodaje|intervalos|tirada/.test(s) ? 'field' : 'gym';
                 else if (/bal[oó]n|t[eé]cnic|t[aá]ctic|pase|tiro|regate|conducci[oó]n|rondo|finalizaci[oó]n|saque|raqueta|sparring|manoplas|pista/.test(s)) type = 'field';
+                if (fixedType) {
+                    const t0 = r.title.toLowerCase();
+                    if (/descanso/.test(k) || /^\s*(descanso|d[ií]a libre|libre|off)\b/.test(t0)) return;
+                    type = /partido|competici/.test(k) || /^\s*(partido|competici[oó]n|torneo|combate)\b/.test(t0) ? 'match'
+                        : (/equipo/.test(k) || /^\s*(entrenamiento|sesi[oó]n) (de|con el|con tu) equipo/.test(t0)) ? 'team' : fixedType;
+                }
                 if (map[r.dow].sessions.length >= 2) return;
-                const title = (r.title + (r.dur && type !== 'rest' ? ' · ' + r.dur : '')).slice(0, 90);
-                map[r.dow].sessions.push({ type, icon: ICON[type], time: type === 'rest' ? 'DÍA COMPLETO' : '18:30 H', title });
+                const allDay = type === 'rest' && !fixedType;
+                const title = (r.title + (r.dur && !allDay ? ' · ' + r.dur : '')).slice(0, 90);
+                map[r.dow].sessions.push({ type, icon: ICON[type], time: allDay ? 'DÍA COMPLETO' : '18:30 H', title });
                 total++;
             });
             if (!total) { btn.textContent = 'No he podido leer el calendario de este plan'; return; }
@@ -3151,6 +3175,8 @@ Responde siempre en español con naturalidad y precisión técnica.`;
                 } else if (remainingAfter > 0 && remainingAfter <= 3) {
                     finalReplyText += `\n\n⚡ *[Aviso de Vestuario: Te quedan **${remainingAfter} consulta(s)** antes del descanso nocturno de las 00:00h${stBefore.isProOrClub ? '' : ' • Pásate a KINET PRO para ampliar tu sesión'}]*`;
                 }
+                // P18 · si el especialista entrega una rutina, queda guardada en «Mis rutinas» (sin gastar IA)
+                try { if (externalReply && window.KinetRutinas) KinetRutinas.ingest(externalReply, currentChatKey); } catch (e) {}
                 activeChatsState[currentChatKey].messages.push({
                     sender: senderName,
                     text: finalReplyText,

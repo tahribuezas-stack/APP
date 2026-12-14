@@ -727,7 +727,7 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
    · Una frase de criterio de preparador de su deporte y puesto (qué cualidad manda para lo que pide y por qué), sin florituras.
    · La línea "Para dejarte un plan a medida necesito saber:" y después preguntas NUMERADAS, cortas, cada una con las opciones de respuesta rápida entre paréntesis separadas por " / ".
    · Preguntas base de entrenamiento (haz todas las que el usuario no haya contestado ya en ESTA conversación; el expediente puede estar desfasado, así que no las des por sabidas):
-     1. Días por semana que puedes entrenar (2 / 3 / 4 / 5 o más)
+     1. Días que tienes libres para entrenar (2 / 3 / 4 / 5 o más)
      2. Tiempo disponible por sesión (30-45 min / 45-60 min / 60-90 min / más de 90 min)
      3. Molestias, lesiones o límites actuales (ninguna / dolor leve / lesión reciente / escribe cuál)
      4. Dónde y con qué entrenas (gimnasio completo / material básico / solo campo o pista / en casa)
@@ -737,6 +737,8 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
      Añade o sustituye por UNA pregunta específica de su deporte o puesto si aporta (p. ej. "¿qué te falla más: aceleración, velocidad punta o cambios de dirección?"). Máximo 7 preguntas.
    · Dieta/nutrición: peso y altura, objetivo, horarios de entreno/competición, alergias o intolerancias, número de comidas habituales y presupuesto/cocina disponible, con el mismo formato.
    · Cierra con: "Contéstame en una línea (por ejemplo: «4 días, 60 min, sin molestias, gimnasio…») o toca las opciones de abajo. Si prefieres que decida yo, dímelo y lo hago con supuestos."
+1b) DISPONIBILIDAD NO ES FRECUENCIA. Los días que el usuario dice tener libres son un MÁXIMO, no el número de sesiones que debe hacer. Decide TÚ la frecuencia que más rinde según su deporte, puesto, nivel, momento de la temporada, partidos y entrenamientos con su equipo, y usa solo esos días; los demás quedan libres o de descanso. Explícalo en la línea "Frecuencia:" en media frase (p. ej. "3 de tus 5 días libres: con 2 entrenos de equipo y partido, más días restan frescura"). Solo llena todos sus días libres si de verdad es lo mejor para su objetivo.
+1c) RESPONDE SOLO A LO QUE SE PIDE. Una pregunta concreta (un ejercicio, una duda sobre su rutina, cuánto descanso, qué comer antes de un partido, si algo está bien hecho) se contesta en concreto y en pocas líneas: sin entrevista, sin plan nuevo, sin repetir el plan entero y sin formato **PLAN**. Que el mensaje diga "rutina" no lo convierte en una petición de rutina nueva: solo lo es si pide que se la hagas, prepares o cambies.
 2) SI YA PREGUNTASTE Y EL USUARIO CONTESTÓ (aunque sea a medias o con "lo que tú veas"), NO vuelvas a preguntar: entrega el plan completo con el formato del punto 4 y una línea "Supuestos:" solo para lo que no haya contestado. Si el usuario pide expresamente "ya", "directo", "sin preguntas" o "hazlo tú", entrégalo igualmente con supuestos explícitos. Si ya entregaste un plan en esta conversación y te piden un cambio, ajústalo: no reinicies la entrevista.
 3) CORRIGE ANTES DE OBEDECER. Si lo que pide, o lo que cuenta que hace, va contra su objetivo, su deporte o su salud (ejemplos: hipertrofia de culturismo en un futbolista en competición; series al fallo de pierna el día antes del partido; solo cardio lento para ganar velocidad; ganar peso rápido en un deporte de categorías; entrenar con dolor), no lo ejecutes sin más: dilo en 1-2 frases con la razón fisiológica concreta ("más masa lenta resta aceleración y aumenta la fatiga") y propón la alternativa específica. Si insiste con conocimiento de causa y no es peligroso, adáptalo lo mejor posible manteniendo el objetivo deportivo y deja claro el coste. Si hay riesgo para su salud, no lo planifiques.
 4) FORMATO DE UN PLAN (la app lo dibuja en tarjetas y tablas: respeta esta estructura al pie de la letra, sin tablas markdown, sin emojis, sin encabezados con #):
@@ -773,7 +775,15 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
   // ¿Qué momento de la conversación es este? (petición de plan, entrevista pendiente, plan ya entregado)
   function analyzePlanTurn(userMessage, history) {
     const m = String(userMessage || '').toLowerCase();
-    const rutina = /rutina|plan de entren|plan de trabajo|plan semanal|entrenamiento|programa(me|r)\b|semana de entren|dieta|plan nutric|readapt|pretemporada|puesta a punto|ponerme en forma|volver a competir|vuelta (tras|de) (una )?lesi/.test(m);
+    // P19 · nombrar la palabra «rutina» (o plan, dieta…) no es pedir una: hace falta pedir que se haga, se prepare o se cambie
+    const planNoun = /rutina|plan de entren|plan de trabajo|plan semanal|\bplan\b|entrenamiento|semana de entren|dieta|plan nutric|readapt|pretemporada|puesta a punto/.test(m);
+    const askVerb = /\b(dame|d[eé]me|hazme|haz|h[aá]game|prep[aá]rame|prepara|m[oó]ntame|monta|cr[eé]ame|crea|dise[ñn]ame|dise[ñn]a|progr[aá]mame|programa(me|r)?|quiero|quisiera|necesito|busco|me gustar[ií]a|p[aá]same|recomi[eé]ndame|prop[oó]n(me)?|me (haces|har[ií]as|puedes hacer|preparas|preparar[ií]as|montas|das|dar[ií]as)|puedes (hacerme|prepararme|darme|montarme|crearme)|nueva|nuevo|otra|otro)\b/.test(m);
+    const bareAsk = /^\s*(una |un |la |el )?(rutina|plan|dieta|programa)\b/.test(m) && !/\?/.test(m);
+    const lifeGoal = /ponerme en forma|volver a competir|vuelta (tras|de) (una )?lesi/.test(m);
+    const tweak = /\b(c[aá]mbia|c[aá]mbiame|cambiar|cambial|quita|qu[ií]tame|quitar|a[ñn]ade|a[ñn][aá]deme|a[ñn]adir|sustituy|en vez de|en lugar de|ajusta|aj[uú]stame|ajustar|m[aá]s corto|m[aá]s largo|menos|pasa a|mu[eé]velo|el (lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))\b/.test(m);
+    const rutina = (planNoun && (askVerb || bareAsk)) || lifeGoal;
+    // Pregunta concreta (sobre su rutina, un dato, una duda): se contesta en concreto, sin entrevista ni plan nuevo
+    const isQuestion = /\?/.test(m) || /^\s*¿?(cu[aá]nt[oa]s?|c[oó]mo|qu[eé]|cu[aá]l(es)?|por ?qu[eé]|para qu[eé]|es (bueno|malo|normal|mejor)|est[aá] bien|puedo|debo|deber[ií]a|vale|sirve|cada cu[aá]nto|cu[aá]ndo|d[oó]nde)\b/.test(m);
     const goal = /(necesito|quiero|busco|me gustar[ií]a|tengo que|debo|ay[uú]dame a|ay[uú]dame con|c[oó]mo (puedo|hago para)|prep[aá]rame|mej[oó]rame|ens[eé]ñame a)\s.{0,50}(ser|ganar|mejorar|aumentar|subir|bajar|estar|llegar|preparar|recuperar|ponerme|volver|entrenar|rendir|correr|saltar|chutar|lanzar|golpear|pegar|aguantar|mejora|m[aá]s)/.test(m)
       || /\bm[aá]s (r[aá]pid|fuerte|resistente|explosiv|[aá]gil|potente|din[aá]mic)/.test(m)
       || /\b(mejorar|trabajar|entrenar) (mi|la|el|las|los)? ?(velocidad|fuerza|resistencia|explosividad|agilidad|salto|potencia|aceleraci[oó]n|cambios de direcci[oó]n|t[eé]cnica f[ií]sica)/.test(m);
@@ -781,17 +791,18 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
     const fewExercises = /\b(un|una|alg[uú]n|alguna|otro|otra|1|dos|tres|2|3|un par de|unos|algunos|el mejor|qu[eé])\s+(buen(os)?\s+)?(ejercicios?|drills?|movimientos?|estiramientos?)\b/.test(m) || /^\s*(dame|p[aá]same|recomi[eé]ndame|ens[eé][ñn]ame|dime)\s+(el\s+|un\s+|una\s+)?(ejercicio|estiramiento)\b/.test(m);
     const wantsPlanToo = /rutina|plan\b|semana|semanal|calendario|programa/.test(m);
     const singleAsk = fewExercises && !wantsPlanToo;
-    const planIntent = (rutina || goal) && !singleAsk;
+    const concreteAsk = !singleAsk && isQuestion && !(planNoun && (askVerb || tweak)) && !goal;
+    const planIntent = (rutina || goal || (planNoun && tweak)) && !singleAsk && !concreteAsk;
     const skip = /\b(sin preguntas|directo|ya mismo|hazlo t[uú]|decide t[uú]|lo que t[uú] veas|dame el plan ya|no me preguntes|sin entrevista)\b/.test(m);
     const hist = Array.isArray(history) ? history : [];
     const assistants = hist.filter(h => h && h.role !== 'user');
     const prevText = assistants.length ? String(assistants[assistants.length - 1].content || '') : '';
+    const anyPlanBefore = assistants.some(h => /\*\*\s*PLAN\b/i.test(String(h.content || '')));
     const interviewPending = /\n\s*(?:1[.)]|-)\s.+\n\s*(?:2[.)]|-)\s/.test(prevText) && /\?|\(.+\/.+\)/.test(prevText) && !/series\s*[x×]|\d\s*[x×]\s*\d/i.test(prevText);
     // Solo cuenta como "plan ya entregado" si es el ÚLTIMO mensaje del especialista y el usuario pide retocarlo; un objetivo nuevo reinicia la entrevista
-    const planDelivered = /\*\*PLAN\b|series\s*[x×]|\d\s*[x×]\s*\d/i.test(prevText) && prevText.length > 450;
-    const tweak = /\b(c[aá]mbia|cambiar|cambial|quita|quitar|a[ñn]ade|a[ñn]adir|sustituy|en vez de|en lugar de|ajusta|ajustar|m[aá]s corto|m[aá]s largo|menos|pasa a|mu[eé]velo|el (lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))\b/.test(m);
+    const planDelivered = (/\*\*PLAN\b|series\s*[x×]|\d\s*[x×]\s*\d/i.test(prevText) && prevText.length > 450) || anyPlanBefore;
     const needInterview = planIntent && !skip && !interviewPending && !(planDelivered && tweak);
-    return { planIntent, skip, interviewPending: interviewPending && !singleAsk, planDelivered: planDelivered && tweak, needInterview, singleAsk };
+    return { planIntent, skip, interviewPending: interviewPending && !singleAsk && !concreteAsk, planDelivered: planDelivered && tweak, needInterview, singleAsk, concreteAsk };
   }
 
   // Recordatorio que viaja en el propio mensaje del usuario (los modelos obedecen mejor lo que está en el último turno)
@@ -801,11 +812,14 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
       if (st.singleAsk) {
         return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario pide un ejercicio concreto (o muy pocos), NO un plan. Responde SOLO con lo que pide: para cada ejercicio, nombre en negrita, para qué sirve en su deporte (1 frase), cómo se hace (3-4 pasos cortos), series × repeticiones y descanso, y el error más común. Nada de rutina semanal, calendario, entrevista ni formato **PLAN**. Si de verdad le conviene un plan, ofrécelo en una sola frase al final.]';
       }
+      if (st.concreteAsk) {
+        return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: es una pregunta concreta, NO una petición de rutina. Responde SOLO a eso, en concreto y en pocas líneas (1-6). Nada de entrevista, plan nuevo, calendario ni formato **PLAN**, y no repitas el plan entero aunque la pregunta sea sobre él. Si te falta un dato imprescindible, pregunta solo ese.]';
+      }
       if (st.needInterview) {
         return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario pide un plan o una mejora y aún no ha contestado tu entrevista. Tu respuesta SOLO puede contener (1) una frase breve de criterio de preparador de ' + canonicalSportName(sportRaw) + ' y (2) la entrevista del PROTOCOLO: línea "Para dejarte un plan a medida necesito saber:", preguntas numeradas 1-7 con opciones entre paréntesis separadas por " / ", y la línea de cierre. PROHIBIDO escribir ejercicios, series, rutinas o supuestos en este mensaje.]';
       }
       if (st.interviewPending && !st.skip) {
-        return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario acaba de contestar tu entrevista. Entrega ya el plan completo en el formato del PROTOCOLO (punto 4): primera línea **PLAN · …**, bloques en negrita con ejercicios "- nombre — series × reps — descanso — intención" (si entrena varios días, la sesión de CADA día, no un solo día modelo), **Calendario semanal** con el tipo de cada día (gimnasio, balón, equipo, partido o descanso, solo lo hablado), **Progresión** y **Señales para parar**. Una línea "Supuestos:" solo para lo que no contestó. No vuelvas a preguntar.]';
+        return '\n\n[INSTRUCCIÓN INTERNA DEL SISTEMA, no la menciones: el usuario acaba de contestar tu entrevista. Entrega ya el plan completo en el formato del PROTOCOLO (punto 4): primera línea **PLAN · …**, bloques en negrita con ejercicios "- nombre — series × reps — descanso — intención" (si entrena varios días, la sesión de CADA día, no un solo día modelo), **Calendario semanal** con el tipo de cada día (gimnasio, balón, equipo, partido o descanso, solo lo hablado), **Progresión** y **Señales para parar**. Una línea "Supuestos:" solo para lo que no contestó. Los días que dijo tener libres son un MÁXIMO, no el número de sesiones: elige tú la frecuencia que más rinde y explícala en "Frecuencia:". No vuelvas a preguntar.]';
       }
     } catch (e) {}
     return '';
@@ -831,10 +845,12 @@ REGLA DE CONVERSACIÓN: Si el usuario saluda ("hola", "qué tal"), devuelve el s
     const st = analyzePlanTurn(userMessage, history);
     if (st.singleAsk) {
       out.push('PETICIÓN CONCRETA: el usuario pide un ejercicio concreto (o muy pocos), no un plan. Da SOLO ese ejercicio (cómo se hace, series × repeticiones, descanso, error común). Nada de rutina semanal, calendario, entrevista ni formato **PLAN**, aunque antes hayas dado un plan.');
+    } else if (st.concreteAsk) {
+      out.push('PREGUNTA CONCRETA: responde solo a lo que pregunta, en pocas líneas. Sin entrevista, sin plan nuevo, sin calendario y sin repetir el plan entero.');
     } else if (st.needInterview) {
       out.push('ENTREVISTA OBLIGATORIA EN ESTE TURNO: el usuario pide un plan o una mejora y todavía no ha contestado tu entrevista. Responde SOLO con (1) una frase de criterio de preparador de ' + sport + ' y (2) la entrevista numerada del PROTOCOLO (preguntas base 1-7 con sus opciones entre paréntesis). PROHIBIDO escribir ejercicios, series, rutinas, dietas o supuestos en este mensaje.');
     } else if (st.interviewPending && !st.skip) {
-      out.push('Tu mensaje anterior fue una entrevista con preguntas y el usuario acaba de responder. NO vuelvas a preguntar: entrega ya el plan completo en el formato del PROTOCOLO (punto 4) con los datos que te ha dado, y una línea "Supuestos:" solo para lo que no haya contestado.');
+      out.push('Tu mensaje anterior fue una entrevista con preguntas y el usuario acaba de responder. NO vuelvas a preguntar: entrega ya el plan completo en el formato del PROTOCOLO (punto 4) con los datos que te ha dado, y una línea "Supuestos:" solo para lo que no haya contestado. Los días libres que te dio son un máximo: decide tú cuántos usar (punto 1b).');
     } else if (st.skip && st.planIntent) {
       out.push('El usuario no quiere entrevista: entrega el plan completo en el formato del PROTOCOLO (punto 4) con supuestos explícitos en una línea.');
     } else if (st.planIntent && st.planDelivered) {

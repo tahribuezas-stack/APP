@@ -531,7 +531,7 @@
   };
   // Contadores y fechas de uso (límites de IA, bots, plantillas…): viajan a la nube, pero que cambien en otro dispositivo
   // no es un cambio de datos que haya que avisar ni por el que recargar la página (P20).
-  const CHANGE_IGNORE_RE = /^kinet_(ai_(chat|strong|lite|img|daily)_(count|date|used)|ai_daily_(used|date)|ai_cost_(eur|month)|cbot_(count|date)|sbot_(count|date)|tai_(count|date)|onb_(turn|llm)_(n|date)|free_template_used_date|calendar_overrides_ym|rate_[a-z0-9_]+)$/;
+  const CHANGE_IGNORE_RE = /^kinet_(ai_(chat|strong|lite|img|daily)_(count|date|used)|ai_daily_(used|date)|ai_cost_(eur|month)|cbot_(count|date)|sbot_(count|date)|tai_(count|date)|onb_(turn|llm)_(n|date)|free_template_used_date|calendar_overrides_ym|rate_[a-z0-9_]+|rutinas_v\d+)$/;   // P18: «Mis rutinas» sale de los chats (que ya avisan): se sincroniza sin aviso
   const CHANGE_IGNORE = {
     kinet_auth_session_token: 1, kinet_avatar_updated_at: 1, kinet_unread_dm_count: 1, kinet_mode: 1, kinet_logged_in: 1,
     kinet_account_tier: 1, kinet_is_pro: 1, kinet_bonus_video_mins: 1, kinet_video_mins_used: 1, kinet_user_id: 1,
