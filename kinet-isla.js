@@ -35,13 +35,13 @@
 
     island = document.createElement('nav');
     island.id = 'kx-isla'; island.setAttribute('aria-label', 'Navegación principal');
-    var cur = page(), html = '';
+    var cur = page(), html = '<div class="kx-half">';
     ITEMS.forEach(function (it) {
-      if (!it) { html += '<button type="button" id="kx-isla-k" aria-label="Abrir el menú de KINET" aria-expanded="false" aria-controls="kx-isla-menu">K</button>'; return; }
+      if (!it) { html += '</div><button type="button" id="kx-isla-k" aria-label="Abrir el menú de KINET" aria-expanded="false" aria-controls="kx-isla-menu">K</button><div class="kx-half">'; return; }
       var on = cur === it[0];
       html += '<a class="kx-i' + (on ? ' on' : '') + '" href="' + it[0] + '"' + (on ? ' aria-current="page"' : '') + ' aria-label="' + it[1] + '">' + SV(it[2]) + '<span>' + it[1] + '</span></a>';
     });
-    island.innerHTML = '<i class="kx-isla-bg" aria-hidden="true"></i><i class="kx-isla-rim" aria-hidden="true"></i>' + html;
+    island.innerHTML = '<i class="kx-isla-bg" aria-hidden="true"></i><i class="kx-isla-rim" aria-hidden="true"></i>' + html + '</div>';
     document.body.appendChild(island);
     kBtn = island.querySelector('#kx-isla-k');
     kBtn.addEventListener('click', function () { toggle(); });
