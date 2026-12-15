@@ -18,6 +18,29 @@
   function reduced() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
   function low() { return document.documentElement.classList.contains('kx-low'); }
 
+  /* ───── G1c · balón de fútbol: esfera con 12 pentágonos que giran de verdad (M = matriz de giro 3×3) ───── */
+  var BV = (function () { var p = (1 + Math.sqrt(5)) / 2, l = Math.hypot(1, p), o = []; [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) { o.push([0, a / l, b * p / l], [a / l, b * p / l, 0], [a * p / l, 0, b / l]); }); }); return o; })();
+  var BN = BV.map(function (a) { var n = []; BV.forEach(function (b, j) { var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; if (d > .4 && d < .5) n.push(j); }); return n; });
+  function ballM() { return [.82, .31, .48, -.2, .94, -.27, -.53, .13, .84]; }
+  /* gira la matriz `ang` radianes sobre el eje (ax, ay, az) de la pantalla */
+  function ballSpin(M, ax, ay, az, ang) {
+    var l = Math.hypot(ax, ay, az); if (l < 1e-6 || !ang) return M; ax /= l; ay /= l; az /= l; var c = Math.cos(ang), s = Math.sin(ang), t = 1 - c, R = [t * ax * ax + c, t * ax * ay - s * az, t * ax * az + s * ay, t * ax * ay + s * az, t * ay * ay + c, t * ay * az - s * ax, t * ax * az - s * ay, t * ay * az + s * ax, t * az * az + c], o = [], i, j;
+    for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) o.push(R[i * 3] * M[j] + R[i * 3 + 1] * M[3 + j] + R[i * 3 + 2] * M[6 + j]); return o;
+  }
+  function futBall(g, x, y, r, M) {
+    var i, k, TW = Math.PI * 2, rg = g.createRadialGradient(x - r * .35, y - r * .45, r * .1, x, y, r * 1.05); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.6, '#eef1f5'); rg.addColorStop(1, '#9aa5b5');
+    g.save(); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TW); g.fill();
+    var V = BV.map(function (v) { return [M[0] * v[0] + M[1] * v[1] + M[2] * v[2], M[3] * v[0] + M[4] * v[1] + M[5] * v[2], M[6] * v[0] + M[7] * v[1] + M[8] * v[2]]; });
+    if (r > 6) { g.strokeStyle = 'rgba(70,80,98,.55)'; g.lineWidth = Math.max(.7, r * .05); g.beginPath(); V.forEach(function (a, n) { BN[n].forEach(function (m) { if (m < n) return; var b = V[m]; if (a[2] < -.1 || b[2] < -.1) return; g.moveTo(x + a[0] * r, y + a[1] * r); var mx = a[0] + b[0], my = a[1] + b[1], mz = a[2] + b[2], ml = Math.hypot(mx, my, mz); g.quadraticCurveTo(x + (2 * mx / ml - (a[0] + b[0]) / 2) * r, y + (2 * my / ml - (a[1] + b[1]) / 2) * r, x + b[0] * r, y + b[1] * r); }); }); g.stroke(); }
+    g.fillStyle = '#141a24'; V.forEach(function (c, n) {
+      if (c[2] < -.28) return; var nb = V[BN[n][0]], d = nb[0] * c[0] + nb[1] * c[1] + nb[2] * c[2], t = [nb[0] - d * c[0], nb[1] - d * c[1], nb[2] - d * c[2]], tl = Math.hypot(t[0], t[1], t[2]); t = t.map(function (q) { return q / tl; });
+      var w = [c[1] * t[2] - c[2] * t[1], c[2] * t[0] - c[0] * t[2], c[0] * t[1] - c[1] * t[0]], ca = Math.cos(.35), sa = Math.sin(.35), vis = 0, P = [];
+      for (k = 0; k < 5; k++) { var an = k * TW / 5, px = c[0] * ca + (t[0] * Math.cos(an) + w[0] * Math.sin(an)) * sa, py = c[1] * ca + (t[1] * Math.cos(an) + w[1] * Math.sin(an)) * sa, pz = c[2] * ca + (t[2] * Math.cos(an) + w[2] * Math.sin(an)) * sa; if (pz > 0) vis++; else { var pl = Math.hypot(px, py) || 1; px /= pl; py /= pl; } P.push([px, py]); }
+      if (!vis) return; g.beginPath(); P.forEach(function (q, i2) { if (i2) g.lineTo(x + q[0] * r, y + q[1] * r); else g.moveTo(x + q[0] * r, y + q[1] * r); }); g.closePath(); g.fill();
+    });
+    var sh = g.createRadialGradient(x - r * .3, y - r * .4, r * .35, x, y, r); sh.addColorStop(0, 'rgba(10,16,28,0)'); sh.addColorStop(1, 'rgba(10,16,28,.42)'); g.fillStyle = sh; g.beginPath(); g.arc(x, y, r, 0, TW); g.fill();
+    void i; g.restore();
+  }
   /* o: { color, sub, style (0-4 o nombre), type ('fire'|'escuadra'|'cabeza'|'contra'), kind ('gol'|'final'|'campeon'), ms, done } */
   function celebrate(o) {
     o = o || {}; if (cur) cur.stop(); if (!document.body) { if (o.done) setTimeout(o.done, 0); return null; }
@@ -129,5 +152,5 @@
     cur = api; raf = requestAnimationFrame(frame);
     return api;
   }
-  window.KGA = { celebrate: celebrate, STYLES: STYLES, hexRgb: hexRgb, shade: shade, running: function () { return !!cur; } };
+  window.KGA = { futBall: futBall, ballM: ballM, ballSpin: ballSpin, celebrate: celebrate, STYLES: STYLES, hexRgb: hexRgb, shade: shade, running: function () { return !!cur; } };
 })();

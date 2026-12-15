@@ -6,6 +6,7 @@
   /* Palabra de marca de las celebraciones de gol. ÚNICO sitio donde se escribe: el nombre está en consulta con un abogado
      (ver MARCA-KINET.md); si cambia, se cambia aquí y todos los juegos lo heredan. */
   KG.BRAND = 'KINET';
+  KG.BRAND_OS = KG.BRAND + ' OS'; KG.BRAND_WEB = KG.BRAND + 'OS.ES';   /* vallas de los estadios: salen de KG.BRAND */
 
   /* ───── deportes ───── */
   KG.sports = {
