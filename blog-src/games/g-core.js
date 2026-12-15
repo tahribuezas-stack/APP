@@ -78,15 +78,35 @@
   KG.crowd = (function () {
     var src = null, gain = null, filt = null, lvl = 0;
     function ctx() { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+    function voices(c, f, t, d, formant, vol, fEnd) {
+      var out = c.createGain(), bp = c.createBiquadFilter(), lp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = formant; bp.Q.value = 1.4; lp.type = 'lowpass'; lp.frequency.value = 2600;
+      out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + Math.min(.12, d * .3)); out.gain.setValueAtTime(vol, t + d * .7); out.gain.exponentialRampToValueAtTime(.0001, t + d);
+      bp.connect(lp); lp.connect(out); out.connect(c.destination);
+      for (var i = 0; i < 7; i++) { var o = c.createOscillator(); o.type = 'sawtooth'; var fr = f * (1 + (Math.random() - .5) * .045) * (i % 3 === 0 ? .5 : 1); o.frequency.setValueAtTime(fr, t); if (fEnd) o.frequency.exponentialRampToValueAtTime(fEnd * fr / f, t + d); var vb = c.createOscillator(), vg = c.createGain(); vb.frequency.value = 4 + Math.random() * 2; vg.gain.value = fr * .012; vb.connect(vg); vg.connect(o.frequency); o.connect(bp); o.start(t); vb.start(t); o.stop(t + d + .05); vb.stop(t + d + .05); }
+    }
+    function burst(c, t, d, hp, vol) { var b = c.createBuffer(1, Math.floor(c.sampleRate * d), c.sampleRate), x = b.getChannelData(0); for (var i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 3); var s0 = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s0.buffer = b; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol; s0.connect(f); f.connect(g); g.connect(c.destination); s0.start(t); }
+    function clap(c, t) { for (var k = 0; k < 4; k++) burst(c, t + Math.random() * .03, .07, 1200, .05); }
+    function pito(c, t) { var o = c.createOscillator(), g = c.createGain(), f = 2400 + Math.random() * 1300; o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * (.92 + Math.random() * .16), t + .3); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.012, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .35); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .4); }
+    function whistle1(c, t, d) { var o = c.createOscillator(), lf = c.createOscillator(), lg = c.createGain(), g = c.createGain(), bp = c.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = 3150; lf.frequency.value = 28; lg.gain.value = 140; lf.connect(lg); lg.connect(o.frequency); bp.type = 'bandpass'; bp.frequency.value = 3150; bp.Q.value = 3; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .02); g.gain.setValueAtTime(.05, t + d - .04); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(bp); bp.connect(g); g.connect(c.destination); o.start(t); lf.start(t); o.stop(t + d + .02); lf.stop(t + d + .02); }
     function noise(c, secs) { var n = Math.floor(c.sampleRate * secs), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0), last = 0; for (var i = 0; i < n; i++) { var w = Math.random() * 2 - 1; last = (last + .02 * w) / 1.02; d[i] = last * 3.2; } return b; }
     return {
       start: function () {
         if (KG.mute || src) return;
-        try { var c = ctx(); src = c.createBufferSource(); src.buffer = noise(c, 4); src.loop = true; filt = c.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.value = 520; filt.Q.value = .6; gain = c.createGain(); gain.gain.value = 0; src.connect(filt); filt.connect(gain); gain.connect(c.destination); src.start(); gain.gain.linearRampToValueAtTime(.05, c.currentTime + 1.2); } catch (e) { src = null; }
+        try { var c = ctx(); src = c.createBufferSource(); src.buffer = noise(c, 4); src.loop = true; filt = c.createBiquadFilter(); filt.type = 'bandpass'; filt.frequency.value = 520; filt.Q.value = .6; gain = c.createGain(); gain.gain.value = 0; src.connect(filt); filt.connect(gain); gain.connect(c.destination); src.start(); gain.gain.linearRampToValueAtTime(.05, c.currentTime + 1.2);
+          /* oleaje lento del murmullo (la grada nunca suena plana) y un segundo murmullo más agudo, desfasado */
+          var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .21; lg.gain.value = .014; lfo.connect(lg); lg.connect(gain.gain); lfo.start(); src.lfo = lfo;
+          var s2 = c.createBufferSource(), f2 = c.createBiquadFilter(), g2 = c.createGain(), l2 = c.createOscillator(), lg2 = c.createGain(); s2.buffer = noise(c, 3.3); s2.loop = true; f2.type = 'bandpass'; f2.frequency.value = 1150; f2.Q.value = 1.1; g2.gain.value = .012; l2.frequency.value = .13; lg2.gain.value = .009; l2.connect(lg2); lg2.connect(g2.gain); s2.connect(f2); f2.connect(g2); g2.connect(c.destination); s2.start(); l2.start(); src.extra = [s2, l2]; } catch (e) { src = null; }
       },
       tension: function (t) { if (!src || KG.mute) return; t = Math.max(0, Math.min(1, t)); if (Math.abs(t - lvl) < .04) return; lvl = t; var c = ctx(); gain.gain.setTargetAtTime(.05 + t * .11, c.currentTime, .35); filt.frequency.setTargetAtTime(520 + t * 520, c.currentTime, .35); },
       roar: function (big) { if (!src || KG.mute) return; var c = ctx(), n = c.currentTime; gain.gain.cancelScheduledValues(n); gain.gain.setValueAtTime(gain.gain.value, n); gain.gain.linearRampToValueAtTime(big ? .34 : .2, n + .15); gain.gain.setTargetAtTime(.06, n + (big ? 1.6 : .7), .6); filt.frequency.setValueAtTime(big ? 1300 : 900, n); filt.frequency.setTargetAtTime(560, n + 1, .8); lvl = 0; },
-      stop: function () { if (!src) return; try { var c = ctx(); gain.gain.setTargetAtTime(0, c.currentTime, .25); var s0 = src; setTimeout(function () { try { s0.stop(); } catch (e) {} }, 900); } catch (e) {} src = null; lvl = 0; }
+      /* G1 · afición más real: coro de voces (osciladores desafinados con filtro de vocal), palmas, «uy», pitos y silbato */
+      chant: function () { if (!src || KG.mute) return; try { var c = ctx(), n0 = c.currentTime + .05, mel = [[392, .34, 'o'], [330, .5, 'e'], [392, .34, 'o'], [330, .5, 'e'], [392, .26, 'o'], [440, .26, 'e'], [392, .26, 'o'], [330, .7, 'e']], tt = n0;
+        mel.forEach(function (m) { voices(c, m[0], tt, m[1] * .95, m[2] === 'o' ? 620 : 1450, .018); tt += m[1]; });
+        for (var k = 0; k < 6; k++) clap(c, n0 + 3.3 + k * (k < 2 ? .42 : .2)); } catch (e) {} },
+      uy: function () { if (!src || KG.mute) return; try { var c = ctx(), n = c.currentTime; voices(c, 250, n, 1.1, 700, .03, 180); this.roar(false); } catch (e) {} },
+      boo: function (soft) { if (!src || KG.mute) return; try { var c = ctx(), n = c.currentTime; voices(c, 150, n, soft ? .9 : 1.3, 420, soft ? .014 : .024, 125); for (var k = 0; k < (soft ? 2 : 5); k++) pito(c, n + Math.random() * .8); } catch (e) {} },
+      whistle: function (blasts) { if (KG.mute) return; try { var c = ctx(), n = c.currentTime + .02; for (var k = 0; k < (blasts || 1); k++) { var long = k === (blasts || 1) - 1 && blasts > 1, d = long ? .75 : .22; whistle1(c, n, d); n += d + .12; } } catch (e) {} },
+      stop: function () { if (!src) return; try { var c = ctx(); gain.gain.setTargetAtTime(0, c.currentTime, .25); var s0 = src; setTimeout(function () { try { s0.stop(); if (s0.lfo) s0.lfo.stop(); (s0.extra || []).forEach(function (x) { x.stop(); }); } catch (e) {} }, 900); } catch (e) {} src = null; lvl = 0; }
     };
   })();
   KG.beep = function (f, d, type, v, slide) {
