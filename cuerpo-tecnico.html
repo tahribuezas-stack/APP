@@ -1178,9 +1178,27 @@
 .plan-sec-t:not(:only-child) { white-space: nowrap; }
 .plan-sec-d { flex: 0 1 auto; min-width: 0; margin-left: auto; white-space: normal; word-break: normal; overflow-wrap: break-word; }
 @media (max-width: 960px) {
-  .kx-ai-mark { font-size: 0.66rem; margin-bottom: 5px; padding: 0 6px; }
-  .chat-main-area .chat-messages-scroll { padding-bottom: 56px; }
+  /* D21b (15 dic) · en el móvil el aviso va DEBAJO del cuadro: aprovecha la zona segura del iPhone (34 px) sin subir la barra
+     y deja libres los 13 px de la rayita de inicio. Sin zona segura (Safari con su barra) la barra sube unos 22 px. */
+  .chat-main-area .chat-input-bar {
+    --kx-sb: var(--kx-sa-b, 0px);
+    display: flex !important; flex-direction: column; align-items: stretch !important; gap: 0 !important;
+    /* 4 px sin zona segura · 15 px con la del iPhone · entera si es una barra de botones de Android (más de 40 px) */
+    padding: 0 10px max(4px, min(var(--kx-sb), max(15px, (var(--kx-sb) - 34px) * 4))) !important;
+  }
+  .chat-input-bar .kx-composer { order: 1; width: 100%; box-sizing: border-box; }
+  .kx-ai-mark { order: 2; width: 100%; box-sizing: border-box; margin: 5px auto 0; padding: 0; font-size: 10px; line-height: 12px; letter-spacing: 0; color: #93A1B6; }
+  .kx-ai-mark svg { width: 10px; height: 10px; margin-right: 3px; vertical-align: -1px; }
+  .chat-main-area .chat-messages-scroll { padding-bottom: 36px !important; }
 }
+@media (max-width: 350px) { .kx-ai-mark { font-size: 9.5px; } }
+/* en el ordenador el aviso sigue encima del cuadro, en el mismo sitio, pero los mensajes terminan antes y ya no pasan por detrás */
+@media (min-width: 961px) {
+  .chat-main-area .chat-input-bar { margin-top: 0; padding-top: 4px !important; }
+  .chat-main-area .chat-messages-scroll { padding-bottom: 24px; }
+}
+/* con una imagen adjunta, el cuadro no pisa su vista previa */
+.chat-image-preview-bar.visible + .chat-input-bar { margin-top: 0 !important; padding-top: 8px !important; }
 </style>
 <script defer src="kinet-mobile.js?v=50"></script>
     <script defer src="kinet-housekeeping.js?v=44"></script>

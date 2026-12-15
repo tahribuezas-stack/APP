@@ -5,7 +5,7 @@
      (P21: antes cada cambio de sección volvía a pedir unos 20 archivos y en el móvil tardaba 2-3 s en aparecer).
      Al publicar hay que subir VERSION: el navegador instala el SW nuevo, que baja lo último antes de borrar la copia anterior.
    - Todo lo demás (portada, login, blog, juegos…): "red primero"; la copia local es solo el plan B. */
-const VERSION='kinet-v130';
+const VERSION='kinet-v131';
 const SHELL = ['offline.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 // Secciones con copia primero. El HTML no lleva datos de nadie: los datos los pide la página después.
 const SECTIONS = /^\/(app|cuerpo-tecnico|ficha-pro|ojeador-live|analizador|analizador2|analizador3|comunidad|media-studio|perfil|despacho|gestion)\.html$/;
