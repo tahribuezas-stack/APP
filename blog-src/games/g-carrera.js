@@ -161,7 +161,7 @@
   function shotView(mode, info, done) {
     var host = stage.querySelector('.pt') || stage.querySelector('.cr'), sk = (KG.sport === 'futbol' && S.skills) || {};
     function go(fire) {
-      KGT.shot({ host: host, sport: KG.sport, mode: mode, fire: fire, autoSave: mode === 'save' && sk.save && (S.goalsRow || 0) >= 4, rating: info.rating - (mode === 'shoot' && sk.curve ? 6 : 0), label: info.label || '', btype: info.btype, side: info.side || 0, bsk: KG.sport === 'baloncesto' ? (S.skills || {}) : null, done: function (r) {
+      KGT.shot({ host: host, sport: KG.sport, mode: mode, fire: fire, autoSave: mode === 'save' && sk.save && (S.goalsRow || 0) >= 4, rating: info.rating - (mode === 'shoot' && sk.curve ? 6 : 0), label: info.label || '', btype: info.btype, side: info.side || 0, dist: info.dist, cel: info.cel, bsk: KG.sport === 'baloncesto' ? (S.skills || {}) : null, done: function (r) {
         S.sh = (S.sh || 0) + 1; if (r && r.perfect) S.perf = (S.perf || 0) + 1;
         if (r && r.fireTried) S.fireLeft = Math.max(0, (S.fireLeft || 0) - 1);
         if (mode === 'save' && r) S.goalsRow = r.out === 'gol' ? (S.goalsRow || 0) + 1 : 0;

@@ -3,6 +3,9 @@
 (function () {
   'use strict';
   var KG = window.KG = window.KG || {};
+  /* Palabra de marca de las celebraciones de gol. ÚNICO sitio donde se escribe: el nombre está en consulta con un abogado
+     (ver MARCA-KINET.md); si cambia, se cambia aquí y todos los juegos lo heredan. */
+  KG.BRAND = 'KINET';
 
   /* ───── deportes ───── */
   KG.sports = {
