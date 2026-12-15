@@ -179,7 +179,7 @@
       var z = s0.zone, m = (z[0] + z[1]) / 2, h = (z[1] - z[0]) / 2 * lerp(1.3, .66, DN) * (sp === 'baloncesto' && BSK.tirador && BD > 6.5 ? 1.35 : 1);
       return Object.assign({}, s0, { zone: [Math.max(.02, m - h), Math.min(.98, m + h)], sp: s0.sp * lerp(.82, 1.22, DN) });
     });
-    var title = mode === 'reveal' ? (o.title || '') : mode === 'pick' ? (o.title || 'Elige tu lanzamiento') : mode === 'shoot' ? (sp === 'futbol' ? (FK ? 'Tu falta' : 'Tu disparo') : sp === 'baloncesto' ? btype.n + ' · ' + btype.pts + ' pts' : 'Tu saque') : (sp === 'futbol' ? 'Defiende el disparo' : 'Contesta el tiro');
+    var title = mode === 'reveal' ? (o.title || '') : mode === 'pick' ? (o.title || 'Elige tu lanzamiento') : mode === 'shoot' ? (sp === 'futbol' ? (FK ? 'Tu falta' : 'Tu disparo') : sp === 'baloncesto' ? btype.n + ' · ' + btype.pts + ' pts' : 'Tu saque') : (sp === 'futbol' ? 'Defiende el disparo' : sp === 'baloncesto' && btype && o.pm != null ? 'Defiende: ' + btype.n.toLowerCase() : 'Contesta el tiro');
     var chips = stages.map(function (s, i) { return '<i data-i="' + i + '"><em>' + (i + 1) + '</em>' + s.n + '</i>'; }).join('');
     var barH = function (s, i) { return '<div class="kt-st" data-i="' + i + '"><span>' + (i + 1) + ' · ' + s.n + '</span><div class="kt-bar">' + segs(s) + '<b class="kt-k"></b></div></div>'; };
     function segs(s) {
@@ -194,7 +194,8 @@
     var WAIT = sp === 'futbol' && mode === 'save' && !!o.wait;   /* G1b · pausa de 5 s antes del tiro rival */
     if (WAIT) title = 'Para el disparo';
     /* G1b · nombres de quien tira y del portero */
-    var vs = sp === 'futbol' && (o.who || o.gk) ? '<div class="kt-vs">' + (o.who ? '<span><i>' + (mode === 'save' ? 'Tira' : 'Tiras') + '</i><b>' + KG.esc(o.who) + '</b></span>' : '') + (o.gk ? '<span><i>' + (mode === 'save' ? 'Tu portero' : 'Portero') + '</i><b>' + KG.esc(o.gk) + '</b></span>' : '') + '</div>' : '';
+    var VSB = sp === 'baloncesto' && !o.defer && o.who && (mode === 'shoot' || mode === 'save');   /* G2 · quién tira y quién salta */
+    var vs = VSB ? '<div class="kt-vs"><span><i>' + (mode === 'save' ? 'Tira' : 'Tiras') + '</i><b>' + KG.esc(o.who) + '</b></span>' + (o.gk ? '<span><i>Salta</i><b>' + KG.esc(o.gk) + '</b></span>' : '') + '</div>' : sp === 'futbol' && (o.who || o.gk) ? '<div class="kt-vs">' + (o.who ? '<span><i>' + (mode === 'save' ? 'Tira' : 'Tiras') + '</i><b>' + KG.esc(o.who) + '</b></span>' : '') + (o.gk ? '<span><i>' + (mode === 'save' ? 'Tu portero' : 'Portero') + '</i><b>' + KG.esc(o.gk) + '</b></span>' : '') + '</div>' : '';
     var html = '<div class="kt-top"><small class="kg-mono">' + KG.esc(o.label || '') + '</small><b>' + KG.esc(title) + '</b></div>' + vs +
       '<div class="kt-sc"><canvas></canvas>' + (yS ? '<div class="kt-by" data-i="' + stages.indexOf(yS) + '"><span>' + yS.n + '</span><div class="kt-bar v">' + segs(yS) + '<b class="kt-k"></b></div></div>' : '') + '<div class="kt-pop"></div></div>' +
       (mode === 'shoot' ? '<div class="kt-chips">' + chips + '</div><div class="kt-pn">' + hStages.map(function (s) { return barH(s, stages.indexOf(s)); }).join('') + '</div><button type="button" class="kt-go" id="kt-go">PARAR</button>' : mode === 'reveal' ? '' : mode === 'pick' ? '<div class="kt-hint" id="kt-hint"></div>' + opts + '<button type="button" class="kt-go" id="kt-go">' + (sp === 'baloncesto' ? '¡ME PLANTO!' : sp === 'tenis' ? '¡VOY!' : '¡ME LANZO!') + '</button>' : '<div class="kt-hint" id="kt-hint"></div><button type="button" class="kt-go" id="kt-go"' + (sp === 'baloncesto' ? '>SALTAR' : WAIT ? ' disabled>ELIGE DÓNDE TIRARTE' : ' style="display:none">OK') + '</button>');
@@ -690,7 +691,7 @@
       g.strokeStyle = '#f97316'; g.shadowColor = '#f97316'; g.shadowBlur = 12; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(rimL.x, rimL.y + rimShake); g.lineTo(rimR.x, rimR.y + rimShake); g.stroke(); g.shadowBlur = 0;
       /* jugador */
       var jmp = rel ? Math.sin(clamp((S.t - (S.f0 || 0) + .12) / .75, 0, 1) * Math.PI) * b.s * .42 : 0, crouch = S.ph === 'cast' ? Math.sin(pre * Math.PI * .5) * b.s * .14 : 0, arms = rel ? 1 : S.ph === 'cast' ? .45 + pre * .4 : .22, px = w2c(0, 0);
-      person(px.x, px.y - jmp + crouch, b.s * 1.95, mode === 'shoot' ? col : '#fb7185', .25, arms, 0, { st: rel ? .12 : 0 });
+      person(px.x, px.y - jmp + crouch, b.s * 1.95, mode === 'shoot' ? col : o.pm != null ? '#60a5fa' : '#fb7185', .25, arms, 0, { st: rel ? .12 : 0 });
       if (!below) { S.gy = b.gy + 6; ball(bp.x, bp.y, br); }
       if (mode === 'save') drawContest(b); else if (mode === 'pick' || mode === 'reveal') drawDefender(b);
       if (LINE && (S.ph === 'aim' || S.ph === 'cast')) aimBask(b);
@@ -740,15 +741,24 @@
     }
     /* contestar el tiro rival (timing de salto) */
     function startContest() {
+      /* G2 · en el partido el rival tira desde donde está de verdad (o.dist) */
+      if (o.pm != null) { S.D = clamp(o.dist / 33.5, 2.5, 8.6); S.rel = 1.05 + Math.random() * (.35 + .35 * (o.iq == null ? .5 : o.iq)); S.ph = 'wait'; S.t = 0; S.jump = null; hint.textContent = 'Pulsa SALTAR justo cuando el aro de luz se cierre: si clavas el salto, taponas seguro'; return; }
       S.D = [3.2, 5.2, 7.2][Math.floor(Math.random() * 3)]; btype = BTYPE[S.D === 3.2 ? 0 : S.D === 5.2 ? 1 : 2]; S.rel = 1.15 + Math.random() * .35; S.ph = 'wait'; S.t = 0; S.jump = null; hint.textContent = 'Pulsa SALTAR justo cuando el aro de luz se cierre sobre el tirador';
     }
     function jump() { if (S.ph !== 'wait' || S.jump != null) return; S.jump = S.t; KG.beep(380, .06, 'triangle', .05); }
     function releaseOpp() {
+      if (o.pm != null) {
+        /* G2 · sin lotería: salto clavado = tapón siempre; cerca = le molestas; «Muro» tiene más margen y llegar tarde, menos */
+        var far = clamp(((o.gap || 40) - 60) / 120, 0, 1), win = (BSK.tapon ? .16 : .095) * (1 - .35 * far), er = S.jump == null ? 9 : S.jump + .22 - S.rel, ae = Math.abs(er), blk = ae <= win, q1 = clamp(1 - ae / .38, 0, 1), mk = !blk && Math.random() < o.pm * (1 - .5 * q1), th1 = (50 + gauss() * 3) * Math.PI / 180, k1 = 0;
+        if (blk) { blockPath(); } else if (mk) S.sim = makeSim(S.D, th1, .5 + gauss() * .012, gauss() * .02); else { var sg1 = Math.random() < .5 ? -1 : 1; do { S.sim = simB(S.D, th1, .5 + sg1 * (.1 + k1 * .04 + Math.random() * .06), .1 * gauss(), 0); } while (S.sim.made && k1++ < 8); }
+        var mdB = !blk && S.sim.made; S.res = { out: blk ? 'parada' : mdB ? 'gol' : 'fuera', col: btype.col, q: q1, note: blk ? 'Salto clavado: tapón' : S.jump == null ? 'No has saltado' : ae < .2 ? (er < 0 ? 'Casi: un pelín pronto' : 'Casi: un pelín tarde') : er < 0 ? 'Has saltado demasiado pronto' : 'Has saltado demasiado tarde' }; S.ph = 'fly'; S.f0 = S.t; hint.textContent = S.res.note; return;
+      }
       var q = S.jump == null ? 0 : clamp(1 - Math.abs(S.jump + .22 - S.rel) / .3, 0, 1), blocked = (o.bsk || {}).tapon ? q > .5 && Math.random() < .85 : q > .72 && Math.random() < .58, made = Math.random() < clamp(.52 - (rating - 75) / 220, .28, .62);
       var p = .5 + (made ? gauss() * .05 : (Math.random() < .5 ? -1 : 1) * (.09 + Math.random() * .1)) * (1 + q * .8); var th = (50 + gauss() * 3) * Math.PI / 180, L = (made ? .02 : .12) * gauss();
-      S.sim = simB(S.D, th, p, L, 0); if (blocked) { var bp0 = [], k0, x0 = .32, y0 = 2.15; for (k0 = 0; k0 <= 10; k0++) bp0.push({ x: x0 + k0 * .045, y: y0 + k0 * .09 - k0 * k0 * .002 }); var hx0 = bp0[10].x, hy0 = bp0[10].y; for (k0 = 1; k0 <= 46; k0++) { var tt0 = k0 / 46; bp0.push({ x: hx0 - tt0 * 3.4, y: Math.max(.12, hy0 + tt0 * 1.1 - tt0 * tt0 * (hy0 + 1.2)) }); } S.sim = { path: bp0, made: false, rim: 0, board: 0 }; S.blocked = true; S.blockI = 10; }
+      S.sim = simB(S.D, th, p, L, 0); if (blocked) { blockPath(); }
       S.res = { out: blocked ? 'parada' : S.sim.made ? 'gol' : 'fuera', col: btype.col, q: q }; S.ph = 'fly'; S.f0 = S.t; hint.textContent = '';
     }
+    function blockPath() { var bp0 = [], k0, x0 = .32, y0 = 2.15; for (k0 = 0; k0 <= 10; k0++) bp0.push({ x: x0 + k0 * .045, y: y0 + k0 * .09 - k0 * k0 * .002 }); var hx0 = bp0[10].x, hy0 = bp0[10].y; for (k0 = 1; k0 <= 46; k0++) { var tt0 = k0 / 46; bp0.push({ x: hx0 - tt0 * 3.4, y: Math.max(.12, hy0 + tt0 * 1.1 - tt0 * tt0 * (hy0 + 1.2)) }); } S.sim = { path: bp0, made: false, rim: 0, board: 0 }; S.blocked = true; S.blockI = 10; }
     function drawContest(b) {
       if (S.ph === 'wait') { var u = clamp(S.t / S.rel, 0, 1), rr = (1 - u) * b.s * 1.8 + b.s * .35, c0 = w2c(0, 1.2); g.strokeStyle = u > .8 ? '#fff' : 'rgba(' + rgb + ',.9)'; g.lineWidth = 3; g.shadowColor = col; g.shadowBlur = 12; g.beginPath(); g.arc(c0.x, c0.y, rr, 0, TWO); g.stroke(); g.setLineDash([4, 5]); g.beginPath(); g.arc(c0.x, c0.y, b.s * .35, 0, TWO); g.stroke(); g.setLineDash([]); g.shadowBlur = 0; if (S.t >= S.rel) releaseOpp(); }
       var j = S.jump == null ? 0 : clamp(1 - Math.abs(S.t - S.jump - .22) / .3, 0, 1), bxx = S.blocked ? .62 : .9, jx = w2c(bxx, 0); if (S.blocked && S.ph !== 'wait') j = Math.max(j, Math.sin(clamp((S.t - S.f0 + .1) / .8, 0, 1) * Math.PI));
