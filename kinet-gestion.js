@@ -1,5 +1,5 @@
 /* KINET OS · Gestión (capa compartida)
-   1) Conmutador APP / GESTIÓN en el menú izquierdo (solo cuentas de equipo) con giro animado de iconos.
+   1) Conmutador APP / GESTIÓN en el menú izquierdo (SOLO la cuenta de jefe, superadmin) con giro animado de iconos.
    2) Configuración remota pública: anuncio, modo mantenimiento e interruptores (flags) que se regulan desde el panel.
    3) Aviso de cuenta suspendida.
    Los permisos reales los valida SIEMPRE el servidor (supabase/07_gestion.sql); aquí solo se decide qué se muestra. */
@@ -52,6 +52,8 @@
     var r = String(lsGet('kinet_staff_admin_role') || '').toLowerCase().trim();
     return VALID.indexOf(r) >= 0 ? r : null;
   }
+  // GESTIÓN es solo del jefe. El servidor lo exige igual (supabase/24_gestion_solo_jefe.sql): esto solo decide qué se enseña.
+  function isBoss(r) { return (r === undefined ? role() : r) === 'superadmin'; }
   function canSee(r, sec) {
     if (!r) return false;
     if (r === 'superadmin' || r === 'admin') return true;
@@ -152,8 +154,12 @@
   }
 
   function setupSidebar() {
-    var r = role(); if (!r) return;
-    var side = document.querySelector('.os-sidebar'); if (!side) return;
+    var r = role(), side = document.querySelector('.os-sidebar'); if (!side) return;
+    if (!isBoss(r)) {   // si la cuenta deja de ser jefe (o entra otra), el interruptor desaparece sin recargar
+      [].forEach.call(side.querySelectorAll('.kg-switch, .kg-rolechip'), function (x) { x.remove(); });
+      if (mode() === 'gestion') lsSet('kinet_ui_mode', 'app');
+      return;
+    }
     var host = side.querySelector('.sidebar-top-section'); var nav = side.querySelector('.sidebar-nav');
     if (!host || !nav) return;
     injectCss();
@@ -255,7 +261,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
   window.KinetGestion = {
-    SECTIONS: SECTIONS, APP_LINKS: APP_LINKS, ROLE_NAMES: ROLE_NAMES, role: role, canSee: canSee, sectionsFor: sectionsFor, mode: mode,
+    SECTIONS: SECTIONS, APP_LINKS: APP_LINKS, ROLE_NAMES: ROLE_NAMES, role: role, isBoss: isBoss, canSee: canSee, sectionsFor: sectionsFor, mode: mode,
     gestionItems: gestionItems, navItemHtml: navItemHtml, flipSwap: flipSwap, injectCss: injectCss, esc: esc,
     reloadConfig: function () { return loadConfig(true); },
     flag: function (name, def) { var f = window.KINET_FLAGS || {}; return name in f ? !!f[name] : !!def; },

@@ -63,7 +63,7 @@
 
   /* ───────────────────────── Menú móvil: Gestión + Instalar ───────────────────────── */
   var ROW = 'display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;font-weight:600;text-decoration:none;';
-  function staffRole() { var r = String(ls('kinet_staff_admin_role') || '').toLowerCase().trim(); return /^(superadmin|admin|subadmin|moderator|scout_verifier|marketing)$/.test(r) ? r : ''; }
+  function staffRole() { return String(ls('kinet_staff_admin_role') || '').toLowerCase().trim() === 'superadmin' ? 'superadmin' : ''; }   // Gestión: solo el jefe
   function enhanceDrawer() {
     var d = document.getElementById('mobile-menu-drawer'); if (!d) return;
     var any = d.querySelector('a[id^="drawer-"]'); var list = any && any.parentElement; if (!list) return;
@@ -73,7 +73,7 @@
     if (r && !adm) {
       adm = document.createElement('a'); adm.id = 'kx-drawer-admin'; adm.className = 'kx-admin-link'; adm.setAttribute('href', 'gestion.html');
       adm.style.cssText = ROW + 'background:rgba(var(--role-rgb),.09);border:1px solid rgba(var(--role-rgb),.55);color:var(--role-color);';
-      adm.innerHTML = '<span>🛡️ Gestión (' + (r === 'superadmin' ? 'Jefe' : r === 'admin' ? 'Admin' : 'Equipo') + ')</span><span>→</span>';
+      adm.innerHTML = '<span>🛡️ Gestión (' + 'Jefe' + ')</span><span>→</span>';
       adm.addEventListener('click', function (e) { e.preventDefault(); try { localStorage.setItem('kinet_ui_mode', 'gestion'); } catch (x) {} location.href = 'gestion.html#' + (ls('kinet_last_gestion') || 'resumen'); });
       var up = document.getElementById('drawer-upgrade-pro');
       if (up) list.insertBefore(adm, up); else list.appendChild(adm);

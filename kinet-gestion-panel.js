@@ -295,7 +295,7 @@
     } else { sess = await waitSession(); }
     if (!sess) {
       if (st && st.state === 'unknown') { lock('Sin conexión con el servidor', 'No hemos podido comprobar tu sesión. Revisa tu conexión y vuelve a intentarlo.', '<button type="button" class="btn" onclick="location.reload()" style="margin-right:8px">Reintentar</button>'); return; }
-      lock('Tu sesión ha terminado', 'Vuelve a entrar con tu cuenta de equipo y volverás directamente a este panel.', '<a class="btn" href="login.html?expired=1&next=gestion.html" style="text-decoration:none;margin-right:8px">Iniciar sesión</a>'); return;
+      lock('Tu sesión ha terminado', 'Vuelve a entrar con tu cuenta y volverás directamente a este panel.', '<a class="btn" href="login.html?expired=1&next=gestion.html" style="text-decoration:none;margin-right:8px">Iniciar sesión</a>'); return;
     }
     var r = '';
     try { r = await B.adminRpc('kinet_my_staff_role', {}); } catch (e) {
@@ -304,7 +304,7 @@
     }
     r = String(r || '').toLowerCase();
     if (G.role() !== r) { try { if (r) localStorage.setItem('kinet_staff_admin_role', r); else localStorage.removeItem('kinet_staff_admin_role'); } catch (e) {} }
-    if (!G.canSee(r, { roles: ['all'] }) || !r) { lock('Acceso restringido', 'Tu cuenta no tiene un rango de equipo. Si deberías tenerlo, pídeselo a la dirección.'); return; }
+    if (!G.isBoss(r)) { try { localStorage.setItem('kinet_ui_mode', 'app'); } catch (e) {} lock('Acceso restringido', 'La Gestión de KINET OS solo está disponible para la cuenta del jefe.'); return; }
     myRole = r;
     $('#tbRole').textContent = (G.ROLE_NAMES[r] || r).toUpperCase();
     $('#tipRole').textContent = 'Rango: ' + (G.ROLE_NAMES[r] || r) + '. Solo ves las secciones de tu equipo. Cada acción la valida el servidor y queda en la auditoría.';
