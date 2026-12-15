@@ -1645,9 +1645,8 @@
             const catalog = resolveProfileCatalog();
             const list = catalog.positions;
             const r = String((window.KinetPosNombre ? window.KinetPosNombre(rawPos) : rawPos) || '').trim();
-            if (!r || r === 'PRO') {
-                return activeSportName === 'Fútbol' && activeRoleKey === 'athlete' ? 'Delantero Centro / Nueve (DC)' : list[0];
-            }
+            // Sin posición guardada no se inventa ninguna (antes se guardaba «Delantero Centro» o la primera de la lista)
+            if (!r || r === 'PRO') return '';
 
             const exact = list.find(item => item.toLowerCase() === r.toLowerCase());
             if (exact) return exact;
@@ -1671,7 +1670,8 @@
             }
 
             const partial = list.find(item => item.toLowerCase().includes(rl) || rl.includes(item.split('(')[0].trim().toLowerCase()));
-            return partial || list[0];
+            // «Otros deportes» admite texto libre; en el resto, una posición que no existe queda pendiente de elegir
+            return partial || (activeRoleKey === 'athlete' && activeSportName === 'Otros Deportes' ? r : '');
         }
 
         function hydrateProfileFromOnboardingKeys() {
@@ -1868,7 +1868,7 @@
 
             const rawSavedPos = localStorage.getItem('kinet_position') || '';
             const cleanPos = cleanAndMatchCatalogPosition(rawSavedPos);
-            localStorage.setItem('kinet_position', cleanPos);
+            if (cleanPos) localStorage.setItem('kinet_position', cleanPos);
 
             let savedHeight = localStorage.getItem('kinet_height') || '';
             let savedWeight = localStorage.getItem('kinet_weight') || '';
@@ -1909,7 +1909,7 @@
             if (videoLink) localStorage.setItem('kinet_user_videolink', videoLink);
             const avatar = localStorage.getItem('kinet_user_avatar');
 
-            document.getElementById('prof-input-name').value = userName;
+            document.getElementById('prof-input-name').value = /^usuario kinet$/i.test(userName) ? '' : userName;
             const handleEl = document.getElementById('prof-input-handle');
             handleEl.value = handle;
             try { if (window.KinetHandleUI) KinetHandleUI.attach('prof-input-handle'); } catch (e) {}
@@ -1932,6 +1932,9 @@
             document.getElementById('prof-input-category').value = category;
 
             selectProfileDropdownValue('prof-input-pos', 'trigger-txt-pos', 'menu-select-pos', 'wrap-select-pos', cleanPos, null);
+            if (!cleanPos) document.getElementById('trigger-txt-pos').textContent = 'Seleccionar...';
+            const posIn = document.getElementById('prof-input-pos');
+            posIn.dataset.kxCargado = '1'; posIn.dataset.kxGuardado = cleanPos;
 
             const hIn = document.getElementById('prof-input-height');
             const wIn = document.getElementById('prof-input-weight');
@@ -1966,7 +1969,7 @@
             } catch (e) {}
             const locSuffix = city ? ` • 📍 ${city}` : '';
             const clubSuffix = club ? ` • 🏟️ ${club}` : '';
-            document.getElementById('display-sport-pos').textContent = `${activeSportName} • ${cleanPos}${clubSuffix}${locSuffix}`;
+            document.getElementById('display-sport-pos').textContent = `${activeSportName} • ${cleanPos || 'Posición sin elegir'}${clubSuffix}${locSuffix}`;
 
             const partsName = userName.trim().split(/\s+/);
             const initials = partsName.length > 1 ? (partsName[0][0] + partsName[1][0]).toUpperCase() : userName.slice(0, 2).toUpperCase();
@@ -2013,6 +2016,7 @@
             if (ms3Sub) {
                 ms3Sub.textContent = `Indexado en ${city || 'tu zona'} • ${club || 'Club'} (${category || activeSportName}) para recomendaciones por cercanía.`;
             }
+            if (window.KinetPerfil) KinetPerfil.refrescar();
         }
 
         async function handleProfileAvatarChange(input) {
@@ -2334,6 +2338,7 @@
 <script src="kinet-back.js?v=1"></script>
 <nav class="kinet-legal-foot" aria-label="Información legal" style="text-align:center;padding:18px 12px 96px;font-size:.72rem;opacity:.6;letter-spacing:.02em"><a href="privacidad.html" style="color:inherit;margin:0 8px">Privacidad</a><a href="condiciones.html" style="color:inherit;margin:0 8px">Condiciones</a><a href="legal.html#aviso" style="color:inherit;margin:0 8px">Aviso legal</a><a href="legal.html#cookies" style="color:inherit;margin:0 8px">Cookies</a></nav>
 <script src="/kinet-pulido-app.js?v=13" defer></script>
+<script src="/kinet-perfil-aviso.js?v=1" defer></script>
 <script src="/kinet-isla.js?v=4" defer></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "2eb29ff55d954c7cb20b19198c4f9264"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
