@@ -37,15 +37,19 @@
 
 /* ---------- Panel ---------- */
 .kr-ov { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 24px; background: rgba(2, 3, 6, .62);
-  -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%); opacity: 0; transition: opacity .3s ease; }
-.kr-ov.on { opacity: 1; }
+  -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%);
+  animation: krOvIn .22s ease both; }
+/* D22 · entra igual que el Calendario del Vestuario (pageEnter de app.html: 0,22 s, ease, sube 8 px y aparece) y sale con esa misma animación al revés */
+.kr-ov.off { animation: krOvOut .22s cubic-bezier(.75, 0, .75, .9) both; pointer-events: none; }
+@keyframes krOvIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes krOvOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(8px); } }
+@keyframes krFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes krFadeOut { from { opacity: 1; } to { opacity: 0; } }
 .kr-panel { position: relative; width: min(1000px, 100%); height: min(780px, 100%); display: flex; flex-direction: column; overflow: hidden; isolation: isolate;
   border-radius: var(--kr-r); border: 1px solid var(--border-subtle, rgba(255,255,255,.08));
   background: radial-gradient(900px 420px at 85% -10%, rgba(var(--role-rgb), .10), transparent 60%), linear-gradient(180deg, #0B0F18, var(--bg-void, #06080E));
   box-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(var(--role-rgb), .06) inset;
-  transform: translateY(26px) scale(.97); filter: blur(6px); opacity: 0;
-  transition: transform calc(var(--kr-t) + .3s) var(--kr-ease), opacity calc(var(--kr-t) + .1s) ease, filter calc(var(--kr-t) + .2s) ease; }
-.kr-ov.on .kr-panel { transform: none; filter: none; opacity: 1; }
+  transition: transform .25s var(--kr-ease); /* solo para volver a su sitio si se suelta a medio arrastrar */ }
 /* sombra de luz que sigue al cursor, en todo el panel */
 .kr-panel::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .3s ease;
   background: radial-gradient(420px circle at var(--mx, -600px) var(--my, -600px), rgba(var(--role-rgb), .09), transparent 70%); }
@@ -177,7 +181,7 @@ html.kr-nospot .kr-card::before, html.kr-nospot .kr-panel::before, html.kr-nospo
 /* ---------- Móvil: hoja inferior ---------- */
 @media (max-width: 760px) {
   .kr-ov { padding: 0; place-items: end stretch; }
-  .kr-panel { width: 100%; height: 94vh; height: 94dvh; border-radius: 24px 24px 0 0; border-bottom: 0; transform: translateY(100%); filter: none; opacity: 1; }
+  .kr-panel { width: 100%; height: 94vh; height: 94dvh; border-radius: 24px 24px 0 0; border-bottom: 0; }
   .kr-grab { display: block; position: absolute; top: 8px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 3px; background: rgba(255,255,255,.18); }
   .kr-head { padding: 22px 16px 10px; }
   .kr-h { font-size: 1.12rem; }
@@ -205,8 +209,10 @@ html.kr-nospot .kr-card::before, html.kr-nospot .kr-panel::before, html.kr-nospo
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kr-ov, .kr-panel, .kr-pill, .kr-day, .kr-ex, .kr-detail-in, .kr-empty-in, .kr-ring .fg, .kr-k::before { animation: none !important; transition: none !important; }
-  .kr-panel { transform: none !important; filter: none !important; opacity: 1 !important; }
+  .kr-panel, .kr-pill, .kr-day, .kr-ex, .kr-detail-in, .kr-empty-in, .kr-ring .fg, .kr-k::before { animation: none !important; transition: none !important; }
+  /* con «reducir movimiento» no se desplaza nada, solo aparece y desaparece (antes salía de golpe) */
+  .kr-ov { animation-name: krFadeIn; }
+  .kr-ov.off { animation-name: krFadeOut; }
 }
 html.kx-low .kr-ov { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(2,3,6,.82); }
 html.kx-low .kr-panel::after { display: none; }

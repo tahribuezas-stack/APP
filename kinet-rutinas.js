@@ -237,9 +237,8 @@
   }
   function onEsc(e) { if (e.key === 'Escape' && ov) { e.preventDefault(); close(); } }
   function close(cb) {
-    if (!ov) return; document.removeEventListener('keydown', onEsc); var o = ov; ov = null; o.classList.remove('on');
-    var p = o.querySelector('.kr-panel'); if (matchMedia('(max-width: 760px)').matches) p.style.transform = 'translateY(100%)';
-    setTimeout(function () { o.remove(); document.documentElement.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); if (typeof cb === 'function') cb(); }, 380);
+    if (!ov) return; document.removeEventListener('keydown', onEsc); var o = ov; ov = null; o.classList.add('off'); // D22: salida = la entrada al revés (kinet-rutinas.css)
+    setTimeout(function () { o.remove(); if (ov) return; document.documentElement.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); if (typeof cb === 'function') cb(); }, 220);
   }
   function current() { var rt = ALL[S.esp]; return weekOf(rt, S.wk) === 'ok' ? rt : null; }
   function render() {
