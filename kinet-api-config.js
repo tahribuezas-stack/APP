@@ -728,8 +728,9 @@
   // Qué motor atendería el próximo mensaje de chat: 'strong' (potente), 'lite' (básico) o null (agotado hoy).
   // El total diario (dailyChatMessages) es la suma de ambos; primero se gasta el fuerte (dailyStrongMessages) y luego el básico.
   // Motor elegido por el usuario: 'auto' (por defecto, decide la app según la pregunta), 'rapido' o 'potente'. Se guarda y se sincroniza.
+  // «auto» se guarda como valor: si se borrase la clave, la nube devolvería la elección anterior (no acepta borrados).
   function getMotor() { const m = localStorage.getItem('kinet_ai_motor'); return m === 'rapido' || m === 'potente' ? m : 'auto'; }
-  function setMotor(m) { try { if (m === 'rapido' || m === 'potente') localStorage.setItem('kinet_ai_motor', m); else localStorage.removeItem('kinet_ai_motor'); pingUsage(); } catch (e) {} return getMotor(); }
+  function setMotor(m) { try { localStorage.setItem('kinet_ai_motor', m === 'rapido' || m === 'potente' ? m : 'auto'); pingUsage(); } catch (e) {} return getMotor(); }
   function peekChatSlot(motor) {
     const tier = getCurrentTier();
     const lim = PLAN_LIMITS[tier] || PLAN_LIMITS.free;
