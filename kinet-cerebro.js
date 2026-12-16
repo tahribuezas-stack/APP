@@ -36,8 +36,14 @@
       if (NO_DISP.test(antes)) return false;
       if (/^\s*(parad|sin |de baja|lesionad|desde)/.test(n.slice(m.index + m[0].length))) return false;
     }
+    // «otros 2 días mal» no es disponibilidad: en una frase larga tiene que hablar de entrenar o de la semana
+    if (cat === 'dias' && /\b(dias|veces|sesiones)$/.test(m[0]) && n.length > 60) {
+      return /\b(entren\w*|libres?|puedo|disponib\w*|semana\w*|ir|voy)\b/.test(n.slice(Math.max(0, m.index - 26), m.index + m[0].length + 26)) && !/^\s*(mal|seguid|despues|antes|con dolor|de dolor)/.test(n.slice(m.index + m[0].length));
+    }
     return true;
   }
+  // «Ninguna», «sin lesiones», «no tengo molestias»: ha contestado que no tiene nada
+  function sinLesion(x) { x = norm(x); return /\b(no tengo|sin|ningun\w*|cero) (ningun\w* )?(lesion\w*|molestias?|dolor\w*)\b/.test(x) || /^(molestias|lesion|bajas)[^:]{0,40}:\s*(ningun\w*|no|nada|sin)\b/.test(x); }
   function buscar(cat, re, n) {
     var g = new RegExp(re.source, 'g'), m;
     while ((m = g.exec(n))) { if (vale(cat, n, m)) return m; if (g.lastIndex === m.index) g.lastIndex++; }
@@ -99,6 +105,8 @@
       };
       var A = new RegExp(rango + '\\s+(?:reps? de |repeticiones de )?((?:' + EX + ')' + mod + ')', 'g');
       var resto = n.replace(A, function (all, a, b, ex, i) { add(ex, a, b, i, all); return ' # '; });
+      // «flexiones inclinadas pies elevados hago 80 reps»: con palabras en medio solo vale si dice reps
+      resto = resto.replace(new RegExp('((?:' + EX + ')' + mod + ')((?: (?!(?:' + EX + '|quiero|llegar|objetivo)\\b)[a-z]+){1,6}) ' + rango + '\\s*(?:reps?|repeticiones|seguidas)', 'g'), function (all, ex, _, a, b, i) { add(ex, a, b, i, all); return ' # '; });
       n = resto;
       resto.replace(new RegExp('((?:' + EX + ')' + mod + ')\\s*(?::|=|hago|unas|unos|saco)?\\s*' + rango, 'g'), function (all, ex, a, b, i) { add(ex, a, b, i, all); return all; });
     });
@@ -162,7 +170,7 @@
     var base = p.base.slice();
     // Si ya ha contado una lesión no se le pregunta si la tiene: se pregunta cómo está hoy
     var i = base.indexOf('molestias');
-    if (i >= 0 && f.lesion.length && !f.lesion.every(function (x) { return /\b(ningun\w*|sin|no tengo|nada)\b/.test(norm(x)); })) base[i] = 'estado';
+    if (i >= 0 && f.lesion.some(function (x) { return !sinLesion(x); })) base[i] = 'estado';
     var b = base.filter(function (k) { return !ok(k); });
     if (!b.length) return [];
     var e = p.extra.filter(function (k) { return !ok(k); });
@@ -238,7 +246,7 @@
     if (R.si.test(n) && n.length < 60 && R.oferta.test(norm(ult)) && !form) return pon('plan', { oferta: true });
     if (ejer) return pon('ejercicio');
     if (form && !pide && contesta(msg, form)) return pon('plan', { contesta: true });
-    if (hayPlan && R.ajuste.test(n) && !(R.pregunta.test(n) && !/\b(puedes|podrias|me)\b/.test(n))) return pon('ajuste');
+    if (hayPlan && n.length < 500 && R.ajuste.test(n) && !(R.pregunta.test(n) && !/\b(puedes|podrias|me)\b/.test(n))) return pon('ajuste');
     if (pide) return pon('plan');
     if (base.directo && form) return pon('plan', { contesta: true });
     if (R.meta.test(n) && !R.consulta.test(n)) return nCat >= 4 ? pon('plan') : pon('consejo');
@@ -405,8 +413,9 @@
       var lg = lugarDe(f.lugar); if (lg) S.push(LUGAR[lg]);
     }
     var avisos = [];
-    if (f.lesion.length && role === 'athlete' && modo !== 'alerta') avisos.push('Ha hablado de una lesión o molestia: tenla en cuenta en cualquier ejercicio que nombres.');
-    if (d.insiste && modo !== 'alerta') avisos.push(o.menor || f.lesion.length ? 'Está insistiendo en algo. Si carga la zona lesionada o dolorida' + (o.menor ? ', o no es adecuado para un menor' : '') + ', mantén el no y ofrece la alternativa.' : 'Está insistiendo en algo que le habías descartado. No consta lesión, dolor ni que sea menor: acéptalo, recuerda en una frase lo que le cuesta y dile cómo hacerlo con cabeza.');
+    var lesionado = f.lesion.some(function (x) { return !sinLesion(x); });
+    if (lesionado && role === 'athlete' && modo !== 'alerta') avisos.push('Ha hablado de una lesión o molestia: tenla en cuenta en cualquier ejercicio que nombres.');
+    if (d.insiste && modo !== 'alerta') avisos.push(o.menor || lesionado ? 'Está insistiendo en algo. Si carga la zona lesionada o dolorida' + (o.menor ? ', o no es adecuado para un menor' : '') + ', mantén el no y ofrece la alternativa.' : 'Está insistiendo en algo que le habías descartado. No consta lesión, dolor ni que sea menor: acéptalo, recuerda en una frase lo que le cuesta y dile cómo hacerlo con cabeza.');
     if (/adelgaz|perder peso|bajar de peso|cortar (peso|kilos)|deshidrat|ayuno|quemar grasa/.test(norm(o.msg))) avisos.push('Habla de perder peso: solo pautas saludables y graduales, sin cifras agresivas, y recomienda un profesional si compite por categorías de peso o es menor.');
     if (/hipertrof|masa muscular|culturism|brazos grandes|dia de (pecho|brazo)/.test(norm(o.msg)) && !/Otros/.test(c.sport)) avisos.push('Pide trabajo de estética o hipertrofia: dile con una razón concreta qué le da y qué le quita en ' + c.sport + ' y propón lo que más le rinde.');
     if (/(dia (antes|previo)|vispera|manana)[^.]{0,40}(partido|competici|torneo|combate|carrera)/.test(norm(o.msg)) && /pierna|sentadilla|pesas|gimnasio|fallo|intenso|duro/.test(norm(o.msg))) avisos.push('Quiere entrenar duro pegado a competir: en las 24-48 h previas, solo activación y recuperación.');
