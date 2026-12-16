@@ -1650,7 +1650,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       }
       _engineOverride = slot;
       const remainingAfter = Math.max(0, quota.chatRemaining - (consumeQuota ? 1 : 0));
-      const bien = (texto, engine) => { const p = t.post(cleanAIReply(texto)); return { ok: true, modo: t.modo, faltan: t.faltan, reply: p.text, handoff: p.handoff || t.handoff || null, engine, motorPedido: motor, remainingAfter }; };
+      const bien = (texto, engine) => { const p = t.post(cleanAIReply(texto)); return { ok: true, modo: t.modo, faltan: t.faltan, reply: p.text, handoff: p.urgente ? null : p.handoff || t.handoff || null, engine, motorPedido: motor, remainingAfter }; };
 
       const pedir = (extra) => invokeSupabaseEdgeFunction('kinet-ai-chat', Object.assign({ agentId, modo: t.modo, motor, exigePotente: !!t.exigePotente, systemPrompt: t.system, userMessage: t.user, imageDataUrl, chatHistory: t.history, maxTokens: t.maxTokens }, extra || {}));
       let edgeRes = await pedir();

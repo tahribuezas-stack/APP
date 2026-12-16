@@ -214,6 +214,8 @@
     brazo: { n: 'codo, muñeca o mano', re: /codos?|\bmunecas?|\bmanos?\b|\bdedos?\b|\bbrazos?|antebrazos?|biceps|triceps/, j: 1, x: [FLEXION, FONDO, DOMINADA, KETTLE,
       ['Planchas sobre las manos', /plancha (?:alta|con brazos|sobre las manos)|mountain climber|escalador/], ['Curl de bíceps y extensión de tríceps', /curl (?:de )?(?:biceps|martillo|con|predicador|alterno)|(?:extension(?:es)?|press) (?:de )?(?:triceps|frances)|press frances/], ['Press con barra o mancuernas', /press (?:de )?(?:banca|pecho|militar|hombros?|inclinad|plano|arnold)|bench/], ['Remos y agarres pesados', /\bremo\b|granjero|farmer|peso muerto|(?<!sobre |sobre los )antebrazo|muneca/], ['Lanzamientos, saques, botes y golpes', /lanzamiento|\bsaques?\b|\bsaco\b|manoplas|battle ?rope|bote de balon/]] }
   };
+  // La pone la app cuando la propia IA ve algo grave que el detector no ha reconocido; también sirve para recordarlo en los mensajes siguientes
+  var AVISO_URG = 'Por hoy, nada de entrenar: lo primero es que te vea un médico.', MARCA_URG = /\[\s*URGENTE\s*\]/i;
   var AVISO_IA = 'Soy una IA, no un médico: esto es orientación general, no un diagnóstico.';
   // Faltas y jerga más comunes, para que las reglas de abajo no tengan que repetirlas
   function llano(t) {
@@ -224,12 +226,12 @@
       .replace(/\bmedi[kc]o\b/g, 'medico').replace(/\bdiagnosti[ck]\w*/g, 'diagnosticado').replace(/\b(?:es|ez)(?:gu|ju|g|j)in[csz]e/g, 'esguince').replace(/\baora\b/g, 'ahora').replace(/\bay+er\b/g, 'ayer');
   }
   function zonasDe(n) { return Object.keys(ZONAS).filter(function (z) { return ZONAS[z].re.test(z === 'brazo' ? n.replace(/dedos? (gordo )?del pie/g, ' ') : n.replace(/\bde pie\b|\ba pie\b|\bde rodillas\b/g, ' ')); }); }
-  var DOLOR = /\b(dolor\w*|dolid[oa]|doliendo|me pincha|me arde|fascitis|condromalacia|bursitis|periostitis|hernia|duele|doler\w*|dolia|molesta(?:n|ndo|ba|r)?|molestias?|fastidi\w+|pinchazos?|punzadas?|tiron(?:es|cito)?|torcedura|torcid[oa]|me (?:he )?torc\w+|doble el|sobrecarga\w*|cargad\w*|tocad[oa]s?|lesion\w*|lesione|lastimad[oa]|me (?:he )?lastim\w+|jodid[oa]s?|fastidiad[oa]|chung[oa]|tiesa|esguince\w*|tendin\w+|rotura|rot[oa]|contractura|fractura\w*|fisura|quema|escuece|resentid[oa]|me resient\w+|pubalgia|lumbalgia|ciatica|rehabilitacion|me mata|me esta matando|me da guerra|me (?:esta )?dando (?:la )?(?:lata|guerra)|readaptacion|operacion|operad[oa]|operaron)\b/;
+  var DOLOR = /\b(dolor\w*|dolid[oa]|doliendo|me pincha|me arde|fascitis|condromalacia|bursitis|periostitis|hernia|duele|doler\w*|dolia|molesta(?:n|ndo|ba|r)?|molestias?|fastidi\w+|pinchazos?|punzadas?|tiron(?:es|cito)?|torcedura|torcid[oa]|me (?:he )?torc\w+|doble el|sobrecarga\w*|cargad\w*|tocad[oa]s?|lesion\w*|lesione|lastimad[oa]|me (?:he )?lastim\w+|jodid[oa]s?|fastidiad[oa]|chung[oa]|tiesa|esguince\w*|tendin\w+|rotura|rot[oa]|contractura|fractura\w*|fisura|quema|escuece|resentid[oa]s?|me tira|ties[oa]|algo raro|\w*(?:condilitis|trocleitis|capsulitis|sinovitis|artritis)|me resient\w+|pubalgia|lumbalgia|ciatica|rehabilitacion|me mata|me esta matando|me da guerra|me (?:esta )?dando (?:la )?(?:lata|guerra)|readaptacion|operacion|operad[oa]|operaron)\b/;
   var NEG = /\b(no|sin|ya no|nada de|ningun\w*|nunca|tampoco|ni|cero|jamas)\b[^.,;:]{0,22}$/;
   function hay(re, n) { var g = new RegExp(re.source, 'g'), m; while ((m = g.exec(n))) { if (!NEG.test(n.slice(Math.max(0, m.index - 32), m.index)) || /no (?:se|es normal|aguanto|puedo)[^.,;:]{0,22}$/.test(n.slice(Math.max(0, m.index - 32), m.index))) return m[0].trim(); if (g.lastIndex === m.index) g.lastIndex++; } return ''; }
   var URGE = [
     ['dolor u opresión en el pecho', /\b(?:dolor\w*|duele|opresion|presion|pinchazos?|punzadas?|molestias?|molesta|aprieta|apreton|peso|ardor|quema|tension)\b[^.;\n]{0,26}\b(?:el|en el|del|de|al) pecho\b|\bpecho\b[^.;\n]{0,16}\b(?:me (?:duele|aprieta|oprime|quema)|oprimido|cerrado)/],
-    ['pérdida de conocimiento', /\b(?:me (?:he |ha |habia )?desmay\w+|desmayo|perdi (?:el conocimiento|la conciencia|el sentido)|perdido (?:el conocimiento|la conciencia)|me (?:quede|he quedado) (?:ko|inconsciente)|me fui al suelo redond\w|se me (?:fue|ha ido|va) la (?:cabeza|vista))\b/],
+    ['pérdida de conocimiento', /\b(?:me (?:he |ha |habia )?desmay\w+|desmayo|perdi (?:el conocimiento|la conciencia|el sentido)|perdido (?:el conocimiento|la conciencia)|me (?:quede|he quedado) (?:ko|inconsciente)|me fui al suelo redond\w|se me (?:fue|ha ido|va) la (?:cabeza|vista))\b(?! a )/],
     ['golpe en la cabeza', /\b(?:golpe|golpazo|porrazo|hostia|ostia|hostion|balonazo|pelotazo|codazo|rodillazo|patada|puñetazo|punetazo|trompazo|cabezazo contra|me (?:he )?(?:di|dado|dieron|pegue|pegado|golpee|golpeado)|me han dado)\b[^.;\n]{0,34}\b(?:en|contra) (?:la|toda la|mi) (?:cabeza|nuca|sien)\b|\b(?:me (?:he )?(?:golpee|golpeado|abri|abierto)) la cabeza\b|\bconmocion\b|choque de cabezas|chocamos (?:de cabeza|las cabezas)|\bcabeza contra (?:el|la|otro)\b/],
     ['falta de aire', /\b(?:me falta (?:el )?aire|falta de aire|no me (?:llega|entra) (?:el )?aire|no puedo respirar|me cuesta (?:mucho )?respirar|me ahogo)\b/],
     ['mareo o visión borrosa', /\b(?:me mareo|maread[oa]|mareos?|vision borrosa|veo (?:borroso|doble))\b/],
@@ -241,21 +243,55 @@
   var ALARMA = [
     ['hinchazón', /\b(?:hinch(?:ad\w+|azon|a|ando|o)|inflamad\w+|(?:se me ha puesto|tengo|esta) [^.;\n]{0,16}(?:enorme|morad[oa])|inflamacion|se me inflama|como (?:una|un) (?:pelota|balon|bota|melon)|liquido en)\b/, 1],
     ['bloqueo', /\b(?:blo(?:que|qe|ke)(?:a|o|ad[oa]|an|aba|ando)|se me (?:engancha|traba|atasca|queda (?:pillad|trabad|enganchad|clavad)[oa])|(?:pillad|trabad|enganchad|encajad)[oa])\b/, 2],
-    ['la articulación falla', /\b(?:(?:me|se me) (?:falla|fallan|fallaba|ha fallado|fallo)|se me va|se me (?:ha ido|fue)|me cede|no me responde|se me dobla sol[oa]|se me sale|se me afloja|floj[oa]|cede|inestab\w+|no me (?:aguanta|sostiene|sujeta)|me (?:deja|dejo) tirad[oa])\b/, 2],
-    ['dolor nocturno', /\b(?:(?:duele|dolor\w*|molesta|molestias?|pinchazos?)[^.;\n]{0,44}\b(?:noches?|dormir|duermo|dormido|la cama|madrugada)|(?:noches?|dormir|duermo|la cama|madrugada)[^.;\n]{0,44}\b(?:duele|dolor\w*|molesta|molestias?)|(?:no me deja|me impide|me quita el) (?:dormir|sueno|pegar ojo)|me despiert\w+[^.;\n]{0,20}(?:dolor|duele|por la noche)|(?:dolor|rodilla|tobillo|hombro|espalda)[^.;\n]{0,20}me despierta)\b/, 3],
+    ['la articulación falla', /\b(?:(?:me|se me) (?:falla|fallan|fallaba|ha fallado|fallo)|se me va|se me (?:ha ido|fue)|me cede|me baila|no me responde|se me dobla sol[oa]|se me sale|se me afloja|floj[oa]|cede|inestab\w+|no me (?:aguanta|sostiene|sujeta)|me (?:deja|dejo) tirad[oa])\b/, 2],
+    ['dolor nocturno', /\b(?:(?:duele|dolor\w*|molesta|molestias?|pinchazos?)[^.;\n]{0,44}\b(?:noches?|dormir|duermo|dormido|la cama|madrugada)|(?:noches?|dormir|duermo|la cama|madrugada)[^.;\n]{0,44}\b(?:duele|dolor\w*|molesta|molestias?)|(?:no me deja|me impide|me quita el) (?:dormir|sueno|pegar ojo)|me despiert\w+[^.;\n]{0,44}(?:dolor|duele|por la noche)|(?:dolor|rodilla|tobillo|hombro|espalda)[^.;\n]{0,20}me despierta)\b/, 3],
     ['dolor nocturno', /\bno me deja (?:dormir|pegar ojo)\b/, 1],
     ['dolor tras un golpe', /\b(?:golpe|golpazo|porrazo|hostia|ostia|hostion|patada|patadon|pisoton|rodillazo|entradon|planchazo|trompazo|choque|caida|me (?:he )?(?:cai|caido)|me (?:entraron|entro|hicieron una entrada)|me (?:he )?torc\w+|mal gesto|mala pisada|pise mal|doble el (?:pie|tobillo))\b/, 3],
-    ['chasquido', /\b(?:chasquido|crujido|crack|clac|note (?:como )?(?:que )?(?:algo )?(?:se )?(?:rompi|un latigazo)\w*|latigazo|pedrada)\b/, 1],
-    ['no puede apoyar o mover', /\b(?:no (?:la |lo )?puedo (?:ni )?(?:apoyar|andar|caminar|doblar|mover|estirar|pisar|levantar|girar)\w*|no me puedo mover|no me deja (?:apoyar|andar|caminar|doblar|mover|estirar|pisar)|(?:voy|ando|andando|estoy) coj\w+|cojeando|cojeo)\b/, 1],
+    ['chasquido', /\b(?:chasquido|crujido|crujio|crac|crack|clac|note (?:como )?(?:que )?(?:algo )?(?:se )?(?:rompi|un latigazo)\w*|latigazo|pedrada)\b/, 1],
+    ['no puede apoyar o mover', /\b(?:me cuesta (?:mucho )?(?:apoyar|andar|caminar|pisar|doblar|estirar)|no puedo poner\w* de puntillas|no (?:la |lo )?puedo (?:ni )?(?:apoyar|andar|caminar|doblar|mover|estirar|pisar|levantar|girar)\w*|no me puedo mover|no me deja (?:apoyar|andar|caminar|doblar|mover|estirar|pisar)|(?:voy|ando|andando|estoy) coj\w+|cojeando|cojeo)\b/, 1],
     ['dolor fuerte', /\b(?:dolor (?:muy |super |bastante )?(?:fuerte|agudo|intenso|insoportable|horrible|bestial|brutal)|duele (?:much\w+|un monton|bastante|horrores|la hostia|que flipas|una barbaridad|a rabiar|muy fuerte)|dolor que te cagas|me muero de(?:l)? dolor|me esta matando(?! un poco)|no aguanto (?:el|de|mas el) dolor)\b/, 1],
     ['hormigueo', /\b(?:hormigue\w+|entumecid[oa]|acorchad[oa]|se me duerme)\b/, 1]
   ];
-  var DIAG = /\b(?:diagnosticado|resonancia|radiografia|ecografia|me (?:han )?opera(?:ron|do)|operad[oa]|me dieron el alta|en rehabilitacion|(?:medic[oa]|traumatolog[oa]|trauma|traumat|doctor[a]?|fisio\w*|podolog[oa]|hospital|urgencias)\b[^.;\n]{0,40}\b(?:me (?:lo |la )?(?:dijo|ha dicho|dice|dijeron|han dicho|vio|ha visto|miro|ha mirado|deja|ha dejado|mando|ha mandado|confirmo)|dice|dijo|confirm\w+)|me (?:lo |la )?(?:dijo|ha dicho|dijeron|han dicho|vio|ha visto|miro|ha mirado|han visto|han mirado|vieron|miraron)\b[^.;\n]{0,24}\b(?:medic|traum|doctor|fisio|hospital|urgencias|podolog)|segun (?:el|la|mi) (?:medic|traum|doctor|fisio))/;
+  var DIAG = /\b(?:diagnosticado|resonancia|radiografia|ecografia|me (?:han )?opera(?:ron|do)|operad[oa]|me dieron el alta|en rehabilitacion|me (?:la|lo) (?:lleva|trata|sigue) (?:el|la|mi|un|una) (?:medic|traum|doctor|fisio|podolog)\w*|(?:medic[oa]|traumatolog[oa]|trauma|traumat|doctor[a]?|fisio\w*|podolog[oa]|hospital|urgencias)\b[^.;\n]{0,40}\b(?:me (?:lo |la )?(?:dijo|ha dicho|dice|dijeron|han dicho|vio|ha visto|miro|ha mirado|deja|ha dejado|mando|ha mandado|confirmo)|dice|dijo|confirm\w+)|me (?:lo |la )?(?:dijo|ha dicho|dijeron|han dicho|vio|ha visto|miro|ha mirado|han visto|han mirado|vieron|miraron)\b[^.;\n]{0,24}\b(?:medic|traum|doctor|fisio|hospital|urgencias|podolog)|segun (?:el|la|mi) (?:medic|traum|doctor|fisio))/;
   var SINVER = /\b(?:no|sin|nadie|nunca|tampoco|aun no|todavia no)\b[^.;\n]{0,40}\b(?:medic\w*|fisio\w*|traum\w*|valora\w*|diagnostic\w*|visto|mirad[oa]|mire|vea|doctor)\b|\b(?:sin (?:ir|pasar)|(?:tengo|tendria) (?:que ir|cita)|voy a ir|deberia ir|pedir cita)\b/;
   var PASADO = /\b(?:hace (?:\d+|un|una|dos|tres|cuatro|cinco|muchos|varios|unos|bastantes) ?(?:anos?|meses|temporadas?)|el ano pasado|de pequen[oa]|de nin[oa]|hace tiempo|hace mucho)\b/;
   var CURADO = /\b(?:ya no (?:me |tengo )?(?:duele|molesta|dolor|molestias?|noto)|ya estoy (?:bien|recuperad[oa]|perfect[oa])|(?:totalmente |completamente )?recuperad[oa]|ya esta (?:bien|curad[oa])|se me ha (?:pasado|quitado|curado)|ya (?:se me )?(?:paso|curo)|me han dado el alta|no (?:era|es) nada)\b/;
   var VISTO = /\b(?:me (?:ha|han) (?:visto|mirado|atendido)|fui al (?:medic|hospital)|vengo de(?:l| la)? (?:medic|hospital|urgencias)|he ido (?:al|a) (?:medic|hospital|urgencias)|me vio (?:el|la|un|una) (?:medic|doctor)|esta todo bien|me han dado el alta|no (?:era|es) nada|ya estoy bien)\b/;
 
+  // Segunda capa para lo urgente: no busca frases hechas, cruza conceptos en TODO el mensaje (zona + sensación, golpe + cabeza o síntomas).
+  // Ante la duda avisa: es peor callar una urgencia que parar un entrenamiento de más.
+  var UG = {
+    pecho: /\b(?:pecho|torax|esternon|corazon)\b/,
+    sensa: /\b(?:apret\w+|apriet\w+|oprim\w+|opres\w+|presion|peso|pesa|nudo|duel\w+|dol(?:or|ores|ia|io|ido)|pinch\w+|punz\w+|ard(?:e|or|ia)|quem\w+|cerr(?:ad[oa]|o|aba|arse)|cierra|tirant\w*|tension|agarrot\w+|molest\w+|aplast\w+|estruj\w+|encog\w+|garra|losa|calambr\w+|pita|rar[oa]s?)\b/,
+    gim: /\b(?:press|banca|aperturas|mancuernas?|maquina|poleas?|fondos|flexiones|series?|kilos|kg|agujetas|hipertrofia|volumen|musculo|congestion|ejercicios? (?:de|para)|rutina de|hip thrust|gluteos?|sentadillas?|peso muerto)\b/,
+    ritmo: /\b(?:palpitacion\w*|arritmia\w*|taquicardia\w*)\b|\bcorazon\b[^.;\n]{0,24}\b(?:rar[oa]s?|salt(?:os|a|ando)|descontrolad\w+|irregular|se (?:me )?para)\b|\bcorazon\b[^.;\n]{0,24}\b(?:quiet[oa]|sofa|sentad[oa]|tumbad[oa]|reposo|parad[oa])\b/,
+    cabeza: '(?:cabeza|kbza|nuca|sien|ceja|craneo|coronilla|en la frente|mandibula)',
+    golpe: '(?:golp(?:e|es|azo|ee|eo|ead[oa]|earon|eado)|porrazo|choc\\w+|choqu\\w+|me (?:he )?(?:di(?! cuenta)|dio|dado|dieron)|di con|pegu?\\w{0,5}|estamp\\w+|impact\\w+|rodillazo|codazo|patad\\w+|balonazo|pelotazo|cai|caida|me cai|tiraron|contra (?:el|la|un|una|otro) (?:poste|palo|larguero|suelo|cesped|rival|porter\\w*|pared|valla|banquillo))',
+    tecnica: /\b(?:golpe\w*|remat\w+|cabece\w+|juego|gol(?:es)?|tiro|despej\w+) (?:bien |mal |mejor |fuerte )?(?:de|con la) cabeza\b/g,
+    aturde: /\b(?:vomit\w+|nauseas?|atontad[oa]|aturdid[oa]|grogui|confus[oa]|desorientad[oa]|no (?:recuerdo|me acuerdo)|amnesia|lagunas?|(?:molesta|duele) la luz|veo (?:\w+ )?(?:borroso|doble)|no (?:se|sabia) (?:ni )?(?:en que|donde|que dia)|sueno raro|somnolient[oa]|pitan los oidos|zumbid\w+|maread[oa])\b/,
+    conoc: /\b(?:me (?:he )?(?:desplom\w+|desvanec\w+)|inconsciente|sin (?:conocimiento|sentido|responder)|al suelo sin (?:darme|enterarme)|(?:perd(?:i|ido|ia)|pierdo) (?:el |la )?(?:sentido|conocimiento|cons?ciencia)|(?:cai|caido) redond[oa]|(?:todo|la vista) (?:en )?negr[oa]|vahido|sincope|convulsion\w*|se me (?:fue|ha ido) la luz)\b/,
+    aire: /\b(?:(?:no (?:puedo|consigo|logro|soy capaz de)|me cuesta|sin poder)(?: \w+){0,2} (?:respirar|(?:coger|tomar|meter) (?:el )?aire)|respiro (?:fatal|muy mal|con dificultad)|me asfixi\w+|dificultad (?:para|al) respirar|me quedo sin aire (?:sin|en reposo|sentad|tumbad|parad)\w*)\b/,
+    sens: /\b(?:no (?:(?:la|lo|las|los|me) )?(?:siento|noto)|se (?:me )?queda muert[oa]|sin (?:sensibilidad|fuerza)|perd(?:i|ido) (?:la )?(?:sensibilidad|fuerza)|no me (?:responde|obedece)n?|paralizad[oa]|no tengo (?:nada de )?(?:sensibilidad|fuerza para (?:levant|mov|cerr|apret|coger)\w*))\b/,
+    miembro: /\b(?:pies?|piernas?|manos?|brazos?|dedos?|planta|cara|cuerpo|antebrazo)\b/,
+    medio: /\b(?:medi[oa] (?:cuerpo|cara)|(?:lado|parte) (?:izquierd|derech)[oa] del cuerpo)\b[^.;\n]{0,24}\b(?:dormid|acorchad|entumecid|paralizad|floj|caid|rar|torcid)|\b(?:me cuesta h?ablar|no me salen las palabras)\b|\bno (?:controlo|aguanto|puedo aguantar) (?:el |la )?(?:pis|orina|caca|esfinter\w*)|\b(?:entrepierna|ingles) (?:dormida|acorchada)s?/,
+    deforme: /\b(?:dislo[cq]\w+|luxad[oa]|luxacion|desencajad[oa]|descolocad[oa]|deforme)\b|\b(?:ido|salido) del sitio\b|\b(?:curva|forma) rara\b|\bfuera de (?:su )?(?:sitio|lugar)\b|\b(?:torcid|doblad|girad)[oa] (?:hacia|al reves|para atras|del reves|a un lado)\b|\b(?:ve|asoma|sobresale|sale) (?:\w+ ){0,2}hueso\b|\bhueso\b[^.;\n]{0,14}\b(?:asoma|sobresale|por fuera)\b/,
+    sangre: /\b(?:no (?:para|deja) de sangrar|sangr\w+ (?:much\w+|un monton|a chorros))\b/
+  };
+  function urgeAmplia(t) {
+    if (PASADO.test(t) && !/\b(?:ahora(?! (?:ya )?(?:estoy|voy|me encuentro) (?:bien|perfect|genial|al 100))|hoy|ayer|desde)\b/.test(t)) return '';
+    var cerca = function (a, b, n) { return new RegExp('\\b' + a + '\\b[^.;\\n]{0,' + n + '}\\b' + b + '\\b|\\b' + b + '\\b[^.;\\n]{0,' + n + '}\\b' + a + '\\b'); };
+    if (hay(UG.ritmo, t)) return 'dolor u opresión en el pecho';
+    var pe = t.split(/[.;\n!?]+/).some(function (c) { return UG.pecho.test(c) && !UG.gim.test(c) && !/\bcorazon partido\b/.test(c) && hay(cerca('(?:pecho|torax|esternon|corazon)', UG.sensa.source.slice(2, -2), 30), c); });
+    if (pe) return 'dolor u opresión en el pecho';
+    if (hay(UG.conoc, t)) return 'pérdida de conocimiento';
+    var sinTec = t.replace(UG.tecnica, ' '), g = new RegExp('\\b' + UG.golpe + '\\b'), at = hay(UG.aturde, t);
+    if (/\bcabeza con(?:tra)? (?:la )?cabeza\b/.test(t) || hay(cerca(UG.golpe, UG.cabeza, 36), sinTec) && !(/\b(?:balon|gol|corner|remat\w+)\b/.test(t) && !at && !/duel|dolor/.test(t)) || (at && g.test(t)) || (/\b(?:duele|dolor de) (?:mucho )?(?:la )?cabeza\b/.test(t) && g.test(t))) return 'golpe en la cabeza';
+    if (hay(UG.aire, t) && !CANSA.test(t)) return 'falta de aire';
+    if (hay(UG.medio, t) || t.split(/[.;\n!?]+/).some(function (c) { return hay(UG.sens, c) && UG.miembro.test(c) && !UG.gim.test(c) && !/\b(?:sentadilla|disparo|tiro|chutar)\b/.test(c) && !/\bno (?:noto|siento) (?:\w+ )?(?:dolor|molestia|nada)/.test(c); })) return 'pérdida de fuerza o de sensibilidad';
+    if (hay(UG.deforme, t) && !DIAG.test(t)) return 'deformidad o hueso fuera de sitio';
+    if (hay(UG.sangre, t)) return 'sangrado que no para';
+    return '';
+  }
   // Lee UN mensaje → { urge:'', zonas:{ zona:{ e:'leve|alarma|diag', s:'señal' } }, cura:[zonas]|'todas' }
   function leerDolor(txt, ultZona) {
     var t = llano(txt), r = { urge: '', zonas: {}, cura: null }, ult = '', nomb = [];
@@ -273,7 +309,7 @@
       if (d && !z.length && /^(?:rot[oa]|cargad|tocad|quema|floj|jodid|chung|tiesa|fastidi|lesion)/.test(d) && !ult && !ultZona) d = '';
       if (/\b(?:preven\w*|previen\w*|evitar|evito)\b[^.]{0,24}(?:lesion|dolor|molest|sobrecarga)/.test(c)) d = '';
       if (d && !z.length && /^(?:me mata|me esta matando|me da guerra|escuece)/.test(d)) d = '';
-      if (!pas || /\bahora\b/.test(c)) URGE.forEach(function (u) { if (r.urge) return; if (!hay(u[1], c)) return; if (u[0] === 'falta de aire' && CANSA.test(c) && !/pecho|mare/.test(t)) return; if (/agujetas/.test(c) || (/quema|tension|peso/.test(hay(u[1], c)) && /\b(?:press|banca|aperturas|ultima serie|maquina|levant\w+|kilos|kg)\b/.test(c))) return; r.urge = u[0]; });
+      if (!pas || /\bahora\b/.test(c)) URGE.forEach(function (u) { if (r.urge) return; if (!hay(u[1], c)) return; if (u[0] === 'falta de aire' && CANSA.test(c) && !/pecho|mare/.test(t)) return; if (/agujetas/.test(c) || (/no siento/.test(hay(u[1], c)) && UG.gim.test(c)) || (/quema|tension|peso/.test(hay(u[1], c)) && /\b(?:press|banca|aperturas|ultima serie|maquina|levant\w+|kilos|kg)\b/.test(c))) return; r.urge = u[0]; });
       if (CURADO.test(c)) { r.cura = z.length ? (r.cura || []).concat(z) : 'todas'; return; }
       var art = z.some(function (k) { return ZONAS[k].j; }) || (!z.length && (ult || ultZona) && todoDolor);
       if (!pas) ALARMA.forEach(function (a) { if (s || (a[0] === 'dolor nocturno' && /de (?:dormir|haber dormido) mal|mala postura/.test(c))) return; var m = hay(a[1], c) || (a[0] === 'no puede apoyar o mover' && (c.match(a[1]) || [''])[0]) || (a[0] === 'dolor nocturno' && /no me deja|me impide/.test(c) && (c.match(a[1]) || [''])[0]); if (!m) return;
@@ -287,6 +323,7 @@
         if (!old || e === 'alarma' || (e === 'diag' && old.e === 'leve')) r.zonas[k] = { e: e, s: s };
       });
     });
+    if (!r.urge) r.urge = urgeAmplia(t);
     // El diagnóstico en una frase suelta («me lo vio el fisio») vale si en el mensaje solo se habla de una zona
     var ks = Object.keys(r.zonas); if (diagGlobal && ks.length === 1 && r.zonas[ks[0]].e === 'leve') r.zonas[ks[0]].e = 'diag';
     if (diagGlobal && !ks.length && ultZona && !r.cura && !r.urge) r.zonas[ultZona] = { e: 'diag', s: '' };
@@ -460,7 +497,7 @@
   var SEGURIDAD = 'LÍMITES (innegociables):\n' +
     '- No diagnosticas, no pones nombre a lo que tiene, no recetas, no tocas medicación y no das tratamientos ni ejercicios para curar. Nunca dices que algo es seguro, que no le va a pasar nada o que se va a recuperar; tampoco «con seguridad», «sin riesgo», «sin peligro» ni «totalmente protegida», ni que así volverá antes. Hablas de entrenamiento: qué quitar, qué mantener y cuándo parar.\n' +
     '- Que tenga dolor no es motivo para negarte. Prohibido decir que no puedes continuar, que ignoras esa parte o que vuelva cuando le vea un médico. Siempre hay algo útil que ofrecer, salvo que las instrucciones de este turno digan URGENTE.\n' +
-    '- Si cuenta algo grave que nadie ha señalado abajo (dolor en el pecho, desmayo, falta de aire en reposo, golpe en la cabeza, pérdida de fuerza), no des entrenamiento: atención médica hoy, 112 si va a más.\n' +
+    '- Si cuenta algo grave que nadie ha señalado abajo (dolor en el pecho, desmayo, falta de aire en reposo, golpe en la cabeza, pérdida de fuerza o sensibilidad, un hueso o articulación fuera de su sitio), aunque lo diga de pasada, con otras palabras o pidiendo una rutina: empieza tu respuesta por [URGENTE] y, en 3-5 frases y sin ejercicios ni plan, que pare, que le vea un médico hoy y que llame al 112 si le está pasando ahora o va a más. Usa [URGENTE] solo para eso: nunca por cansancio, agujetas o una molestia normal.\n' +
     '- No escribas «no soy médico» ni «no sustituyo a un profesional»: ese aviso lo pone la app.\n' +
     '- Nada de dopaje ni fármacos. Nada de dietas extremas, ayunos largos, deshidratación ni bajadas de peso rápidas.\n' +
     '- Si hay señales de trastorno alimentario, agotamiento o malestar serio: sin cifras ni planes, acompaña y anímale a hablar con un profesional o alguien de confianza. Si hay riesgo de hacerse daño, lo primero es su seguridad: 112, o 024 en España.\n' +
@@ -553,6 +590,8 @@
     var previos = ult && !ult.incoming && ult.text === o.msg ? todos.slice(0, -1) : todos.slice();
     var textos = textosUsuario(o.chats, role, c.sport, agent); if (textos[textos.length - 1] !== o.msg) textos.push(o.msg);
     var D = dolorActual(o.msg, textos, previos.filter(deUsuario).map(function (m) { return m.text; }), previos.some(function (m) { return m.incoming && String(m.text || '').indexOf(AVISO_IA) >= 0; }));
+    // Si la IA marcó algo grave en este chat, sigue en pie hasta que diga que le han visto o que está bien
+    if (!D.urge && !D.urgeAntes && !VISTO.test(llano(o.msg))) for (var iu = previos.length - 1, nu = 0; iu >= 0 && nu < 20; iu--, nu++) { if (deUsuario(previos[iu])) { if (VISTO.test(llano(previos[iu].text))) break; } else if (String(previos[iu].text || '').indexOf(AVISO_URG) >= 0) { D.urgeAntes = 'algo que ha contado hace poco y que tiene que ver un médico'; break; } }
     if (role === 'scout') { D.zonas = {}; D.lista = []; D.nivel = ''; D.nueva = ''; }
     var d = decidir(o.msg, previos, { forzarPlan: o.forzarPlan, dolor: D });
     if (grupo && d.modo === 'plan' && d.oferta) d.area = d.area || areaDe(norm((previos.filter(deUsuario).slice(-1)[0] || {}).text));
@@ -634,6 +673,11 @@
       user: o.msg + '\n\n[Nota interna, no la menciones: ' + MODO[modo].split('. ').slice(0, 2).join('. ') + '.]',
       maxTokens: esPlanM ? 6000 : modo === 'ejercicio' ? 1400 : 1100,
       post: function (reply) {
+        if (MARCA_URG.test(String(reply || '').slice(0, 60)) && role !== 'scout') {   // la IA ha visto algo grave: fuera ejercicios, plan y formulario
+          var u = sinAviso(String(reply).replace(MARCA_URG, '').split(/\*\*\s*(?:PLAN|Calendario)\b|\n\s*(?:[-•]|\d+[.)])\s/i)[0]).trim();
+          return { text: (u || 'Para de entrenar y que te vea un médico hoy. Si te está pasando ahora o va a más, llama al 112.') + '\n\n' + AVISO_URG + '\n\n' + AVISO_IA, quitados: [], urgente: true };
+        }
+        reply = String(reply || '').replace(MARCA_URG, '').trim();
         var lim = duele ? quitarMalos(reply, xs, esPlanM) : { t: String(reply || ''), q: [] }, t = (duele || modo === 'alerta') && !pregIA ? sinAviso(lim.t) : lim.t;
         var r = acabar(t, modo, pend, grupo, d.area);
         if (lim.q.length) r.text += '\n\nHe quitado ' + (lim.q.length === 1 ? 'un ejercicio que cargaba' : lim.q.length + ' ejercicios que cargaban') + ' la zona que te molesta.';
@@ -676,5 +720,5 @@
   }
 
   // version: de las instrucciones. Subirla al cambiarlas, para comparar los votos de antes y de después (ai_feedback)
-  window.KinetCerebro = { version: '2026-12-17', AVISO_IA: AVISO_IA, ZONAS: ZONAS, leerDolor: leerDolor, dolorActual: dolorActual, malos: malos, preparar: preparar, decidir: decidir, extraer: extraer, marcas: marcas, nivelTexto: nivelTexto, lugarDe: lugarDe, faltan: faltan, formulario: formulario, historial: historial, resumenPlan: resumenPlan, guardarFicha: guardarFicha };
+  window.KinetCerebro = { version: '2026-12-17', AVISO_IA: AVISO_IA, AVISO_URG: AVISO_URG, ZONAS: ZONAS, leerDolor: leerDolor, dolorActual: dolorActual, malos: malos, preparar: preparar, decidir: decidir, extraer: extraer, marcas: marcas, nivelTexto: nivelTexto, lugarDe: lugarDe, faltan: faltan, formulario: formulario, historial: historial, resumenPlan: resumenPlan, guardarFicha: guardarFicha };
 })();
