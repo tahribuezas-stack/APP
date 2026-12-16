@@ -292,7 +292,7 @@
     } else {
       inner = '<div class="kr-dh"><div><div class="kr-lbl">' + long + (S.wk === 0 && S.day === todayIdx() ? ' · hoy' : '') + '</div><h3>' + esc(r.titulo) + '</h3></div></div>' +
         '<div class="kr-meta">' + (r.min ? '<span class="kr-chip">' + I.clock + r.min + ' min</span>' : '') +
-        '<span class="kr-chip">' + tagIcon(r, e) + ({ gym: 'Gimnasio', field: 'Con balón', team: 'Con el equipo', recovery: 'Recuperación', food: 'Alimentación', mind: 'Mente' }[r.tipo] || '') + '</span>' +
+        '<span class="kr-chip">' + tagIcon(r, e) + ({ gym: 'Preparación física', field: 'Con balón', team: 'Con el equipo', recovery: 'Recuperación', food: 'Alimentación', mind: 'Mente' }[r.tipo] || '') + '</span>' +
         ((r.bloques || []).length ? '<span class="kr-chip">' + I.list + r.bloques.length + (e.id === 'nutri' ? ' tomas' : ' ejercicios') + '</span>' : '') +
         (h ? '<span class="kr-chip ok">' + I.check + 'Hecha</span>' : '') + '</div>' +
         (S.day === firstWork && rt.objetivo ? '<div class="kr-goal"><b style="color:#F1F5F9">Objetivo de la semana.</b> ' + esc(rt.objetivo) + '</div>' : '') +

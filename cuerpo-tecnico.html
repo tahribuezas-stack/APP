@@ -58,7 +58,7 @@
 <script src="kinet-gestion.js?v=40"></script>
     <script src="kinet-cerebro.js?v=7"></script>
     <script src="kinet-api-config.js?v=50"></script>
-    <script src="kinet-rutinas.js?v=2"></script>
+    <script src="kinet-rutinas.js?v=3"></script>
 
     <style>
         :root {
@@ -1201,6 +1201,56 @@
 /* con una imagen adjunta, el cuadro no pisa su vista previa */
 .chat-image-preview-bar.visible + .chat-input-bar { margin-top: 0 !important; padding-top: 8px !important; }
 </style>
+<style id="kx-chat-ia">
+/* Chat de los especialistas y Sala de Juntas · 16 dic 2026 (D4, D5, D6 y arreglos) */
+/* D5 · la caja de mensajes solo se mueve en vertical. Con «overflow-y: auto», el navegador le ponía también scroll lateral, y cada
+   mensaje enviado entra desde 20 px a la derecha (kinet-fx.js): durante esa entrada se podía arrastrar el chat y se quedaba torcido. */
+.chat-main-area .chat-messages-scroll { overflow-x: hidden; }
+.chat-messages-scroll > * { min-width: 0; }
+.chat-messages-scroll > .msg-bubble { flex-shrink: 0; }
+.plan-table-wrap { overscroll-behavior-x: contain; }
+@media (max-width: 850px) {
+  .chat-container.mobile-chat-active { touch-action: pan-y; }
+  .chat-container.mobile-chat-active .quick-prompts-bar { touch-action: pan-x; overscroll-behavior-x: contain; }
+  .chat-container.mobile-chat-active .plan-table-wrap { touch-action: pan-x pan-y; }
+}
+/* D6 · pauta de la Sala de Juntas */
+.kx-pauta { flex: 0 0 auto; margin: 10px 16px 0; padding: 8px 12px; border-left: 2px solid var(--role-color); background: linear-gradient(90deg, rgba(var(--role-rgb), .10), transparent 85%); font-size: .78rem; line-height: 1.4; color: #CBD5E1; }
+.kx-pauta[hidden] { display: none; }
+.kx-pauta strong { color: #fff; font-weight: 700; }
+/* D4 · error con «Reintentar» */
+.msg-bubble.kx-err { border-color: rgba(248, 113, 113, .34); background: rgba(248, 113, 113, .06); }
+.kx-err-h { display: flex; align-items: center; gap: 8px; color: #FCA5A5; }
+.kx-err-h strong { color: #fff; font-weight: 700; }
+.kx-err-p { margin: 5px 0 11px; color: #CBD5E1; font-size: .84rem; line-height: 1.45; }
+.kx-err-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(var(--role-rgb), .55); background: rgba(var(--role-rgb), .12); color: var(--role-color); font: 700 .82rem/1 'Inter', sans-serif; cursor: pointer; transition: background .2s ease, box-shadow .2s ease; }
+.kx-err-btn:hover { background: rgba(var(--role-rgb), .2); box-shadow: 0 0 16px rgba(var(--role-rgb), .2); }
+/* Botón que lleva al especialista */
+.kx-ir-t { font-size: .8rem; line-height: 1.45; color: #CBD5E1; }
+.kx-ir .handoff-action-btn { min-height: 42px; font: 800 .84rem/1.2 'Inter', sans-serif; border-radius: 12px; padding: 8px 14px; align-self: flex-start; }
+/* Esperando la respuesta */
+.chat-input-bar .kx-composer .send-btn:disabled { opacity: .3; filter: grayscale(.85); box-shadow: none; cursor: default; transform: none; }
+.kx-esperando .kx-err-btn, .kx-esperando .kx-ir .handoff-action-btn, .kx-esperando .kq-send, .kx-esperando .quick-prompt-chip { opacity: .45; cursor: default; box-shadow: none; }
+/* Reiniciar */
+.kx-reset-btn { background: transparent; border-color: rgba(148, 163, 184, .3); color: #CBD5E1; }
+.kx-olvidar { display: flex; align-items: flex-start; gap: 11px; margin: 0 0 16px; padding: 12px; border-radius: 12px; border: 1px solid rgba(148, 163, 184, .22); background: rgba(148, 163, 184, .06); cursor: pointer; }
+.kx-olvidar input { appearance: none; -webkit-appearance: none; flex: 0 0 22px; width: 22px; height: 22px; margin: 0; border-radius: 7px; border: 1.5px solid rgba(148, 163, 184, .55); background: rgba(2, 6, 12, .7); cursor: pointer; display: grid; place-items: center; }
+.kx-olvidar input:checked { background: var(--role-color); border-color: var(--role-color); }
+.kx-olvidar input:checked::after { content: ''; width: 5px; height: 10px; margin-top: -2px; border: solid #04060A; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.kx-olvidar input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.kx-olvidar b { display: block; font-size: .84rem; color: #F1F5F9; }
+.kx-olvidar small { display: block; margin-top: 2px; font-size: .75rem; line-height: 1.45; color: #94A3B8; }
+@media (max-width: 850px) {
+  .kx-pauta { margin: 6px 10px 2px; }
+  .kx-err-btn, .kx-ir .handoff-action-btn, .kq-chip, .kq-send { min-height: 44px; }
+  .kx-ir .handoff-action-btn { align-self: stretch; }
+  .kq-chip { padding-left: 14px; padding-right: 14px; font-size: .82rem; }
+  .kq-opts { margin-left: 0; }
+  .chat-back-btn, .kx-chat-more { width: 44px; height: 44px; flex-basis: 44px; }
+  .chat-input-bar .kx-composer .send-btn, .chat-input-bar .kx-composer .upload-img-btn.kx-plus { position: relative; }
+  .chat-input-bar .kx-composer .send-btn::before, .chat-input-bar .kx-composer .upload-img-btn.kx-plus::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+}
+</style>
 <script defer src="kinet-mobile.js?v=50"></script>
     <script defer src="kinet-housekeeping.js?v=44"></script>
 <link rel="stylesheet" href="/kinet-pulido-app.css?v=7">
@@ -1260,10 +1310,10 @@
             <div class="sidebar-bottom-section">
                 <div class="sidebar-ai-tip-box" id="sidebar-dynamic-tip">
                     <div class="sidebar-ai-tip-header">
-                        <span>💡</span> <span id="tip-title">Derivación Inteligente IA</span>
+                        <span>💡</span> <span id="tip-title">Cuerpo Técnico IA</span>
                     </div>
                     <div class="sidebar-ai-tip-text" id="tip-content">
-                        Si consultas algo de otra área, el especialista te derivará automáticamente pasando el resumen del chat.
+                        Si preguntas algo de otra área, un botón te lleva al especialista con lo que ya has contado.
                     </div>
                 </div>
 
@@ -1383,11 +1433,15 @@
                                 <a href="ojeador-live.html" id="header-lab-shortcut" class="btn-pdf-chat" style="text-decoration:none;display:none;">🎬 Subir Clip Vision Lab</a>
                                 <button type="button" class="btn-pdf-chat" onclick="openRoutineTemplateModal()">📋 Generar Rutina / Plantilla</button>
                                 <button type="button" class="btn-pdf-chat" onclick="downloadChatReportPDF()">📄 Exportar Informe PDF</button>
+                                <button type="button" class="btn-pdf-chat kx-reset-btn" id="kx-reset-btn" onclick="kxPedirReinicio()" title="Vaciar este chat"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reiniciar chat</button>
                             </div>
                         </div>
 
                         <!-- BARRA DE CONSULTAS RÁPIDAS -->
                         <div class="quick-prompts-bar" id="quick-prompts-container"></div>
+
+                        <!-- D6 · pauta de uso de la Sala de Juntas (solo en el grupo) -->
+                        <div class="kx-pauta" id="kx-pauta" hidden></div>
 
                         <div class="chat-messages-scroll" id="chat-messages-box" data-kx-chat data-kinet-ad-chat=".msg-bubble.outgoing" data-kinet-ad-in=".msg-bubble.incoming"></div>
 
@@ -1540,8 +1594,8 @@
             </div>
             <div style="display:flex;flex-direction:column;gap:10px;font-size:0.78rem;color:#CBD5E1;line-height:1.45;">
                 <div style="background:rgba(255,255,255,0.03);border-left:3px solid var(--role-color);padding:10px 12px;border-radius:10px;">
-                    <strong style="color:white;display:block;margin-bottom:2px;">👥 1. Sala de Juntas + 4 Especialistas con Derivación (Handoff)</strong>
-                    Tus 4 entrenadores conocen los datos de tu Onboarding, tu Calendario y tu Pizarra 3D. Si preguntas sobre una lesión al Entrenador de Vídeo, te derivará con 1 clic al Fisioterapeuta pasándole el resumen.
+                    <strong style="color:white;display:block;margin-bottom:2px;">👥 1. Sala de Juntas y 4 especialistas</strong>
+                    Los especialistas son una IA que conoce tu perfil, tu calendario y tu Pizarra 3D. La Sala de Juntas es para dudas rápidas; las rutinas se piden en el chat de cada especialista. Si el tema es de otra área, un botón te lleva allí con lo que ya has contado.
                 </div>
                 <div style="background:rgba(255,255,255,0.03);border-left:3px solid var(--role-color);padding:10px 12px;border-radius:10px;">
                     <strong style="color:white;display:block;margin-bottom:2px;">🖼️ 2. Subida de Imágenes Comprimidas & Plantillas PDF/PNG</strong>
@@ -1825,7 +1879,7 @@
                 athlete: {
                     roleLabel: "ATLETA",
                     tipTitle: `Cuerpo Técnico // ${sp.toUpperCase()}`,
-                    tipContent: `4 especialistas conectados con tu perfil de ${sp}. Si preguntas algo de otra área, te derivan con 1 clic.`,
+                    tipContent: `4 especialistas conectados con tu perfil de ${sp}. Si preguntas algo de otra área, un botón te lleva al chat que toca.`,
                     agentsMeta: {
                         fisico_nutri: {
                             name: "Físico, Fisio & Nutrición IA",
@@ -1846,7 +1900,7 @@
                     },
                     prompts: {
                         group: [
-                            `⚡ Plan completo pre-competición de ${sp}`,
+                            `⚡ ¿Qué hago el día antes de competir en ${sp}?`,
                             `📊 ¿Qué atributo debo mejorar primero para subir mi GRL?`,
                             `🔋 Tengo sobrecarga muscular y ${V.comp} este fin de semana`
                         ],
@@ -1878,27 +1932,9 @@
                             icon: "👥",
                             messages: [
                                 {
-                                    sender: "Físico, Fisio & Nutrición IA",
-                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy el responsable de preparación física, fisioterapia y nutrición. Dime qué necesitas.`,
+                                    sender: "Sala de Juntas IA",
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET y aquí respondo por las cuatro áreas: físico y nutrición, mente, técnica y vídeo, y carrera. Pregúntame lo que quieras.`,
                                     time: "09:00",
-                                    incoming: true
-                                },
-                                {
-                                    sender: "Psicología & Mind Coach IA",
-                                    text: `Psicología deportiva: foco, confianza y gestión de la presión.`,
-                                    time: "09:01",
-                                    incoming: true
-                                },
-                                {
-                                    sender: "Entrenador Técnico & Vídeo IA",
-                                    text: `Táctica y análisis de vídeo: corrección técnica y lectura de juego.`,
-                                    time: "09:02",
-                                    incoming: true
-                                },
-                                {
-                                    sender: "Agente de Carrera & Marketing IA",
-                                    text: "Carrera y marca personal: visibilidad ante ojeadores, dossier y contenido.",
-                                    time: "09:03",
                                     incoming: true
                                 }
                             ]
@@ -1910,7 +1946,7 @@
                             messages: [
                                 {
                                     sender: "Físico, Fisio & Nutrición IA",
-                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy tu especialista en preparación física, fisioterapia y nutrición. ¿En qué te ayudo?`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para lo físico: fuerza, molestias y alimentación. Cuéntame cómo estás o qué quieres conseguir.`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -1923,7 +1959,7 @@
                             messages: [
                                 {
                                     sender: "Psicología & Mind Coach IA",
-                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy tu psicólogo deportivo. ¿Qué quieres trabajar hoy?`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para la parte mental: nervios, confianza y concentración. ¿Qué te ronda la cabeza?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -1936,7 +1972,7 @@
                             messages: [
                                 {
                                     sender: "Entrenador Técnico & Vídeo IA",
-                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy tu entrenador técnico. ¿Qué gesto, jugada o clip quieres revisar?`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para técnica, táctica y vídeo. ¿Qué gesto o jugada quieres mejorar?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -1949,7 +1985,7 @@
                             messages: [
                                 {
                                     sender: "Agente de Carrera & Marketing IA",
-                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy tu agente de carrera y marca personal. ¿Qué necesitas?`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para tu carrera y tu marca personal: ojeadores, CV y redes. ¿Por dónde empezamos?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -1981,9 +2017,9 @@
                     },
                     prompts: {
                         group: [
-                            `📋 Planificar el microciclo semanal ${V.roster} de ${sp}`,
-                            `⚠️ Cómo ajustar el entrenamiento con 3 bajas por sobrecarga`,
-                            `🏟️ Preparar el plan de ${V.comp} contra un rival exigente`
+                            `📋 ¿Cómo reparto la carga de la semana si hay ${V.comp} el domingo?`,
+                            `⚠️ ¿Qué cambio en la sesión si tengo 3 bajas por sobrecarga?`,
+                            `🏟️ ¿En qué me fijo primero de un rival más fuerte?`
                         ],
                         fisico_nutri: [
                             `⚡ Distribución de cargas MD-4, MD-3, MD-2 y MD-1 en ${sp}`,
@@ -2013,15 +2049,9 @@
                             icon: "👥",
                             messages: [
                                 {
-                                    sender: "Readaptador, Físico & Nutrición IA",
-                                    text: `${V.coach}, tenemos el control de cargas, prevención de lesiones y nutrición del grupo de ${sp} listo para ajustar el microciclo.`,
+                                    sender: "Sala de Juntas IA",
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET y aquí respondo por las cuatro áreas de tu cuerpo técnico: cargas y lesiones, vestuario, táctica y vídeo, y captación. ¿Qué duda tienes del grupo?`,
                                     time: "09:00",
-                                    incoming: true
-                                },
-                                {
-                                    sender: "Analista Táctico & Vídeo IA",
-                                    text: `Los bloques de vídeo de Vision Lab™ y la Pizarra Táctica 3D de ${sp} están conectados para preparar la próxima jornada.`,
-                                    time: "09:02",
                                     incoming: true
                                 }
                             ]
@@ -2033,7 +2063,7 @@
                             messages: [
                                 {
                                     sender: "Readaptador, Físico & Nutrición IA",
-                                    text: `Hola Coach. Dime qué carga quieres aplicar hoy al grupo de ${sp} o si necesitas generar una plantilla PDF de readaptación.`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para las cargas, las lesiones y la alimentación ${V.roster}. ¿Cómo llega el grupo esta semana?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2046,7 +2076,7 @@
                             messages: [
                                 {
                                     sender: "Psicólogo de Vestuario & Liderazgo IA",
-                                    text: `Hola ${V.coach}. Trabajemos el mensaje al grupo, la gestión de roles en ${V.squad === 'plantilla' ? 'la plantilla' : 'el ' + V.squad} y el foco competitivo.`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para el vestuario: el mensaje al grupo, los roles y la presión. ¿Qué está pasando con los tuyos?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2059,7 +2089,7 @@
                             messages: [
                                 {
                                     sender: "Analista Táctico & Vídeo IA",
-                                    text: `Listo para diseñar tareas tácticas de ${sp}, analizar los bloques ofensivos/defensivos de 5 min o ajustar formaciones en el Analizador 3D.`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para táctica y vídeo. Cuéntame qué quieres corregir y lo convertimos en tareas para el entrenamiento.`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2072,7 +2102,7 @@
                             messages: [
                                 {
                                     sender: "Director de Captación & Imagen IA",
-                                    text: `Desde aquí definimos qué perfiles buscar en KINET Radar para reforzar tu equipo de ${sp} y creamos los prompts de carteles para Media Studio™.`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para captación e imagen: qué perfiles buscar, cómo convocar pruebas y carteles para Media Studio. ¿Qué necesita tu equipo?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2104,7 +2134,7 @@
                     },
                     prompts: {
                         group: [
-                            `📡 Informe completo de viabilidad antes de fichar un perfil Sub-23`,
+                            `📡 ¿Qué miro antes de fichar a un Sub-23?`,
                             `⚖️ Comparar dos candidatos en el Analizador 3D de ${sp}`,
                             `💼 Qué métricas pedir por DM a un atleta abierto a ofertas`
                         ],
@@ -2136,15 +2166,9 @@
                             icon: "👥",
                             messages: [
                                 {
-                                    sender: "Auditor Biométrico & Médico IA",
-                                    text: `Director, auditamos el techo físico y la disponibilidad médica de cualquier candidato de ${sp} antes de dar luz verde.`,
+                                    sender: "Comité IA",
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET y aquí respondo por las cuatro áreas del comité: físico, carácter, vídeo y táctica, y mercado. ¿Qué duda tienes sobre un candidato?`,
                                     time: "09:00",
-                                    incoming: true
-                                },
-                                {
-                                    sender: "Analista de Vídeo & Encaje Táctico IA",
-                                    text: `Cruza sus clips tácticos de 3-5 min con el comparador cara a cara de la sección Analizador & Pizarra 3D.`,
-                                    time: "09:02",
                                     incoming: true
                                 }
                             ]
@@ -2156,7 +2180,7 @@
                             messages: [
                                 {
                                     sender: "Auditor Biométrico & Médico IA",
-                                    text: `Hola Director. Pásame los datos biométricos o de carga del candidato de ${sp} para evaluar su potencial físico y riesgo lesional.`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para valorar el físico de un candidato y su riesgo de lesión. Pásame los datos que tengas y los vemos. No sustituyo a una revisión médica.`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2169,7 +2193,7 @@
                             messages: [
                                 {
                                     sender: "Analista Conductual & Carácter IA",
-                                    text: "Evaluemos la madurez competitiva, el lenguaje corporal bajo presión y la capacidad de adaptación del deportista.",
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para valorar el carácter de un candidato: madurez, presión y adaptación. ¿A quién estás siguiendo?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2182,7 +2206,7 @@
                             messages: [
                                 {
                                     sender: "Analista de Vídeo & Encaje Táctico IA",
-                                    text: `Analicemos los detalles técnicos y el encaje táctico de tus objetivos de ${sp} a partir de sus bloques de vídeo.`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para vídeo y encaje táctico. Dime qué jugador miras y qué necesita tu equipo.`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2195,7 +2219,7 @@
                             messages: [
                                 {
                                     sender: "Negociación, Mercado & ROI IA",
-                                    text: `Preparemos la estrategia de captación, el dossier PDF con logo oficial y el análisis de retorno deportivo/económico.`,
+                                    text: `Hola, ${(userName||'').split(' ')[0] || userName}. Soy la IA de KINET para negociación y mercado: valor, contratos y primer contacto. ¿En qué punto estás?`,
                                     time: "09:00",
                                     incoming: true
                                 }
@@ -2316,7 +2340,7 @@
                 if (!raw || raw === lastChatsRaw) return true;
                 const saved = JSON.parse(raw);
                 if (!(saved && saved.fisico_nutri && saved.psicologia && saved.tecnico_video && saved.agente_marketing)) return false;
-                activeChatsState = saved;
+                activeChatsState = kxPresentacionesAlDia(saved);
                 lastChatsRaw = raw;
                 renderCurrentChat();
                 lastChatsMem = JSON.stringify(activeChatsState);
@@ -2437,7 +2461,7 @@
             try {
                 const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
                 if (saved && saved.fisico_nutri && saved.psicologia && saved.tecnico_video && saved.agente_marketing) {
-                    activeChatsState = saved;
+                    activeChatsState = kxPresentacionesAlDia(saved);
                 } else {
                     activeChatsState = JSON.parse(JSON.stringify(currentProfileCfg.chats));
                 }
@@ -2795,13 +2819,13 @@
 
                 let handoffHtml = '';
                 if (m.handoff && m.handoff.targetAgentId && activeChatsState[m.handoff.targetAgentId]) {
-                    const targetTitle = activeChatsState[m.handoff.targetAgentId].title;
+                    const destino = activeChatsState[m.handoff.targetAgentId];
                     handoffHtml = `
-                        <div class="handoff-action-card">
-                            <div class="handoff-action-title">🔀 DERIVACIÓN RECOMENDADA ENTRE ESPECIALISTAS</div>
-                            <div style="font-size:0.74rem;color:#CBD5E1;">${m.handoff.reason}</div>
+                        <div class="handoff-action-card kx-ir">
+                            <div class="kx-ir-t">${kinetEsc(m.handoff.reason || '')}</div>
                             <button type="button" class="handoff-action-btn" onclick="executeSpecialistHandoff(${idx})">
-                                ⚡ Informar y derivar a ${targetTitle} →
+                                <span>Ir a ${kinetEsc(kxNombreCorto(destino.title))}</span>
+                                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                             </button>
                         </div>
                     `;
@@ -2832,6 +2856,18 @@
                     `;
                 }
 
+                // D4 · la IA no ha podido contestar: aviso con «Reintentar» (no descuenta consulta)
+                if (m.error && m.error.reintentar) {
+                    return `
+                    <div class="msg-bubble incoming kx-err" role="alert">
+                        <div class="kx-err-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg><strong>Algo no salió bien</strong></div>
+                        <p class="kx-err-p">${kinetInline(kxTextoError(m))}</p>
+                        <button type="button" class="kx-err-btn" onclick="kinetReintentar(${idx})"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Reintentar</button>
+                        <span class="msg-time">${m.time}</span>
+                    </div>
+                `;
+                }
+
                 return `
                     <div class="msg-bubble ${m.incoming ? 'incoming' : 'outgoing'}${m.incoming && /\*\*\s*PLAN\s*[·•|:\-–—]|Para dejarte un plan a medida/i.test(String(m.text || '')) ? ' rich' : ''}">
                         ${m.incoming ? `<strong style="font-size:0.7rem; color:var(--role-color); display:block; margin-bottom:4px;">${m.sender}</strong>` : ''}
@@ -2847,6 +2883,67 @@
             }).join('');
             box.scrollTop = box.scrollHeight;
             bindSpotlightMouseEffect();
+            kxPintarPauta();
+            kxPintarEnvio();
+        }
+
+        // «Físico, Fisio & Nutrición IA» → «Físico, Fisio y Nutrición»
+        function kxNombreCorto(t) { return String(t || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+IA\s*$/, '').replace(/&/g, 'y'); }
+
+        function kxTextoError(m) {
+            const e = m.error || {}, sin = e.descontada === false ? ' No se ha descontado la consulta.' : '';
+            const equipo = (String(m.text || '').match(/\(Solo lo ve el equipo:[\s\S]*\)\s*$/) || [''])[0];
+            const base = e.codigo === 'carga' ? 'La página no ha terminado de cargar. Si vuelve a pasar, recárgala.'
+                : e.codigo === 'red' ? 'Parece que no hay conexión.' : 'No he podido contestarte.';
+            return base + sin + (equipo ? ' ' + equipo : '');
+        }
+
+        // D6 · para qué sirve la Sala de Juntas, siempre a la vista
+        function kxPintarPauta() {
+            const el = document.getElementById('kx-pauta'); if (!el) return;
+            const grupo = currentChatKey === 'group';
+            el.hidden = !grupo;
+            if (grupo) el.innerHTML = '<strong>Aquí, dudas rápidas.</strong> ' + (activeRoleKey === 'scout' ? 'Los informes completos, con cada especialista.' : activeRoleKey === 'staff' ? 'Las sesiones y los planes, con cada especialista.' : 'Las rutinas, con cada especialista.');
+        }
+
+        // Mientras hay una respuesta en camino no se puede enviar otro mensaje: botón de enviar apagado
+        function kxPintarEnvio() {
+            const b = document.getElementById('chat-send-btn'), zona = document.querySelector('.chat-main-area');
+            if (zona) zona.classList.toggle('kx-esperando', kxEnviando);
+            if (b) { b.disabled = kxEnviando; b.setAttribute('aria-label', kxEnviando ? 'Espera a que termine la respuesta' : 'Enviar'); }
+            document.querySelectorAll('#chat-messages-box .kx-err-btn, #chat-messages-box .handoff-action-btn[onclick^="executeSpecialist"], #chat-messages-box .kq-send, #quick-prompts-container .quick-prompt-chip').forEach(x => { x.disabled = kxEnviando; });
+        }
+
+        // Las presentaciones se guardan con el chat: si han cambiado, los chats ya guardados enseñan las nuevas (los mensajes del usuario y de la IA no se tocan)
+        function kxPresentacionesAlDia(estado) {
+            try {
+                Object.keys(currentProfileCfg.chats).forEach(k => {
+                    const ms = estado[k] && estado[k].messages; if (!Array.isArray(ms)) return;
+                    let n = 0; while (n < ms.length && ms[n].incoming && !ms[n].ts && !ms[n].error && /^09:0\d$/.test(ms[n].time || '')) n++;
+                    if (n) ms.splice(0, n, ...JSON.parse(JSON.stringify(currentProfileCfg.chats[k].messages)));
+                });
+            } catch (e) {}
+            return estado;
+        }
+
+        // Ventana de «Reiniciar chat»: por defecto conserva los datos; la casilla los olvida también
+        function kxPedirReinicio() {
+            const ocupado = () => window.kinetAviso('Hay una respuesta en camino', 'Espera a que termine y vuelve a pulsar «Reiniciar chat».', { tag: 'CUERPO TÉCNICO IA', tipo: 'info' });
+            if (kxEnviando) { ocupado(); return; }
+            const chat = currentChatKey;
+            const p = window.kinetPregunta('¿Reiniciar este chat?', 'Se borran los mensajes de este chat. La IA seguirá sabiendo lo que le has contado: lesión, nivel, lugar, días…\n\n«Mis rutinas» no se borra.', { tag: kxNombreCorto(activeChatsState[chat].title), tipo: 'info', ok: 'Reiniciar chat' });
+            const ventanas = document.querySelectorAll('.kxa-ov'), v = ventanas[ventanas.length - 1];
+            let casilla = null;
+            if (v) {
+                const fila = document.createElement('label');
+                fila.className = 'kx-olvidar';
+                fila.innerHTML = '<input type="checkbox"><span><b>Olvidar también mis datos</b><small>La IA olvida lo que has contado aquí y te lo volverá a preguntar. Tus otros chats no cambian.</small></span>';
+                casilla = fila.querySelector('input');
+                const acciones = v.querySelector('.kxa-actions'), ok = v.querySelector('.kxa-btn.ok');
+                acciones.parentNode.insertBefore(fila, acciones);
+                casilla.addEventListener('change', () => { ok.textContent = casilla.checked ? 'Reiniciar y olvidar' : 'Reiniciar chat'; });
+            }
+            p.then(si => { if (si && !kinetReiniciarChat(casilla && casilla.checked ? { chat, olvidar: true } : { chat })) ocupado(); });
         }
 
         function detectCrossSpecialistHandoff(userText, currentAgent) {
@@ -3164,6 +3261,7 @@
             let engineUsed = 'strong';
 
             kxEnviando = true;
+            kxPintarEnvio();
             showThinkingEtaIndicator();
 
             const senderName = chatKey === 'group'
