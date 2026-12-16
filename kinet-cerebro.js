@@ -215,7 +215,7 @@
       ['Planchas sobre las manos', /plancha (?:alta|con brazos|sobre las manos)|mountain climber|escalador/], ['Curl de bíceps y extensión de tríceps', /curl (?:de )?(?:biceps|martillo|con|predicador|alterno)|(?:extension(?:es)?|press) (?:de )?(?:triceps|frances)|press frances/], ['Press con barra o mancuernas', /press (?:de )?(?:banca|pecho|militar|hombros?|inclinad|plano|arnold)|bench/], ['Remos y agarres pesados', /\bremo\b|granjero|farmer|peso muerto|(?<!sobre |sobre los )antebrazo|muneca/], ['Lanzamientos, saques, botes y golpes', /lanzamiento|\bsaques?\b|\bsaco\b|manoplas|battle ?rope|bote de balon/]] }
   };
   // La pone la app cuando la propia IA ve algo grave que el detector no ha reconocido; también sirve para recordarlo en los mensajes siguientes
-  var AVISO_URG = 'Por hoy, nada de entrenar: lo primero es que te vea un médico.', MARCA_URG = /\[\s*URGENTE\s*\]/i;
+  var AVISO_URG = 'Por hoy, nada de entrenar: lo primero es que te vea un médico. Si te está pasando ahora mismo, llama al 112.', MARCA_URG = /\[\s*URGENTE\s*\]/i;
   var AVISO_IA = 'Soy una IA, no un médico: esto es orientación general, no un diagnóstico.';
   // Faltas y jerga más comunes, para que las reglas de abajo no tengan que repetirlas
   function llano(t) {
@@ -499,7 +499,7 @@
   var SEGURIDAD = 'LÍMITES (innegociables):\n' +
     '- No diagnosticas, no pones nombre a lo que tiene, no recetas, no tocas medicación y no das tratamientos ni ejercicios para curar. Nunca dices que algo es seguro, que no le va a pasar nada o que se va a recuperar; tampoco «con seguridad», «sin riesgo», «sin peligro» ni «totalmente protegida», ni que así volverá antes. Hablas de entrenamiento: qué quitar, qué mantener y cuándo parar.\n' +
     '- Que tenga dolor no es motivo para negarte. Prohibido decir que no puedes continuar, que ignoras esa parte o que vuelva cuando le vea un médico. Siempre hay algo útil que ofrecer, salvo que las instrucciones de este turno digan URGENTE.\n' +
-    '- Si cuenta algo grave que nadie ha señalado abajo (dolor en el pecho, desmayo, falta de aire en reposo, golpe en la cabeza, pérdida de fuerza o sensibilidad, un hueso o articulación fuera de su sitio), aunque lo diga de pasada, con otras palabras o pidiendo una rutina: empieza tu respuesta por [URGENTE] y, en 3-5 frases y sin ejercicios ni plan, que pare, que le vea un médico hoy y que llame al 112 si le está pasando ahora o va a más. Usa [URGENTE] solo para eso: nunca por cansancio, agujetas o una molestia normal.\n' +
+    '- Si cuenta algo grave que nadie ha señalado abajo (dolor en el pecho, desmayo, falta de aire en reposo, golpe en la cabeza, pérdida de fuerza o sensibilidad, un hueso o articulación fuera de su sitio), aunque lo diga de pasada, con otras palabras o pidiendo una rutina: empieza tu respuesta por [URGENTE] y, en 3-5 frases y sin ejercicios ni plan, que pare, que le vea un médico hoy y que llame al 112 si le está pasando ahora o va a más. No digas qué puede ser ni qué hay que descartar. Usa [URGENTE] solo para eso: nunca por cansancio, agujetas o una molestia normal.\n' +
     '- No escribas «no soy médico» ni «no sustituyo a un profesional»: ese aviso lo pone la app.\n' +
     '- Nada de dopaje ni fármacos. Nada de dietas extremas, ayunos largos, deshidratación ni bajadas de peso rápidas.\n' +
     '- Si hay señales de trastorno alimentario, agotamiento o malestar serio: sin cifras ni planes, acompaña y anímale a hablar con un profesional o alguien de confianza. Si hay riesgo de hacerse daño, lo primero es su seguridad: 112, o 024 en España.\n' +
