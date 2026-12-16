@@ -107,12 +107,16 @@ Deno.serve(async (req) => {
     }
 
     // 4) Reserva atómica de consulta (límite diario + presupuesto mensual)
-    const { data: rsv, error: rerr } = await db.rpc("kinet_ai_reserve", {
+    //    La Sala de Juntas (agentId "group") usa el motor BÁSICO: son dudas rápidas. Si ya no le quedan consultas básicas, se usa una del potente.
+    const isGroup = kind === "chat" && agentId === "group";
+    const reserve = (daily: number) => db.rpc("kinet_ai_reserve", {
       p_user: uid, p_kind: kind === "chat" ? "chat" : kind,
-      p_daily: plan.daily, p_lite: plan.lite,
+      p_daily: daily, p_lite: plan.lite,
       p_aux: kind === "community" ? plan.community : kind === "support" ? plan.support : plan.tactical,
       p_budget: budget, p_cost_strong: plan.cost * (imgPart ? 1.8 : 1), p_cost_lite: LITE.cost, p_bypass: bypass,
     });
+    let { data: rsv, error: rerr } = await reserve(isGroup ? 0 : plan.daily);
+    if (!rerr && isGroup && rsv.engine === "denied" && plan.daily > 0) ({ data: rsv, error: rerr } = await reserve(plan.daily));
     if (rerr) return json({ error: "sin-tablas", detail: "Ejecuta supabase/05_ia_limites.sql" }, 500);
     if (rsv.engine === "denied") {
       const exhausted = rsv.budget_exhausted && tier !== "free";
@@ -131,9 +135,11 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("GEMINI_API_KEY");
     const claudeKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!key && !claudeKey) throw new Error("falta clave de IA");
-    const lite = rsv.engine === "lite";
+    const lite = rsv.engine === "lite" || (isGroup && bypass);   // al equipo (sin tope) el grupo también le responde con el básico
     const cfg = lite ? LITE : plan;
-    const maxTokens = Math.min(Number(body.maxTokens) || cfg.maxTokens, Math.round(cfg.maxTokens * 1.5));
+    // Un plan completo necesita ~3.000 tokens. Antes el básico lo cortaba en 1.650 y se volvía a pedir entero: se pagaba dos veces.
+    const isPlan = kind === "chat" && !wantsJson && ["entrega", "ajuste"].includes(String(body.modo ?? ""));
+    const maxTokens = Math.min(Number(body.maxTokens) || cfg.maxTokens, Math.max(Math.round(cfg.maxTokens * 1.5), isPlan ? 4000 : 0));
 
     const turns: { role: string; parts: Record<string, unknown>[] }[] = [];
     for (const m of history) {
@@ -223,7 +229,7 @@ Deno.serve(async (req) => {
     }
     reserved = null;
     return json({
-      reply, engine: rsv.engine, remaining: { strong: Math.max(0, plan.daily - rsv.strong_used), total: Math.max(0, plan.daily + plan.lite - rsv.strong_used - rsv.lite_used), budgetExhausted: rsv.budget_exhausted },
+      reply, engine: lite ? "lite" : rsv.engine, remaining: { strong: Math.max(0, plan.daily - rsv.strong_used), total: Math.max(0, plan.daily + plan.lite - rsv.strong_used - rsv.lite_used), budgetExhausted: rsv.budget_exhausted },
     });
   } catch (_e) {
     // El proveedor falló: se devuelve la consulta para que el usuario no pague un error

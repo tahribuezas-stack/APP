@@ -56,7 +56,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="kinet-backend.js?v=54"></script>
 <script src="kinet-gestion.js?v=40"></script>
-    <script src="kinet-api-config.js?v=48"></script>
+    <script src="kinet-cerebro.js?v=1"></script>
+    <script src="kinet-api-config.js?v=49"></script>
     <script src="kinet-rutinas.js?v=2"></script>
 
     <style>
@@ -2289,26 +2290,6 @@
             syncAiEngineStatusBadge();
         }
 
-        function buildEliteTrainedSystemPrompt(senderName, sportChosen, userPos) {
-            if (window.KinetAPIs && typeof window.KinetAPIs.buildMasterTrainedSystemPrompt === 'function') {
-                return window.KinetAPIs.buildMasterTrainedSystemPrompt(currentChatKey);
-            }
-            const userName = localStorage.getItem('kinet_user_name') || 'Atleta KINET';
-            const userClub = localStorage.getItem('kinet_user_club') || 'Club Competitivo';
-            const userCategory = localStorage.getItem('kinet_user_category') || 'Senior';
-            const anthro = localStorage.getItem('kinet_user_anthropometry') || 'sin datos registrados';
-            const laterality = localStorage.getItem('kinet_user_laterality') || 'Diestro';
-            const cardStats = localStorage.getItem('kinet_custom_card_stats') || '[90,88,85,89,82,86]';
-
-            return `Eres ${senderName}, especialista de élite del Cuerpo Técnico de KINET OS.
-PERFIL REAL DEL USUARIO EN PLATAFORMA:
-- Nombre: ${userName} | Rol: ${activeRoleKey.toUpperCase()} | Deporte: ${sportChosen}
-- Demarcación/Especialidad: ${userPos} | Lateralidad/Guardia: ${laterality}
-- Club: ${userClub} | Categoría: ${userCategory} | Antropometría: ${anthro}
-- Atributos KINET Card (50-99): ${cardStats}
-Responde siempre en español con naturalidad y precisión técnica.`;
-        }
-
         function saveChatHistoryToLocal() {
             try {
                 const sportChosen = localStorage.getItem('kinet_sport') || 'Fútbol';
@@ -2775,7 +2756,8 @@ Responde siempre en español con naturalidad y precisión técnica.`;
                 }
                 if (map[r.dow].sessions.length >= 2) return;
                 const allDay = type === 'rest' && !fixedType;
-                const title = (r.title + (r.dur && !allDay ? ' · ' + r.dur : '')).slice(0, 90);
+                const sitio = type === 'gym' ? (/parque/.test(k) ? ' · Parque de barras' : /casa/.test(k) ? ' · En casa' : /pista|campo/.test(k) ? ' · Pista' : '') : '';   // lugar real (P3)
+                const title = (r.title + (r.dur && !allDay ? ' · ' + r.dur : '') + sitio).slice(0, 90);
                 map[r.dow].sessions.push({ type, icon: ICON[type], time: allDay ? 'DÍA COMPLETO' : '18:30 H', title });
                 total++;
             });
@@ -3016,42 +2998,57 @@ Responde siempre en español con naturalidad y precisión técnica.`;
             };
         }
 
+        // Lleva al usuario al chat del especialista con su mensaje original; responde la IA con todo lo que ya ha contado
         function executeSpecialistHandoff(messageIndex) {
             const currentChat = activeChatsState[currentChatKey];
             const msg = currentChat && currentChat.messages[messageIndex];
-            if (!msg || !msg.handoff) return;
-
-            const { targetAgentId, summary } = msg.handoff;
+            if (!msg || !msg.handoff || kxEnviando) return;
+            const { targetAgentId, plan } = msg.handoff;
             if (!activeChatsState[targetAgentId]) return;
-
+            let q = msg.handoff.q || '';
+            if (!q) { for (let i = messageIndex - 1; i >= 0; i--) { if (!currentChat.messages[i].incoming) { q = currentChat.messages[i].text; break; } } }
+            if (!q) return;
             const now = new Date();
-            const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-            const sportChosen = localStorage.getItem('kinet_sport') || 'Fútbol';
-
-            const targetNavEl = document.querySelector(`.contact-item[data-agent="${targetAgentId}"]`);
-            switchChat(targetAgentId, targetNavEl);
-
+            switchChat(targetAgentId, document.querySelector(`.contact-item[data-agent="${targetAgentId}"]`));
             activeChatsState[targetAgentId].messages.push({
-                sender: "🔀 Traspaso Automático del Cuerpo Técnico",
-                text: summary,
-                time: timeStr,
-                incoming: false
+                sender: 'Tú', text: q, incoming: false, traspaso: true, ts: Date.now(),
+                time: `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
             });
+            saveChatHistoryToLocal();
             renderCurrentChat();
-
-            setTimeout(() => {
-                const replyObj = buildContextualSpecialistResponse(summary, targetAgentId, sportChosen, null, false);
-                activeChatsState[targetAgentId].messages.push({
-                    sender: activeChatsState[targetAgentId].title,
-                    text: `✓ **Resumen recibido de mi compañero.** ${replyObj.text}`,
-                    mediaStudioPrompt: replyObj.mediaStudioPrompt,
-                    time: timeStr,
-                    incoming: true
-                });
-                saveChatHistoryToLocal();
-                renderCurrentChat();
-            }, 600);
+            processSpecialistReply(q, null, { forzarPlan: !!plan, sinDerivar: true });
         }
+
+        // Reiniciar un chat (P9). El botón y la ventana los pone Diseño y web: kinetReiniciarChat() vacía el chat abierto y conserva los datos
+        // útiles (lesión, nivel, lugar…); kinetReiniciarChat({ olvidar: true }) borra también esos datos. Las rutinas de «Mis rutinas» no se tocan.
+        // Devuelve true si lo ha hecho (false mientras hay una respuesta en camino).
+        function kinetReiniciarChat(opts) {
+            const key = (opts && opts.chat) || currentChatKey;
+            if (kxEnviando || !activeChatsState[key] || !currentProfileCfg) return false;
+            const sport = localStorage.getItem('kinet_sport') || 'Fútbol';
+            try { KinetCerebro.guardarFicha(activeChatsState, key, activeRoleKey, sport, !!(opts && opts.olvidar)); } catch (e) {}
+            activeChatsState[key] = JSON.parse(JSON.stringify(currentProfileCfg.chats[key]));
+            try { const p = readInflight(); if (p && p.agent === key) clearInflight(); const c = document.getElementById('kinet-resume-card'); if (c) c.remove(); } catch (e) {}
+            saveChatHistoryToLocal();
+            try { if (window.KinetBackend && KinetBackend.pushLocalStateToCloud) KinetBackend.pushLocalStateToCloud(); } catch (e) {}
+            renderCurrentChat();
+            return true;
+        }
+        window.kinetReiniciarChat = kinetReiniciarChat;
+
+        // Reintentar un mensaje que falló (P11). El botón lo pone Diseño y web en los mensajes con m.error (m.error.reintentar === true).
+        function kinetReintentar(messageIndex) {
+            const ms = activeChatsState[currentChatKey].messages, m = ms[messageIndex];
+            if (kxEnviando || !m || !m.error) return false;
+            let u = messageIndex - 1; while (u >= 0 && ms[u].incoming) u--;
+            if (u < 0) return false;
+            ms.splice(messageIndex, 1);
+            const orig = ms[u]; ms.splice(u, 1); ms.push(orig);
+            saveChatHistoryToLocal(); renderCurrentChat();
+            processSpecialistReply(orig.text, orig.imageUrl || null, m.error.opts || {});
+            return true;
+        }
+        window.kinetReintentar = kinetReintentar;
 
         function showThinkingEtaIndicator() {
             const box = document.getElementById('chat-messages-box');
@@ -3133,12 +3130,14 @@ Responde siempre en español con naturalidad y precisión técnica.`;
             };
         }
 
-        async function processSpecialistReply(userText, attachedImageUrl) {
-            setInflight(userText, currentChatKey);
+        let kxEnviando = false;   // hay una respuesta en camino
+        async function processSpecialistReply(userText, attachedImageUrl, opts) {
+            opts = opts || {};
+            const chatKey = currentChatKey;   // la respuesta va a ESTE chat aunque el usuario cambie de especialista mientras espera
+            setInflight(userText, chatKey);
             const now = new Date();
             const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
             const sportChosen = localStorage.getItem('kinet_sport') || 'Fútbol';
-            const userPos = localStorage.getItem('kinet_position') || 'PRO';
 
             const stBefore = getHiddenDailyChatState();
             const apiOn = !!(window.KinetAPIs && typeof window.KinetAPIs.askSpecialistAI === 'function');
@@ -3159,71 +3158,57 @@ Responde siempre en español con naturalidad y precisión técnica.`;
                 return;
             }
 
-            const handoffObj = detectCrossSpecialistHandoff(userText, currentChatKey);
-            // Descontar 1 mensaje del límite diario (si responde la IA, lo descuenta el motor al llamar)
-            if (!apiOn || handoffObj) {
-                localStorage.setItem('kinet_ai_daily_used', String(stBefore.dailyUsed + 1));
-                localStorage.setItem('kinet_ai_chat_count', String(stBefore.dailyUsed + 1));
-            }
+            // Tema de otro especialista: contesta este igualmente y la app añade el botón para pasarlo (no gasta consulta extra)
+            const cross = opts.sinDerivar ? null : detectCrossSpecialistHandoff(userText, chatKey);
             let remainingAfter = stBefore.dailyRemaining - 1;
             let engineUsed = 'strong';
 
+            kxEnviando = true;
             showThinkingEtaIndicator();
 
-            const senderName = currentChatKey === 'group'
+            const senderName = chatKey === 'group'
                 ? `Sala de Juntas IA (${sportChosen})`
-                : activeChatsState[currentChatKey].title;
+                : activeChatsState[chatKey].title;
 
-            const sysPrompt = buildEliteTrainedSystemPrompt(senderName, sportChosen, userPos);
-            const stripNotice = (t) => String(t || '').replace(/\n*\s*(?:⚡|ℹ️)\s*\*?\[?(?:Aviso de Vestuario|Has usado tus consultas)[\s\S]*$/i, '').trim();
-            const recentHistory = (activeChatsState[currentChatKey].messages || []).slice(-5).filter(m => m.sender !== '🏟️ Vestuario KINET OS // Descanso Táctico').map(m => ({
-                role: m.incoming ? 'assistant' : 'user',
-                content: stripNotice(m.text).slice(0, m.incoming ? 1400 : 700)
-            }));
-
-            let externalReply = null;
-            if (!handoffObj) {
-                if (window.KinetAPIs && typeof window.KinetAPIs.askSpecialistAI === 'function') {
-                    const apiRes = await window.KinetAPIs.askSpecialistAI({
-                        agentId: currentChatKey,
-                        systemPrompt: sysPrompt,
-                        userMessage: userText,
-                        imageDataUrl: attachedImageUrl,
-                        chatHistory: recentHistory,
-                        consumeQuota: true
-                    });
-                    if (apiRes && apiRes.reply) externalReply = apiRes.reply;
-                    if (apiRes && typeof apiRes.remainingAfter === 'number') remainingAfter = apiRes.remainingAfter;
-                    if (apiRes && apiRes.engine) engineUsed = apiRes.engine;
-                } else if (window.KINET_STAFF_AI_ENGINE && typeof window.KINET_STAFF_AI_ENGINE.callExternalLLM === 'function') {
-                    externalReply = await window.KINET_STAFF_AI_ENGINE.callExternalLLM(sysPrompt, userText, attachedImageUrl, recentHistory);
-                }
-            }
-
-            const localReplyObj = buildContextualSpecialistResponse(userText, currentChatKey, sportChosen, handoffObj, Boolean(attachedImageUrl));
+            let apiRes = null;
+            try {
+                if (apiOn) apiRes = await window.KinetAPIs.askSpecialistAI({
+                    agentId: chatKey,
+                    userMessage: userText,
+                    imageDataUrl: attachedImageUrl,
+                    chats: activeChatsState,
+                    forzarPlan: !!opts.forzarPlan,
+                    derivar: cross ? { id: cross.targetAgentId, nombre: activeChatsState[cross.targetAgentId].title } : null,
+                    consumeQuota: true
+                });
+            } catch (e) { try { console.warn('[KINET IA]', e && e.message); } catch (e2) {} }
+            if (!apiRes || !apiRes.reply) apiRes = { ok: false, error: { codigo: 'servicio', reintentar: true, descontada: false }, reply: 'Algo no salió bien y no he podido contestarte. Vuelve a enviarlo en un momento: no se ha descontado ninguna consulta.' };
+            if (typeof apiRes.remainingAfter === 'number') remainingAfter = apiRes.remainingAfter;
+            if (apiRes.engine) engineUsed = apiRes.engine;
+            // Concepto de imagen para Media Studio (solo en Carrera y Marketing)
+            const mediaPrompt = apiRes.ok && !apiRes.local && chatKey === 'agente_marketing' ? buildContextualSpecialistResponse(userText, chatKey, sportChosen, null, Boolean(attachedImageUrl)).mediaStudioPrompt : null;
 
             setTimeout(() => {
+                kxEnviando = false;
                 removeThinkingEtaIndicator();
-                let finalReplyText = externalReply || localReplyObj.text;
-                if (engineUsed === 'lite') {
+                let finalReplyText = apiRes.reply;
+                if (apiRes.ok && engineUsed === 'lite' && chatKey !== 'group') {
                     const dk = new Date().toDateString();
                     if (localStorage.getItem('kinet_lite_notice') !== dk) {
                         localStorage.setItem('kinet_lite_notice', dk);
                         finalReplyText += `\n\nℹ️ *Has usado tus consultas con el motor potente de hoy. Ahora responde el motor básico (más breve) hasta las 00:00 h${stBefore.isProOrClub ? '' : '. Con KINET PRO tienes el motor potente todo el día'}.*`;
                     }
-                } else if (remainingAfter > 0 && remainingAfter <= 3) {
+                } else if (apiRes.ok && !apiRes.local && remainingAfter > 0 && remainingAfter <= 3) {
                     finalReplyText += `\n\n⚡ *[Aviso de Vestuario: Te quedan **${remainingAfter} consulta(s)** antes del descanso nocturno de las 00:00h${stBefore.isProOrClub ? '' : ' • Pásate a KINET PRO para ampliar tu sesión'}]*`;
                 }
                 // P18 · si el especialista entrega una rutina, queda guardada en «Mis rutinas» (sin gastar IA)
-                try { if (externalReply && window.KinetRutinas) KinetRutinas.ingest(externalReply, currentChatKey); } catch (e) {}
-                activeChatsState[currentChatKey].messages.push({
-                    sender: senderName,
-                    text: finalReplyText,
-                    mediaStudioPrompt: localReplyObj.mediaStudioPrompt,
-                    time: timeStr,
-                    incoming: true,
-                    handoff: handoffObj
-                });
+                try { if (apiRes.ok && !apiRes.local && window.KinetRutinas) KinetRutinas.ingest(apiRes.reply, chatKey); } catch (e) {}
+                const nuevo = { sender: senderName, text: finalReplyText, time: timeStr, incoming: true, ts: Date.now() };
+                if (mediaPrompt) nuevo.mediaStudioPrompt = mediaPrompt;
+                if (apiRes.handoff) nuevo.handoff = apiRes.handoff;
+                if (apiRes.local) nuevo.local = true;
+                if (apiRes.error) nuevo.error = Object.assign({}, apiRes.error, { opts: opts });   // Diseño y web: dibujar «Reintentar» → kinetReintentar(idx)
+                activeChatsState[chatKey].messages.push(nuevo);
 
                 clearInflight();
                 saveChatHistoryToLocal();
@@ -3235,6 +3220,7 @@ Responde siempre en español con naturalidad y precisión técnica.`;
             const input = document.getElementById('chat-user-input');
             const text = input.value.trim();
             if (!text && !pendingCompressedChatImage) return;
+            if (kxEnviando) return;   // espera a la respuesta en camino; lo escrito no se pierde
             if (window.KINET_FLAGS && window.KINET_FLAGS.ai_chat_off) {
                 // El equipo ha pausado la IA: se avisa sin perder lo escrito
                 let n = document.getElementById('kinet-ai-paused');
@@ -3252,6 +3238,7 @@ Responde siempre en español con naturalidad y precisión técnica.`;
                 text: finalText,
                 imageUrl: imgDataUrl,
                 time: timeStr,
+                ts: Date.now(),
                 incoming: false
             });
 
