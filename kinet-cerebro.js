@@ -485,5 +485,6 @@
     } catch (e) {}
   }
 
-  window.KinetCerebro = { preparar: preparar, decidir: decidir, extraer: extraer, marcas: marcas, nivelTexto: nivelTexto, lugarDe: lugarDe, faltan: faltan, formulario: formulario, historial: historial, resumenPlan: resumenPlan, guardarFicha: guardarFicha };
+  // version: de las instrucciones. Subirla al cambiarlas, para comparar los votos de antes y de después (ai_feedback)
+  window.KinetCerebro = { version: '2026-12-16', preparar: preparar, decidir: decidir, extraer: extraer, marcas: marcas, nivelTexto: nivelTexto, lugarDe: lugarDe, faltan: faltan, formulario: formulario, historial: historial, resumenPlan: resumenPlan, guardarFicha: guardarFicha };
 })();

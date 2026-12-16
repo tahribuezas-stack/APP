@@ -56,7 +56,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="kinet-backend.js?v=54"></script>
 <script src="kinet-gestion.js?v=40"></script>
-    <script src="kinet-cerebro.js?v=8"></script>
+    <script src="kinet-cerebro.js?v=9"></script>
     <script src="kinet-api-config.js?v=51"></script>
     <script src="kinet-rutinas.js?v=3"></script>
 
@@ -1177,7 +1177,7 @@
 .chat-image-preview-bar.visible + .chat-input-bar { margin-top: 0 !important; padding-top: 8px !important; }
 </style>
 <link rel="stylesheet" href="kinet-chat-ia.css?v=1">
-<script src="kinet-chat-ia.js?v=1"></script>
+<script src="kinet-chat-ia.js?v=2"></script>
 <style id="kx-chat-ia">
 /* Chat de los especialistas y Sala de Juntas · 16 dic 2026 (D4, D5, D6 y arreglos) */
 /* D5 · la caja de mensajes solo se mueve en vertical. Con «overflow-y: auto», el navegador le ponía también scroll lateral, y cada
@@ -2861,7 +2861,7 @@
                         ${mediaStudioBridgeHtml}
                         ${inlineToolsHtml}
                         ${m.incoming && !m.local && window.KinetChatIA && (m.ts || !/^09:0\d$/.test(m.time || ''))
-                            ? KinetChatIA.acciones(idx, { largo, ultimo: idx === chat.messages.length - 1, valorar: KX_VALORAR, hora: m.time + (m.motor ? ' · ' + (m.motor === 'potente' ? 'Potente' : 'Rápido') : '') })
+                            ? KinetChatIA.acciones(idx, { largo, rehacer: KX_VALORAR && idx === chat.messages.length - 1 && idx > 0 && !chat.messages[idx - 1].incoming, votar: KX_VALORAR && kxVotable(m), voto: m.voto || 0, hora: m.time + (m.motor ? ' · ' + (m.motor === 'potente' ? 'Potente' : 'Rápido') : '') })
                             : `<span class="msg-time">${m.time}</span>`}
                     </div>
                 `;
@@ -3133,6 +3133,49 @@
         }
         window.kinetReintentar = kinetReintentar;
 
+        // P12 · Rehacer: sustituye la última respuesta y gasta 1 consulta. Si falla, se queda la que había (ver opts.rehacer en processSpecialistReply)
+        function kxPedirRehacer(i) {
+            const chat = currentChatKey, m = activeChatsState[chat].messages[i];
+            if (!m || kxEnviando) return;
+            window.kinetPregunta('¿Rehacer esta respuesta?', 'La IA contesta otra vez a tu mensaje y la nueva respuesta sustituye a esta. Gasta 1 consulta.', { tag: 'CUERPO TÉCNICO IA', tipo: 'info', ok: 'Rehacer', cancelar: 'Cancelar' })
+                .then(si => { if (si && chat === currentChatKey && activeChatsState[chat].messages[i] && activeChatsState[chat].messages[i].ts === m.ts) kinetRehacer(); });
+        }
+        function kinetRehacer() {
+            const ms = activeChatsState[currentChatKey].messages, vieja = ms[ms.length - 1], u = ms[ms.length - 2];
+            if (kxEnviando || !vieja || !vieja.incoming || vieja.local || vieja.error || !u || u.incoming) return false;
+            if (window.KINET_FLAGS && window.KINET_FLAGS.ai_chat_off) { window.kinetAviso('La IA está en pausa', 'Estamos de mantenimiento. Tu respuesta sigue aquí: prueba en unos minutos.', { tag: 'CUERPO TÉCNICO IA', tipo: 'info' }); return false; }
+            processSpecialistReply(u.text, u.imageUrl || null, Object.assign({}, vieja.opts || {}, { rehacer: vieja }));
+            return true;
+        }
+        window.kinetRehacer = kinetRehacer;
+
+        // P12 · Me gusta / No me gusta. Al servidor va solo: fecha de la respuesta, especialista, tipo, motor, versión de las instrucciones y voto. NUNCA el texto.
+        // Las respuestas a una señal de alarma no se valoran (guardar ese tipo ya sería un dato de salud), ni las antiguas sin tipo conocido.
+        function kxVotable(m) { return !!(m && m.ts && m.motor && m.v && m.modo && m.modo !== 'alerta') && Date.now() - m.ts < 179 * 864e5; }
+        const kxVotando = {};
+        async function kxVotar(i, v) {
+            const chat = currentChatKey, m = activeChatsState[chat].messages[i];
+            if (!kxVotable(m) || kxVotando[m.ts]) return;
+            const antes = m.voto || 0, nuevo = antes === v ? 0 : v, ts = m.ts;
+            // El chat puede recargarse desde la nube mientras tanto: se busca el mensaje por su fecha
+            const pon = x => {
+                const j = activeChatsState[chat].messages.findIndex(y => y.ts === ts && y.incoming); if (j < 0) return;
+                const y = activeChatsState[chat].messages[j]; if (x) y.voto = x; else delete y.voto;
+                saveChatHistoryToLocal();
+                if (chat === currentChatKey) [['bien', 1], ['mal', -1]].forEach(([a, n]) => { const b = document.querySelector(`#chat-messages-box [data-ka="${a}"][data-i="${j}"]`); if (b) b.setAttribute('aria-pressed', x === n); });
+            };
+            kxVotando[ts] = 1; pon(nuevo);
+            try {
+                const c = window.KinetBackend && await KinetBackend.getClientAsync(6000);
+                if (!c) throw new Error('sin conexión');
+                const { error } = await c.rpc('kinet_ai_vote', { p_fecha: new Date(ts).toISOString(), p_agente: chat, p_tipo: m.modo, p_motor: m.motor, p_version: m.v, p_voto: nuevo });
+                if (error) throw error;
+            } catch (e) {
+                pon(antes);
+                window.kinetAviso('No se ha guardado tu valoración', 'Revisa la conexión y vuelve a pulsar.', { tag: 'CUERPO TÉCNICO IA', tipo: 'error' });
+            } finally { delete kxVotando[ts]; }
+        }
+
         function showThinkingEtaIndicator() {
             const box = document.getElementById('chat-messages-box');
             if (!box) return;
@@ -3187,14 +3230,14 @@
 
         let kxEnviando = false;   // hay una respuesta en camino
         let kxChatEspera = null;  // en qué chat
-        // Interruptores: KX_VALORAR (rehacer, me gusta, no me gusta) espera a P12; KX_MOTOR encendido el 16 dic, con kinet-ai-chat ya desplegada
-        const KX_VALORAR = /[?&]prueba=1/.test(location.search), KX_MOTOR = true;
+        // Interruptores: KX_VALORAR (rehacer, me gusta, no me gusta) y KX_MOTOR (selector de motor), encendidos el 16 dic
+        const KX_VALORAR = true, KX_MOTOR = true;
         window.addEventListener('DOMContentLoaded', () => {
             KinetChatIA.conectar({
                 texto: i => ((activeChatsState[currentChatKey].messages[i] || {}).text || ''),
                 imagenPdf: i => openRoutineTemplateModal(null, i),
                 aviso: (t, x) => window.kinetAviso(t, x, { tag: 'CUERPO TÉCNICO IA', tipo: 'error' }),
-                valorar: KX_VALORAR ? (a, i, b) => { if (a !== 'rehacer') b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); } : null
+                valorar: KX_VALORAR ? (a, i) => a === 'rehacer' ? kxPedirRehacer(i) : kxVotar(i, a === 'bien' ? 1 : -1) : null
             });
             if (KX_MOTOR) KinetChatIA.motor(document.querySelector('.chat-input-bar'), {
                 get: () => KinetAPIs.getMotor(), set: m => KinetAPIs.setMotor(m), gratis: () => !isPaidAccount(),
@@ -3204,7 +3247,8 @@
         async function processSpecialistReply(userText, attachedImageUrl, opts) {
             opts = opts || {};
             const chatKey = currentChatKey;   // la respuesta va a ESTE chat aunque el usuario cambie de especialista mientras espera
-            setInflight(userText, chatKey);
+            const vieja = opts.rehacer || null;   // P12 · respuesta que se rehace: sigue guardada hasta que llega la nueva
+            if (!vieja) setInflight(userText, chatKey);
             const now = new Date();
             const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
             const sportChosen = localStorage.getItem('kinet_sport') || 'Fútbol';
@@ -3213,6 +3257,7 @@
             const apiOn = !!(window.KinetAPIs && typeof window.KinetAPIs.askSpecialistAI === 'function');
             // Con el motor de IA cargado, los cupos (15 potentes + básicos en gratis, 100/300 en Pro/Club) los gestiona kinet-api-config.js
             const locked = apiOn ? (KinetAPIs.getQuotaStatus().engine === 'locked') : (stBefore.dailyRemaining <= 0);
+            if (locked && vieja) { openLockerRoomCooldownModal(); return; }
             if (locked) {
                 const tLeft = formatTimeUntilMidnight();
                 activeChatsState[currentChatKey].messages.push({
@@ -3247,7 +3292,7 @@
                     agentId: chatKey,
                     userMessage: userText,
                     imageDataUrl: attachedImageUrl,
-                    chats: activeChatsState,
+                    chats: vieja ? Object.assign({}, activeChatsState, { [chatKey]: Object.assign({}, activeChatsState[chatKey], { messages: activeChatsState[chatKey].messages.filter(x => x.ts !== vieja.ts || !x.incoming) }) }) : activeChatsState,
                     forzarPlan: !!opts.forzarPlan,
                     derivar: cross ? { id: cross.targetAgentId, nombre: activeChatsState[cross.targetAgentId].title } : null,
                     consumeQuota: true
@@ -3262,6 +3307,11 @@
             setTimeout(() => {
                 kxEnviando = false;
                 removeThinkingEtaIndicator();
+                if (vieja && !apiRes.ok) {   // no ha salido: se queda la respuesta que había
+                    kxPintarEnvio();
+                    window.kinetAviso(apiRes.limitReached ? 'No te quedan consultas' : 'No se ha podido rehacer', apiRes.limitReached ? String(apiRes.reply || '').replace(/\*\*/g, '') : 'Tu respuesta anterior sigue aquí y no se ha descontado la consulta. Prueba en un momento.', { tag: 'CUERPO TÉCNICO IA', tipo: 'error' });
+                    return;
+                }
                 let finalReplyText = apiRes.reply;
                 if (apiRes.ok && engineUsed === 'lite' && apiRes.motorPedido === 'strong')   /* solo si pedía el potente y ya no quedan */ {
                     const dk = new Date().toDateString();
@@ -3280,9 +3330,14 @@
                 if (apiRes.local) nuevo.local = true;
                 else if (apiRes.ok) nuevo.motor = engineUsed === 'lite' ? 'rapido' : 'potente';   // Diseño y web: se puede enseñar en el mensaje
                 if (apiRes.error) nuevo.error = Object.assign({}, apiRes.error, { opts: opts });   // Diseño y web: dibujar «Reintentar» → kinetReintentar(idx)
-                activeChatsState[chatKey].messages.push(nuevo);
+                if (apiRes.ok && !apiRes.local) {
+                    nuevo.modo = apiRes.modo; nuevo.v = KinetCerebro.version;
+                    if (opts.forzarPlan || opts.sinDerivar) nuevo.opts = { forzarPlan: !!opts.forzarPlan, sinDerivar: !!opts.sinDerivar };   // para rehacerla igual
+                }
+                const msgs = activeChatsState[chatKey].messages, k = vieja ? msgs.findIndex(x => x.ts === vieja.ts && x.incoming) : -1;
+                if (k >= 0) msgs[k] = nuevo; else msgs.push(nuevo);
 
-                clearInflight();
+                if (!vieja) clearInflight();
                 saveChatHistoryToLocal();
                 renderCurrentChat();
             }, 520);

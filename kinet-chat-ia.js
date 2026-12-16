@@ -152,10 +152,11 @@
     a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(u); }, 1500);
   }
   var b = function (acc, i, rotulo, ic, extra) { return '<button type="button" class="ka-b" data-ka="' + acc + '" data-i="' + i + '" aria-label="' + rotulo + '" title="' + rotulo + '"' + (extra || '') + '>' + I[ic] + '</button>'; };
-  // o = { largo: hay imagen/PDF, ultimo, valorar: enseñar rehacer y me gusta (P12), hora }
+  // o = { largo: hay imagen/PDF, rehacer: se puede rehacer, votar: se puede valorar, voto: 1 | -1 | 0, hora }
   function acciones(i, o) {
     return '<div class="ka">' + b('copiar', i, 'Copiar', 'copiar') + b('bajar', i, 'Descargar', 'bajar', o.largo ? ' aria-expanded="false" aria-haspopup="true" data-largo="1"' : '') +
-      (o.valorar ? (o.ultimo ? b('rehacer', i, 'Rehacer', 'rehacer') : '') + b('bien', i, 'Me gusta', 'bien', ' aria-pressed="false"') + b('mal', i, 'No me gusta', 'mal', ' aria-pressed="false"') : '') +
+      (o.rehacer ? b('rehacer', i, 'Rehacer', 'rehacer') : '') +
+      (o.votar ? b('bien', i, 'Me gusta', 'bien', ' aria-pressed="' + (o.voto === 1) + '"') + b('mal', i, 'No me gusta', 'mal', ' aria-pressed="' + (o.voto === -1) + '"') : '') +
       '<span class="msg-time">' + o.hora + '</span></div>';
   }
   var host = null;   // { texto(i), imagenPdf(i), aviso(t, x) }

@@ -59,7 +59,8 @@
 
   /* ═════════ IA Y COSTES ═════════ */
   S.ia = async function (ws) {
-    var r = await H.rpc('admin_ai_usage', { p_days: 30 }), o = await H.rpc('admin_overview');
+    var r = await H.rpc('admin_ai_usage', { p_days: 30 }), o = await H.rpc('admin_overview'), votos = [];
+    try { votos = await H.rpc('admin_ai_votos', { p_days: 90 }) || []; } catch (e) {}
     var days = r.by_day || [], top = r.top_month || [];
     var sum = function (k) { return days.reduce(function (a, d) { return a + Number(d[k] || 0); }, 0); };
     var cost = sum('cost'), calls = sum('strong') + sum('lite') + sum('aux');
@@ -76,6 +77,14 @@
         { h: 'Consultas', f: function (u) { return H.num(u.calls); } }, { h: 'Coste', f: function (u) { return H.eur(u.cost); } },
         { h: 'vs. 20 % del precio', f: function (u) { var pr = PRICE[u.tier]; if (!pr) return '<span class="muted sm">sin plan de pago</span>'; var p = 100 * Number(u.cost) / (pr * 0.20); return '<span class="chip ' + (p > 100 ? 'ban' : p > 75 ? 'nuevo' : 'resuelto') + '">' + Math.round(p) + ' % del tope</span>'; } }
       ], top, { empty: 'Todavía no hay consumo registrado este mes' }) +
+      '<div class="p-h" style="margin-top:20px"><span class="p-l">Valoraciones de la IA (90 días, sin usuarios ni textos)</span></div>' +
+      H.table([
+        { h: 'Especialista', f: function (v) { return '<b>' + esc({ group: 'Sala de Juntas', fisico_nutri: 'Físico, fisio y nutrición', psicologia: 'Psicología', tecnico_video: 'Técnica y vídeo', agente_marketing: 'Carrera y marketing' }[v.agente] || v.agente) + '</b>'; } },
+        { h: 'Respuesta', f: function (v) { return esc({ entrega: 'rutina', ajuste: 'ajuste de rutina' }[v.tipo] || v.tipo); } },
+        { h: 'Motor', f: function (v) { return v.motor === 'potente' ? 'Potente' : 'Rápido'; } }, { h: 'Versión', f: function (v) { return esc(v.version); } },
+        { h: 'Votos', f: function (v) { return H.num(v.bien + v.mal); } },
+        { h: 'Gusta', f: function (v) { return Math.round(100 * v.bien / (v.bien + v.mal)) + ' %'; } }
+      ], votos, { empty: 'Todavía no hay valoraciones' }) +
       '<div class="muted sm" style="margin-top:12px;line-height:1.6">El tope se calcula sobre el precio con IVA para que sea una referencia rápida. El límite real lo aplica la función <span class="mono">kinet-ai-chat</span> en el servidor.</div>';
   };
 
