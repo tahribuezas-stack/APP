@@ -224,6 +224,8 @@
     if (/\b(fuerza|fisic[oa]|gimnasio|gym|calistenia|resistencia|velocidad|musculo|pesas|fisio|lesion\w*|readapt\w*|movilidad|pierna|piernas|dominadas|flexiones)\b/.test(n)) return 'fisico';
     return '';
   }
+  // «Decide tú»: en un mensaje largo solo cuenta si lo dice al final, y «directo» a secas no cuenta («tiro directo»)
+  function pideDirecto(n) { return n.length < 300 ? R.directo.test(n) : R.directo.test(n.slice(-160).replace(/\bdirecto\b/g, ' ')); }
   // En un mensaje largo salen muchos temas: el área es la de la frase donde pide el plan, no la primera palabra suelta
   function areaPedida(n) {
     if (n.length < 200) return areaDe(n);
@@ -241,7 +243,7 @@
 
     var recientes = previos.filter(deUsuario).slice(-4).filter(function (m) { return m.text.length < 300; }), alarma = senales(msg) && n.length < 300;
     if (!alarma && !/\b(ya no|sin dolor|mejor|ya estoy bien|recuperad[oa])\b/.test(n)) for (var r = recientes.length - 1; r >= 0; r--) { if (/\b(ya no|sin dolor|mejor|recuperad[oa])\b/.test(norm(recientes[r].text))) break; if (senales(recientes[r].text)) { alarma = true; break; } }
-    var base = { insiste: R.insiste.test(n), directo: R.directo.test(n), hayPlan: hayPlan, area: areaPedida(n), alarma: alarma, modo: 'charla' };
+    var base = { insiste: R.insiste.test(n), directo: pideDirecto(n), hayPlan: hayPlan, area: areaPedida(n), alarma: alarma, modo: 'charla' };
     var pon = function (m, x) { base.modo = m; if (x) Object.keys(x).forEach(function (k) { base[k] = x[k]; }); return base; };
 
     var pide = !R.noPlan.test(n) && !R.consulta.test(n) && (R.plan.test(n) || R.planSolo.test(n) || /\b(programame|planificame|organizame) (la|mi|una) semana\b/.test(n));
