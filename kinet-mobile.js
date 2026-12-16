@@ -95,15 +95,22 @@
     var wrap = document.getElementById('chat-wrapper'); if (!wrap) return;
     var header = wrap.querySelector('.chat-header-bar');
 
-    // Botón ⋯ con las acciones (Motor IA, plantilla, PDF…)
+    // Botón de tres puntos con las acciones del chat. El menú es la misma caja que en el ordenador va suelta en la cabecera:
+    // en el móvil se le pone .kx-m (menú KINET, kinet-chat-ia.css) y se abre y se cierra con .on
+    var acc = header && header.lastElementChild, more = null;
+    function acciones(abrir, foco) {
+      if (!more || header.classList.contains('kx-actions-open') === abrir) return;
+      header.classList.toggle('kx-actions-open', abrir); acc.classList.toggle('on', abrir); more.setAttribute('aria-expanded', String(abrir));
+      if (foco) more.focus();
+    }
     if (header && !header.querySelector('.kx-chat-more')) {
-      var more = document.createElement('button'); more.type = 'button'; more.className = 'kx-chat-more'; more.setAttribute('aria-label', 'Más acciones'); more.textContent = '⋯';
-      more.addEventListener('click', function (e) { e.stopPropagation(); header.classList.toggle('kx-actions-open'); });
-      header.insertBefore(more, header.lastElementChild);
-      document.addEventListener('click', function (e) {
-        if (!header.classList.contains('kx-actions-open')) return;
-        if (e.target.closest('.btn-pdf-chat') || !e.target.closest('.chat-header-bar')) header.classList.remove('kx-actions-open');
-      });
+      more = document.createElement('button'); more.type = 'button'; more.className = 'kx-chat-more'; more.setAttribute('aria-label', 'Más acciones'); more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false'); more.innerHTML = '<span aria-hidden="true"><i></i><i></i><i></i></span>';
+      more.addEventListener('click', function () { acciones(!header.classList.contains('kx-actions-open')); });
+      header.insertBefore(more, acc); acc.classList.add('kx-acc');
+      var mqChat = window.matchMedia('(max-width: 850px)'), modo = function () { acciones(false); acc.classList.toggle('kx-m', mqChat.matches); };
+      modo(); if (mqChat.addEventListener) mqChat.addEventListener('change', modo); else mqChat.addListener(modo);
+      document.addEventListener('click', function (e) { if (!more.contains(e.target) && (e.target.closest('.btn-pdf-chat') || !acc.contains(e.target))) acciones(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && header.classList.contains('kx-actions-open')) acciones(false, true); });
     }
 
     var input = document.getElementById('chat-user-input');
@@ -111,7 +118,7 @@
     function sync() {
       var open = mqMobile.matches && window.innerWidth <= 850 && wrap.classList.contains('mobile-chat-active');
       document.body.classList.toggle('kx-chat-open', open);
-      if (header && !open) header.classList.remove('kx-actions-open');
+      if (header && !open) acciones(false);
       if (input) input.setAttribute('placeholder', (window.innerWidth <= 850) ? 'Escribe tu mensaje…' : fullPh);
       if (open) { var box = document.getElementById('chat-messages-box'); if (box) setTimeout(function () { box.scrollTop = box.scrollHeight; }, 60); }
       fitViewport();

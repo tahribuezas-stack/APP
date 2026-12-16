@@ -21,8 +21,13 @@
     rehacer: ico('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
     bien: ico('<path d="M7 11v9H4v-9zM7 11l4-7.5a2 2 0 0 1 2.7 2.3L13 10h5.5a2 2 0 0 1 2 2.4l-1.2 6a2 2 0 0 1-2 1.6H7"/>'),
     mal: ico('<path d="M17 13V4h3v9zM17 13l-4 7.5a2 2 0 0 1-2.7-2.3L11 14H5.5a2 2 0 0 1-2-2.4l1.2-6a2 2 0 0 1 2-1.6H17"/>'),
+    foto: ico('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.6"/><path d="M21 15l-5-4.5L6 19"/>'), letras: ico('<path d="M5 7h14M5 12h14M5 17h8"/>'),
     candado: ico('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>')
   };
+
+  /* ================= Menús del chat: abrir y cerrar con la misma animación (CSS: .kx-m) ================= */
+  function saca(m) { void m.offsetWidth; m.classList.add('on'); }   // medir antes de .on: así la transición parte siempre del estado cerrado
+  function quita(m) { m.classList.remove('on'); m.setAttribute('aria-hidden', 'true'); setTimeout(function () { m.remove(); }, 220); }
 
   /* ================= D3 · la IA está pensando ================= */
   var TRAZOS = ['M2 2v20', 'M15 2L3 12.5M6.5 9.5L16 22', 'M25 2v20', 'M34 22V2l14 20V2', 'M71 2H57v20h14M57 12h11.5', 'M78 2h17M86.5 2v20'], LETRA = [0, 0, 1, 2, 3, 4];
@@ -160,7 +165,7 @@
       '<span class="msg-time">' + o.hora + '</span></div>';
   }
   var host = null;   // { texto(i), imagenPdf(i), aviso(t, x) }
-  function cerrarMenu() { document.querySelectorAll('.ka-menu').forEach(function (m) { var p = m.parentNode.querySelector('[aria-haspopup]'); if (p) p.setAttribute('aria-expanded', 'false'); m.remove(); }); }
+  function cerrarMenu() { document.querySelectorAll('.ka-menu:not(.fuera)').forEach(function (m) { var p = m.parentNode.querySelector('[aria-haspopup]'); if (p) p.setAttribute('aria-expanded', 'false'); m.classList.add('fuera'); quita(m); }); }
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-ka]'), menu = e.target.closest && e.target.closest('.ka-menu');
     if (!t) { if (!menu) cerrarMenu(); return; }
@@ -169,15 +174,18 @@
     if (a === 'copiar') Promise.resolve().then(function () { return copiar(limpio(host.texto(i))); }).then(function () { t.innerHTML = I.si; t.classList.add('ok'); t.setAttribute('aria-label', 'Copiado'); setTimeout(function () { t.innerHTML = I.copiar; t.classList.remove('ok'); t.setAttribute('aria-label', 'Copiar'); }, 1600); }, function () { host.aviso('No se ha podido copiar', 'Mantén pulsado el texto para copiarlo a mano.'); });
     else if (a === 'bajar' && t.hasAttribute('data-largo')) {
       if (abierto) return;
-      var m = document.createElement('div'); m.className = 'ka-menu'; m.innerHTML = '<button type="button" data-ka="pdf" data-i="' + i + '">Imagen o PDF</button><button type="button" data-ka="txt" data-i="' + i + '">Solo el texto</button>';
+      var m = document.createElement('div'); m.className = 'kx-m ka-menu'; m.innerHTML = '<button type="button" data-ka="pdf" data-i="' + i + '">' + I.foto + 'Imagen o PDF</button><button type="button" data-ka="txt" data-i="' + i + '">' + I.letras + 'Solo el texto</button>';
       t.parentNode.appendChild(m); t.setAttribute('aria-expanded', 'true');
+      var zona = t.closest('.chat-messages-scroll'); if (zona && t.getBoundingClientRect().top - m.offsetHeight - 14 < zona.getBoundingClientRect().top) m.classList.add('abajo');   // sin sitio encima: se abre debajo
+      saca(m);
     } else if (a === 'bajar' || a === 'txt') texto(limpio(host.texto(i)), 'KINET_mensaje.txt');
     else if (a === 'pdf') host.imagenPdf(i);
     else if (host.valorar) host.valorar(a, i, t);
   });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; var b = document.querySelector('.ka-b[aria-expanded="true"]'); if (b) { cerrarMenu(); b.focus(); } });
 
   /* ================= Selector de motor ================= */
-  var MOT = { auto: ['Automático', 'Auto', 'Elige la app según lo que preguntes.'], rapido: ['Rápido', 'Rápido', 'Contesta al momento. Para dudas y charla.'], potente: ['Potente', 'Potente', 'Piensa más a fondo. Para rutinas, lesiones y fotos.'] };
+  var MOT = { auto: ['Automático', 'Auto', 'Elige la app según lo que preguntes.'], rapido: ['Rápido', 'Rápido', 'Contesta al momento. Para dudas y charla.'], potente: ['Potente', 'Potente', 'Más a fondo: rutinas, lesiones y fotos.'] };
   // o = { get, set, gratis(), verPlanes() }
   function motor(barra, o) {
     var caja = barra.querySelector('.kx-composer'), env = caja.querySelector('.send-btn'); if (!env || caja.querySelector('.km-btn')) return null;
@@ -185,16 +193,21 @@
     var pop = null;
     function act() { var m = o.get(); return o.gratis() && m === 'potente' ? 'auto' : MOT[m] ? m : 'auto'; }
     function pinta() { var m = act(); bt.innerHTML = '<span>' + MOT[m][1] + '</span>' + I.abajo; bt.classList.toggle('fijo', m !== 'auto'); bt.setAttribute('aria-label', 'Motor de la IA: ' + MOT[m][0]); }
-    function cierra(foco) { if (!pop) return; pop.remove(); pop = null; bt.setAttribute('aria-expanded', 'false'); if (foco) bt.focus(); }
+    function cierra(foco) { if (!pop) return; quita(pop); pop = null; bt.setAttribute('aria-expanded', 'false'); if (foco) bt.focus({ preventScroll: true }); }
     function abre() {
-      var m = act(), g = o.gratis(); pop = document.createElement('div'); pop.className = 'km-pop'; pop.setAttribute('role', 'radiogroup'); pop.setAttribute('aria-label', 'Motor de la IA');
-      pop.innerHTML = Object.keys(MOT).map(function (k) { var l = k === 'potente' && g; return '<button type="button" class="km-op' + (l ? ' lock' : '') + '" role="radio" aria-checked="' + (k === m) + '" data-m="' + k + '"><span>' + MOT[k][0] + '<small>' + MOT[k][2] + '</small></span>' + (l ? '<em>' + I.candado + 'Pro</em>' : k === m ? I.si : '<i></i>') + '</button>'; }).join('') +
+      var m = act(), g = o.gratis(); pop = document.createElement('div'); pop.className = 'kx-m km-pop'; pop.setAttribute('role', 'radiogroup'); pop.setAttribute('aria-label', 'Motor de la IA');
+      pop.innerHTML = '<div class="km-ops">' + Object.keys(MOT).map(function (k) { var l = k === 'potente' && g; return '<button type="button" class="km-op' + (l ? ' lock' : '') + '" role="radio" aria-checked="' + (k === m) + '" data-m="' + k + '"><span>' + MOT[k][0] + '<small>' + MOT[k][2] + '</small></span>' + (l ? '<em>' + I.candado + 'Pro</em>' : I.si) + '</button>'; }).join('') + '</div>' +
         '<p class="km-foot">' + (g ? 'En el plan gratis contesta siempre el rápido.' : 'Si cuentas un dolor fuerte, contesta siempre el potente.') + '</p>';
-      pop.addEventListener('click', function (e) { var x = e.target.closest('.km-op'); if (!x) return; var k = x.getAttribute('data-m'); if (k === 'potente' && o.gratis()) { cierra(); o.verPlanes(); return; } o.set(k); pinta(); cierra(true); });
+      pop.addEventListener('click', function (e) { var x = e.target.closest('.km-op'); if (!x) return; var k = x.getAttribute('data-m'); if (k === 'potente' && o.gratis()) { cierra(); o.verPlanes(); return; } o.set(k); pinta();
+        pop.querySelectorAll('.km-op').forEach(function (y) { y.setAttribute('aria-checked', String(y === x)); }); cierra(!/^(TEXTAREA|INPUT)$/.test((document.activeElement || {}).tagName)); });   // si se está escribiendo, el teclado no se cierra
       barra.appendChild(pop); bt.setAttribute('aria-expanded', 'true');
+      var rb = barra.getBoundingClientRect(), r = bt.getBoundingClientRect(), cab = document.querySelector('.chat-header-bar');
+      pop.style.setProperty('--ox', Math.round(r.left + r.width / 2 - rb.left - pop.offsetLeft) + 'px');   // nace del botón
+      var libre = rb.top - (cab ? cab.getBoundingClientRect().bottom : 0) - 14; if (libre < pop.offsetHeight) { pop.style.maxHeight = Math.max(120, libre) + 'px'; pop.style.overflowY = 'auto'; }   // con el teclado abierto
+      saca(pop);
     }
-    bt.addEventListener('click', function (e) { e.stopPropagation(); if (pop) cierra(); else abre(); });
-    document.addEventListener('click', function (e) { if (pop && !pop.contains(e.target)) cierra(); });
+    bt.addEventListener('click', function () { if (pop) cierra(); else abre(); });   // sin cortar el toque: así se cierran los otros menús
+    document.addEventListener('click', function (e) { if (pop && !pop.contains(e.target) && !bt.contains(e.target)) cierra(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pop) cierra(true); });
     pinta(); return { pinta: pinta };
   }
