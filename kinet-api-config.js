@@ -727,11 +727,14 @@
   }
   // Qué motor atendería el próximo mensaje de chat: 'strong' (potente), 'lite' (básico) o null (agotado hoy).
   // El total diario (dailyChatMessages) es la suma de ambos; primero se gasta el fuerte (dailyStrongMessages) y luego el básico.
-  function peekChatSlot(agentId) {
+  // Motor elegido por el usuario: 'auto' (por defecto, decide la app según la pregunta), 'rapido' o 'potente'. Se guarda y se sincroniza.
+  function getMotor() { const m = localStorage.getItem('kinet_ai_motor'); return m === 'rapido' || m === 'potente' ? m : 'auto'; }
+  function setMotor(m) { try { if (m === 'rapido' || m === 'potente') localStorage.setItem('kinet_ai_motor', m); else localStorage.removeItem('kinet_ai_motor'); pingUsage(); } catch (e) {} return getMotor(); }
+  function peekChatSlot(motor) {
     const tier = getCurrentTier();
     const lim = PLAN_LIMITS[tier] || PLAN_LIMITS.free;
     if (getDailyChatUsage() >= lim.dailyChatMessages) return null;
-    if (agentId === 'group' && getLiteUsage() < (lim.dailyLiteMessages || 0)) return 'lite';   // Sala de Juntas: motor básico (P6); si se agota, el potente
+    if (motor === 'lite' && getLiteUsage() < (lim.dailyLiteMessages || 0)) return 'lite';   // pregunta sencilla: motor rápido; si se agota, el potente
     if (getStrongUsage() < (lim.dailyStrongMessages || 0) && !getBudgetStatus().exhausted) return 'strong';
     return 'lite';
   }
@@ -1557,6 +1560,8 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
     },
 
     cleanReply: cleanAIReply,
+    getMotor,
+    setMotor,
     getBudgetStatus,
     imageBudgetOk,
     AI_COST_EUR,
@@ -1577,22 +1582,24 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       if (!window.KinetCerebro) return fallo('carga', 'Algo no salió bien: la página no ha terminado de cargar. Recárgala y vuelve a enviarlo; no se ha descontado ninguna consulta.');
       let menor = false; try { menor = isMinorUser(); } catch (e) {}
       const t = KinetCerebro.preparar({
-        agentId, msg: String(userMessage || ''), chats: chats || {}, ctx: gatherFullUserContextSnapshot(), menor, forzarPlan, derivar,
+        agentId, msg: String(userMessage || ''), chats: chats || {}, ctx: gatherFullUserContextSnapshot(), menor, forzarPlan, derivar, imagen: !!imageDataUrl,
         deps: { ciencia: buildTrainingScienceBlock, adapta: buildSportAdaptBlock, menorTxt: MINOR_AI_BLOCK }
       });
       if (t.local) return { ok: true, local: true, modo: t.modo, reply: t.local.text, handoff: t.local.handoff, remainingAfter: quota.chatRemaining, engine: 'app' };
 
-      let slot = 'strong';
+      // Con señal de alarma siempre responde el potente, elija lo que elija el usuario
+      const pref = getMotor(), motor = t.modo === 'alerta' ? 'strong' : pref === 'rapido' ? 'lite' : pref === 'potente' ? 'strong' : t.motor;
+      let slot = motor;
       if (consumeQuota) {
-        slot = peekChatSlot(agentId);
+        slot = peekChatSlot(motor);
         if (!slot) return limitHit({ ok: false, limitReached: true, remainingAfter: 0, reply: chatLimitMessage(quota) }, 'Consultas de hoy agotadas');
         commitChatSlot(slot);
       }
       _engineOverride = slot;
       const remainingAfter = Math.max(0, quota.chatRemaining - (consumeQuota ? 1 : 0));
-      const bien = (texto, engine) => { const p = t.post(cleanAIReply(texto)); return { ok: true, modo: t.modo, faltan: t.faltan, reply: p.text, handoff: p.handoff || t.handoff || null, engine, remainingAfter }; };
+      const bien = (texto, engine) => { const p = t.post(cleanAIReply(texto)); return { ok: true, modo: t.modo, faltan: t.faltan, reply: p.text, handoff: p.handoff || t.handoff || null, engine, motorPedido: motor, remainingAfter }; };
 
-      const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', { agentId, modo: t.modo, systemPrompt: t.system, userMessage: t.user, imageDataUrl, chatHistory: t.history, maxTokens: t.maxTokens });
+      const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', { agentId, modo: t.modo, motor, systemPrompt: t.system, userMessage: t.user, imageDataUrl, chatHistory: t.history, maxTokens: t.maxTokens });
       if (edgeRes && edgeRes.limitReached) {
         if (consumeQuota) refundChatSlot(slot);
         return limitHit({ ok: false, limitReached: true, remainingAfter: 0, reply: edgeRes.reply || chatLimitMessage(quota) }, 'Consultas agotadas');

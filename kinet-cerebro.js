@@ -439,9 +439,11 @@
     if (grupo && modo === 'consejo') hand = { targetAgentId: AGENTE[d.area] || 'fisico_nutri', reason: 'Si quieres una rutina o un plan completo, te lo prepara este especialista con lo que ya has contado.', q: o.msg, plan: true };
     else if (o.derivar && !grupo && !esPlanM && modo !== 'formulario' && modo !== 'alerta') hand = { targetAgentId: o.derivar.id, reason: 'Este tema lo lleva mejor otro especialista. Le paso tu mensaje y lo que ya has contado.', q: o.msg };
 
+    // Motor automático: lo sencillo va con el rápido (más barato y no gasta consultas del potente); lo delicado, con el potente
+    var motor = modo !== 'alerta' && (grupo || ((modo === 'charla' || modo === 'duda' || modo === 'formulario') && !lesionado && !d.insiste && !d.alarma && !o.menor && !o.imagen && o.msg.length < 600)) ? 'lite' : 'strong';
     var system = S.join('\n\n');
     return {
-      modo: modo, faltan: pend, system: system, history: H.envio, handoff: hand,
+      modo: modo, motor: motor, faltan: pend, system: system, history: H.envio, handoff: hand,
       user: o.msg + '\n\n[Nota interna, no la menciones: ' + MODO[modo].split('. ').slice(0, 2).join('. ') + '.]',
       maxTokens: esPlanM ? 6000 : modo === 'ejercicio' ? 1400 : 1100,
       post: function (reply) { return acabar(reply, modo, pend, grupo, d.area); }

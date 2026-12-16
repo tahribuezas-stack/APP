@@ -56,8 +56,8 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="kinet-backend.js?v=54"></script>
 <script src="kinet-gestion.js?v=40"></script>
-    <script src="kinet-cerebro.js?v=6"></script>
-    <script src="kinet-api-config.js?v=49"></script>
+    <script src="kinet-cerebro.js?v=7"></script>
+    <script src="kinet-api-config.js?v=50"></script>
     <script src="kinet-rutinas.js?v=2"></script>
 
     <style>
@@ -3192,7 +3192,7 @@
                 kxEnviando = false;
                 removeThinkingEtaIndicator();
                 let finalReplyText = apiRes.reply;
-                if (apiRes.ok && engineUsed === 'lite' && chatKey !== 'group') {
+                if (apiRes.ok && engineUsed === 'lite' && apiRes.motorPedido === 'strong')   /* solo si pedía el potente y ya no quedan */ {
                     const dk = new Date().toDateString();
                     if (localStorage.getItem('kinet_lite_notice') !== dk) {
                         localStorage.setItem('kinet_lite_notice', dk);
@@ -3207,6 +3207,7 @@
                 if (mediaPrompt) nuevo.mediaStudioPrompt = mediaPrompt;
                 if (apiRes.handoff) nuevo.handoff = apiRes.handoff;
                 if (apiRes.local) nuevo.local = true;
+                else if (apiRes.ok) nuevo.motor = engineUsed === 'lite' ? 'rapido' : 'potente';   // Diseño y web: se puede enseñar en el mensaje
                 if (apiRes.error) nuevo.error = Object.assign({}, apiRes.error, { opts: opts });   // Diseño y web: dibujar «Reintentar» → kinetReintentar(idx)
                 activeChatsState[chatKey].messages.push(nuevo);
 
