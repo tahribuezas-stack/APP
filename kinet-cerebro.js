@@ -16,8 +16,11 @@
   /* ================= 1. Lo que el usuario ya ha contado ================= */
   var DIA = 'lunes|martes|miercoles|jueves|viernes|sabados?|domingos?';
   var EX = 'flexiones|dominadas|fondos|sentadillas|burpees|abdominales|zancadas|muscle.?ups?|pull.?ups?|push.?ups?|dips';
+  // «Me molesta la rodilla» es una lesión; «me molesta que no me pongan» no: el verbo solo cuenta junto a una parte del cuerpo
+  var CUERPO = '(?:rodillas?|tobillos?|pies?|talon(?:es)?|aquiles|gemelos?|soleo|espinillas?|tibias?|isquios?\\w*|cuadriceps|femoral|muslos?|piernas?|ingles?|aductor(?:es)?|caderas?|gluteos?|espalda|lumbar(?:es)?|cuello|cervical(?:es)?|hombros?|codos?|munecas?|manos?|dedos?|brazos?|costillas?|pecho|musculos?|tendon(?:es)?)';
+  var MOLESTA = 'molest(?:a|an|e|en|aba|aban|o|ando)\\b[^.,;\\n]{0,30}\\b' + CUERPO + '|' + CUERPO + '\\b[^.,;\\n]{0,24}\\bmolest(?:a|an|e|en|aba|aban|ando)|pinchazos?|torcedura|torcid[oa]|tiron (?:en|muscular)';
   var CAT = [
-    ['lesion', 'Lesiones y molestias', /\b(lesion\w*|lesione|rotura|rot[oa]\b|esguince|tendin\w+|contractura|sobrecarga|menisco|ligamento|operad[oa]|operacion|fisura|fractura|pubalgia|dolor\w*|duele\w*|molestias?|readaptacion|hinchad\w+|como esta hoy la zona)\b/, 4],
+    ['lesion', 'Lesiones y molestias', new RegExp('\\b(' + MOLESTA + '|' + /lesion\w*|lesione|rotura|rot[oa]\b|esguince|tendin\w+|contractura|sobrecarga|menisco|ligamento|operad[oa]|operacion|fisura|fractura|pubalgia|dolor\w*|duele\w*|molestias?|readaptacion|hinchad\w+|como esta hoy la zona/.source + ')\\b'), 4],
     ['nivel', 'Nivel y marcas', new RegExp('\\b(\\d+[^.;\\n]{0,14}(' + EX + ')|(' + EX + ')\\D{0,12}\\d+|nivel|principiante|intermedio|avanzad[oa]|marcas?|1 ?rm|press banca|peso muerto|\\d+ ?kg en|llevo \\d+ (anos|meses) (entrenando|haciendo|jugando|en)|\\d+ ?km en)\\b'), 4],
     ['lugar', 'Lugar y material', /\b(gimnasio|gym|parque|calistenia|barras?|paralelas|anillas|en casa|mancuernas?|kettlebells?|gomas?|bandas elasticas|sin material|(entren\w+|solo|tengo) [^.;\n]{0,20}(campo|pista|playa))\b/, 3],
     ['dias', 'Días disponibles', new RegExp('\\b([1-7]( ?(-|a|o|/) ?[1-7])?( o mas)? (dias|veces|sesiones)|(un|dos|tres|cuatro|cinco|seis|siete) (dias|veces)|todos los dias|entre semana|fines? de semana|dias que tienes libres|(' + DIA + ')(,| y | e )+ ?(' + DIA + '))\\b'), 2],
