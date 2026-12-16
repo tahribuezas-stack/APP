@@ -304,7 +304,7 @@
   var REGLAS_PLAN = 'CÓMO SE DECIDE UN PLAN:\n' +
     '- Los días libres son un MÁXIMO, no la frecuencia: elige los que más le rinden según su deporte, equipo, partidos y estado.\n' +
     '- Su nivel real manda: las series salen de sus marcas. A alguien avanzado no le des volúmenes de principiante. Si la lesión o el parón limitan, quita carga en esa zona o baja series; no rebajes todo lo demás.\n' +
-    '- La zona lesionada no se carga ni se «rehabilita» por tu cuenta: entrena lo demás y di qué tiene que validar su fisio o médico.\n' +
+    '- La zona lesionada no se carga ni se «rehabilita» por tu cuenta: entrena lo demás y di qué tiene que validar su fisio o médico. Tampoco metas ejercicios que se apoyen en ella o le hagan palanca aunque trabajen otro músculo (con la rodilla: nada de Copenhagen, nórdico, zancadas, sentadillas, saltos ni apoyos de rodilla).\n' +
     '- Solo ejercicios que pueda hacer en su sitio y con su material. Cargas en %1RM, RIR o RPE, nunca kilos inventados.';
   var MODO = {
     charla: 'ESTE TURNO ES CONVERSACIÓN. No ha pedido ninguna rutina. Contesta en 2-5 frases: conecta con lo que dice y, si te cuenta cómo se encuentra y no sabes por qué, NO adivines la causa ni la deduzcas de su ficha: dale algo sencillo que le sirva hoy y haz UNA sola pregunta corta para entenderlo (desde cuándo, cuándo lo nota…), que no esté ya contestada. Prohibido: rutinas, listas de ejercicios, series, calendario, formulario y el formato **PLAN**.',
