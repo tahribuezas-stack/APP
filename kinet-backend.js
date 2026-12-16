@@ -249,6 +249,22 @@
     return null;
   }
 
+  // Minutos de bono: este dispositivo solo informa de lo que ha GASTADO desde el último saldo que vio del servidor.
+  // Así una compra o la promo hechas mientras tanto (otra pestaña, otro móvil) no se pisan con el saldo antiguo.
+  // El saldo visto va con el id de la cuenta y sin prefijo kinet_: es de este navegador y no se sincroniza.
+  function bonusVisto(valor) {
+    const uid = localStorage.getItem('kinet_user_id') || '';
+    if (valor !== undefined) { originalSetItem.call(localStorage, 'kx_bonus_visto', uid + '|' + valor); return valor; }
+    const p = String(localStorage.getItem('kx_bonus_visto') || '').split('|');
+    return p[0] === uid ? parseFloat(p[1]) : NaN;
+  }
+  function bonusTrasGasto(server) {
+    const local = parseFloat(localStorage.getItem('kinet_bonus_video_mins'));
+    const seen = bonusVisto();
+    const gastado = isNaN(seen) || isNaN(local) ? 0 : Math.max(0, seen - local);
+    return Math.max(0, +(server - gastado).toFixed(1));
+  }
+
   // El plan, los minutos bonus y el rango de staff los decide SIEMPRE el servidor.
   async function syncPrivilegedFromServer() {
     try {
@@ -267,15 +283,12 @@
       else localStorage.removeItem('kinet_staff_admin_role');
 
       const server = Math.min(595, Math.max(0, parseFloat(row.bonus_video_mins) || 0));
-      const local = parseFloat(localStorage.getItem('kinet_bonus_video_mins'));
-      const seen = parseFloat(localStorage.getItem('kinet_bonus_server_seen'));
-      let next = server;
-      // Si el servidor no cambió desde la última sincronización y el usuario gastó minutos, se registra el gasto (solo puede bajar).
-      if (!isNaN(seen) && seen === server && !isNaN(local) && local < server) {
-        try { await supabaseRestRequest(`profiles?id=eq.${encodeURIComponent(uid)}`, 'PATCH', { bonus_video_mins: local }); next = local; } catch (e) {}
+      let next = bonusTrasGasto(server);
+      if (next < server) {
+        try { await supabaseRestRequest(`profiles?id=eq.${encodeURIComponent(uid)}`, 'PATCH', { bonus_video_mins: next }); } catch (e) { return { tier, bonus: next }; }
       }
       originalSetItem.call(localStorage, 'kinet_bonus_video_mins', String(next));
-      originalSetItem.call(localStorage, 'kinet_bonus_server_seen', String(next));
+      bonusVisto(next);
       if (prevTier !== tier && sessionStorage.getItem('kinet_tier_reloaded') !== tier) {
         sessionStorage.setItem('kinet_tier_reloaded', tier);
         keepIntroAcrossReload();
@@ -457,9 +470,42 @@
       setTimeout(async function () {
         if (localSignOut || onPublicPage() || !isStrictlyAuthenticatedUser()) return;
         const st = await sessionState(8000);
-        if (st.state === 'ended') showSessionEnded();
+        if (st.state !== 'ended') return;
+        if (await limpiarSiCuentaBorrada()) return;
+        showSessionEnded();
       }, 1200);
     }
+  }
+  // Cuenta eliminada (desde aquí o desde otro dispositivo): se limpia este navegador del todo. Se conserva solo el idioma.
+  let cuentaBorrada = false, borradaComprobada = false;
+  function wipeDeletedAccount(donde) {
+    cuentaBorrada = true;
+    if (syncTimeout) { clearTimeout(syncTimeout); syncTimeout = null; }
+    try {
+      const idioma = {}; ['kinet_lang', 'kx_lang'].forEach((k) => { const v = localStorage.getItem(k); if (v) idioma[k] = v; });
+      localStorage.clear();
+      sessionStorage.clear();
+      Object.keys(idioma).forEach((k) => originalSetItem.call(localStorage, k, idioma[k]));
+    } catch (e) {}
+    location.replace('login.html?deleted=' + donde);
+  }
+  // Solo si este navegador ya se había sincronizado con esa cuenta y el servidor confirma que ya no existe. Sin red o con error: no se toca nada.
+  async function cuentaYaNoExiste(uid) {
+    try {
+      if (!/^[0-9a-f-]{36}$/i.test(uid || '')) return false;
+      const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/kinet_cuenta_borrada', {
+        method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: uid })
+      });
+      return res.ok && (await res.json()) === true;
+    } catch (e) { return false; }
+  }
+  async function limpiarSiCuentaBorrada() {
+    if (cuentaBorrada) return true;
+    if (borradaComprobada || !localStorage.getItem('kinet_sync_seen')) return false;
+    borradaComprobada = true;
+    if (!(await cuentaYaNoExiste(localStorage.getItem('kinet_user_id')))) return false;
+    wipeDeletedAccount('otro');
+    return true;
   }
   function loginUrlBack() {
     const here = (location.pathname.split('/').pop() || 'app.html') + location.search;
@@ -521,7 +567,7 @@
   const SYNC_SKIP = {
     kinet_sb_key: 1, kinet_saved_posts: 1, kinet_is_guest: 1, kinet_guest_session: 1, kinet_auth_session_token: 1,
     kinet_staff_admin_role: 1, kinet_device_id: 1, kinet_sync_base: 1, kinet_sync_seen: 1, kinet_sync_writer: 1,
-    kinet_account_tier: 1, kinet_is_pro: 1, kinet_ct_inflight: 1,   // plan: lo decide solo el servidor
+    kinet_account_tier: 1, kinet_is_pro: 1, kinet_bonus_video_mins: 1, kinet_bonus_server_seen: 1, kinet_ct_inflight: 1,   // plan y minutos de bono: lo decide solo el servidor
     // Claves de API y tokens personales: se quedan SOLO en este dispositivo (nunca viajan a la nube)
     kinet_gemini_api_key: 1, kinet_groq_api_key: 1, kinet_ai_api_key: 1, kinet_spotify_access_token: 1, kinet_spotify_refresh_token: 1,
     // Mensajes de un solo uso entre pantallas: NUNCA deben viajar a la nube (si no, al recargar se repiten)
@@ -654,7 +700,7 @@
       if (!uid || uid.length < 16) return;
       const rows = await supabaseRestRequest(`profiles?id=eq.${encodeURIComponent(uid)}&select=updated_at,account_tier,writer:user_state->>kinet_sync_writer&limit=1`, 'GET');
       const r = Array.isArray(rows) && rows[0];
-      if (!r) return;
+      if (!r) { await limpiarSiCuentaBorrada(); return; }
       const localTier = (localStorage.getItem('kinet_account_tier') || 'free').toLowerCase();
       const srvTier = ['pro', 'club'].includes(String(r.account_tier).toLowerCase()) ? String(r.account_tier).toLowerCase() : 'free';
       if (localTier !== srvTier) { try { await syncPrivilegedFromServer(); } catch (e) {} }
@@ -698,7 +744,7 @@
   };
 
   function scheduleCloudSync() {
-    if (!initialCloudPullFinished || !isStrictlyAuthenticatedUser()) return;
+    if (cuentaBorrada || !initialCloudPullFinished || !isStrictlyAuthenticatedUser()) return;
     if (syncTimeout) clearTimeout(syncTimeout);
     syncTimeout = setTimeout(() => {
       KinetBackend.pushLocalStateToCloud();
@@ -908,8 +954,10 @@
       originalSetItem.call(localStorage, 'kinet_is_pro', (resolvedTier === 'pro' || resolvedTier === 'club') ? 'true' : 'false');
 
       if (typeof profileRow.bonus_video_mins === 'number' && !isNaN(profileRow.bonus_video_mins)) {
+        // Lo gastado aquí y aún sin subir se respeta; la diferencia con «seen» es lo que falta por informar
         const cappedBonus = Math.min(595, Math.max(0, profileRow.bonus_video_mins));
-        originalSetItem.call(localStorage, 'kinet_bonus_video_mins', String(cappedBonus));
+        originalSetItem.call(localStorage, 'kinet_bonus_video_mins', String(bonusTrasGasto(cappedBonus)));
+        bonusVisto(cappedBonus);
       }
       if (typeof profileRow.video_mins_used === 'number' && !isNaN(profileRow.video_mins_used)) {
         originalSetItem.call(localStorage, 'kinet_video_mins_used', String(Math.max(0, profileRow.video_mins_used)));
@@ -1643,7 +1691,8 @@
           else if (!wipeSuspect && localStorage.getItem(k) !== null) removedCleared.push(k);   // el campo existe y está vacío: lo vació el usuario
           else removedDropped.push(k);
         });
-        if (existingRow && !changed.length && !removedReal.length && !removedCleared.length && !removedDropped.length) return { ok: true, noChange: true };
+        const bonoGastado = !!existingRow && typeof existingRow.bonus_video_mins === 'number' && bonusTrasGasto(existingRow.bonus_video_mins) < existingRow.bonus_video_mins;
+        if (existingRow && !bonoGastado && !changed.length && !removedReal.length && !removedCleared.length && !removedDropped.length) return { ok: true, noChange: true };
         const has = (...ks) => !existingRow || ks.some((k) => changed.includes(k));
 
         const safeMergedState = { ...cloudPrevState };
@@ -1681,9 +1730,18 @@
         if (has('kinet_user_club')) payload.club = localStorage.getItem('kinet_user_club') || (existingRow && existingRow.club) || '';
         if (!existingRow) payload.account_tier = 'free';   // el plan real lo pone el servidor
         if (has('kinet_video_mins_used')) payload.video_mins_used = parseFloat(localStorage.getItem('kinet_video_mins_used') || '0');
-        if (has('kinet_bonus_video_mins')) payload.bonus_video_mins = parseFloat(localStorage.getItem('kinet_bonus_video_mins') || '0');
+        // Bonos: se parte del saldo del servidor leído ahora y se resta solo lo gastado aquí
+        let bonoNuevo = null;
+        if (existingRow && typeof existingRow.bonus_video_mins === 'number') {
+          const n = bonusTrasGasto(existingRow.bonus_video_mins);
+          if (n < existingRow.bonus_video_mins) { payload.bonus_video_mins = n; bonoNuevo = n; }
+        }
 
         const saved = await supabaseRestRequest('profiles', 'POST', payload, true);
+        if (bonoNuevo !== null) {
+          originalSetItem.call(localStorage, 'kinet_bonus_video_mins', String(bonoNuevo));
+          bonusVisto(bonoNuevo);
+        }
         // Actualizar la base solo con lo que se acaba de subir
         const nb = { ...(base || {}) };
         changed.forEach((k) => { nb[k] = nowHashes[k]; });
@@ -1726,6 +1784,7 @@
           try { const b = getSyncBase() || {}; if (Object.keys(after).some((k) => !(k in b))) scheduleCloudSync(); } catch (e) {}
           return rows[0];
         }
+        if (Array.isArray(rows) && await limpiarSiCuentaBorrada()) return null;
       } catch (e) {}
       initialCloudPullFinished = true;
       return null;
@@ -1911,6 +1970,56 @@
 
       pollFn();
       dmPollingInterval = setInterval(pollFn, intervalMs);
+    },
+
+    // Suscripción en Stripe: accion = 'status' | 'cancel' | 'resume'. Devuelve { ok, subs, renueva, hasta, tier } o { ok:false, error }.
+    async subscription(accion) {
+      const st = await sessionState(8000);
+      if (st.state !== 'ok') return { ok: false, error: st.state === 'ended' ? 'sin-sesion' : 'red' };
+      const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 45000);
+      try {
+        const token = (await getAccessToken()) || st.session.access_token;
+        const res = await fetch(SUPABASE_URL + '/functions/v1/manage-subscription', {
+          method: 'POST', signal: ctl.signal,
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: accion })
+        });
+        const d = await res.json().catch(() => null);
+        return d && d.ok ? d : { ok: false, error: (d && d.error) || 'fallo' };
+      } catch (e) { return { ok: false, error: 'red' }; }
+      finally { clearTimeout(reloj); }
+    },
+
+    bonusVisto,
+    // ¿Le queda a esta cuenta la promo de bienvenida (x2 en la primera suscripción)? Sin respuesta segura = false
+    async promoX2() {
+      try { return isStrictlyAuthenticatedUser() && (await supabaseRestRequest('rpc/kinet_bono_disponible', 'POST', {})) === true; } catch (e) { return false; }
+    },
+
+    // Elimina la cuenta en el servidor (Stripe → vídeos → datos y acceso). Este navegador solo se limpia si el servidor lo confirma.
+    // Devuelve { ok } o { ok:false, error:'sin-sesion'|'cuenta-jefe'|'red'|'fallo', paso, subs }.
+    async deleteAccount() {
+      const st = await sessionState(8000);
+      if (st.state !== 'ok') return { ok: false, error: st.state === 'ended' ? 'sin-sesion' : 'red' };
+      const uid = st.session.user.id;
+      if (syncTimeout) { clearTimeout(syncTimeout); syncTimeout = null; }
+      let d = null;
+      const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 90000);
+      try {
+        const token = (await getAccessToken()) || st.session.access_token;
+        const res = await fetch(SUPABASE_URL + '/functions/v1/delete-account', {
+          method: 'POST', signal: ctl.signal,
+          headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: 'ELIMINAR' })
+        });
+        d = await res.json().catch(() => null);
+        if (!res.ok && !(d && d.error)) d = { error: 'fallo' };
+      } catch (e) { d = { error: 'red' }; }
+      clearTimeout(reloj);
+      // Si se perdió la respuesta, el borrado pudo terminar igualmente: se pregunta antes de dar un error
+      if (!(d && d.ok) && !(await cuentaYaNoExiste(uid))) return { ok: false, error: (d && d.error) || 'fallo', paso: d && d.paso, subs: (d && d.subs) || 0 };
+      wipeDeletedAccount('true');
+      return { ok: true };
     },
 
     async logoutUser() {

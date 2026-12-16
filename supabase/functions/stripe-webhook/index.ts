@@ -42,6 +42,23 @@ Deno.serve(async (req) => {
     const s = event.data.object as Stripe.Checkout.Session;
     const uid = s.client_reference_id;
     if (!uid || s.payment_status === "unpaid") return new Response("sin usuario", { status: 200 });
+    const subId = s.subscription ? String(s.subscription) : "";
+
+    // Cuenta eliminada con el pago a medias: se cancela la suscripción para que no se siga cobrando. La devolución la decide el jefe en Stripe.
+    const cuenta = await db.from("profiles").select("id").eq("id", uid).maybeSingle();
+    if (!cuenta.error && !cuenta.data) {
+      console.error(`PAGO SIN CUENTA: sesión ${s.id}. Revisar en Stripe si hay que devolverlo.`);
+      try { if (subId) await stripe.subscriptions.cancel(subId); }
+      catch (e) {
+        console.error("No se pudo cancelar:", (e as Error).message);
+        await db.from("stripe_events").delete().eq("id", event.id);   // para que Stripe lo reintente
+        return new Response("reintentar", { status: 500 });
+      }
+      return new Response("cuenta inexistente", { status: 200 });
+    }
+    // Etiqueta con la cuenta: al eliminarla se encuentran todas sus suscripciones, aunque cambie de cliente en Stripe
+    if (subId) { try { await stripe.subscriptions.update(subId, { metadata: { kinet_uid: uid } }); } catch (e) { console.error("Etiqueta de suscripción:", (e as Error).message); } }
+
     const items = await stripe.checkout.sessions.listLineItems(s.id);
     const priceIds = items.data.map((i) => i.price?.id).filter(Boolean) as string[];
     const bonusMap = JSON.parse(Deno.env.get("BONUS_PRICES") || "{}");
@@ -53,6 +70,16 @@ Deno.serve(async (req) => {
     if (priceIds.some((p) => clubIds.includes(p))) patch.account_tier = "club";
     else if (priceIds.some((p) => proIds.includes(p))) patch.account_tier = "pro";
 
+    // Promo de bienvenida (SQL 27): la primera suscripción pagada de la cuenta duplica sus minutos de bono. La base impide repetirla.
+    if (patch.account_tier && s.payment_status === "paid") {
+      const x2 = await db.rpc("kinet_bono_bienvenida", { p_uid: uid });
+      if (x2.error) {
+        console.error("Promo de bienvenida:", x2.error.message);
+        await db.from("stripe_events").delete().eq("id", event.id);   // para que Stripe lo reintente
+        return new Response("reintentar", { status: 500 });
+      }
+    }
+
     const mins = priceIds.reduce((t, p) => t + (Number(bonusMap[p]) || 0), 0);
     if (mins > 0) {
       const { data } = await db.from("profiles").select("bonus_video_mins").eq("id", uid).single();
@@ -63,7 +90,24 @@ Deno.serve(async (req) => {
 
   if (event.type === "customer.subscription.deleted") {
     const sub = event.data.object as Stripe.Subscription;
-    await db.from("profiles").update({ account_tier: "free", updated_at: new Date().toISOString() }).eq("stripe_customer_id", String(sub.customer));
+    const uid = sub.metadata?.kinet_uid;
+    // Si le queda otra suscripción en vigor (p. ej. subió de Pro a Club), no se le quita el plan
+    let otra = false;
+    try {
+      const viva = (s: Stripe.Subscription) => s.id !== sub.id && (s.status === "active" || s.status === "trialing");
+      otra = (await stripe.subscriptions.list({ customer: String(sub.customer), limit: 100 })).data.some(viva) ||
+        (!!uid && (await stripe.subscriptions.search({ query: `metadata['kinet_uid']:'${uid}'`, limit: 100 })).data.some(viva));
+    } catch (e) { console.error("Otras suscripciones:", (e as Error).message); }
+    if (!otra) {
+      // Por cuenta si la suscripción lleva la etiqueta (el cliente guardado puede ser el de una compra posterior); si no, por cliente
+      const q = db.from("profiles").update({ account_tier: "free", updated_at: new Date().toISOString() });
+      const r = await (uid ? q.eq("id", uid) : q.eq("stripe_customer_id", String(sub.customer)));
+      if (r.error) {
+        console.error("No se pudo pasar a gratis:", r.error.message);
+        await db.from("stripe_events").delete().eq("id", event.id);   // para que Stripe lo reintente
+        return new Response("reintentar", { status: 500 });
+      }
+    }
   }
   return new Response("ok", { status: 200 });
 });
