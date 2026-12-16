@@ -30,17 +30,12 @@
   function quita(m) { m.classList.remove('on'); m.setAttribute('aria-hidden', 'true'); setTimeout(function () { m.remove(); }, 220); }
 
   /* ================= D3 · la IA está pensando ================= */
-  var TRAZOS = ['M2 2v20', 'M15 2L3 12.5M6.5 9.5L16 22', 'M25 2v20', 'M34 22V2l14 20V2', 'M71 2H57v20h14M57 12h11.5', 'M78 2h17M86.5 2v20'], LETRA = [0, 0, 1, 2, 3, 4];
-  function rotulo() {
-    var g = function (c, run) { return '<g class="' + c + (run ? ' run' : '') + '">' + TRAZOS.map(function (d, i) { return '<path pathLength="1" style="--i:' + (LETRA[i] + (i === 1 ? .5 : 0)) + '" d="' + d + '"/>'; }).join('') + '</g>'; };
-    return '<svg class="kn-neon" viewBox="0 0 97 24" aria-hidden="true">' + g('off') + g('glow', 1) + g('on', 1) + g('core', 1) + '</svg>';
-  }
   function pensando() {
     var el = document.createElement('div'); el.id = 'kinet-ai-eta-indicator'; el.className = 'kn-think'; el.setAttribute('role', 'status');
     var fijo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.innerHTML = rotulo() + '<span class="kn-think-t">' + (fijo ? 'Pensando…' : '') + '</span>';
+    el.innerHTML = '<span class="kn-des" aria-hidden="true">KINET</span>' + '<span class="kn-think-t">' + (fijo ? 'Pensando…' : '') + '</span>';
     el.setAttribute('aria-label', 'La IA está pensando');
-    el.__t = setTimeout(function () { var t = el.querySelector('.kn-think-t'); if (t) t.textContent = 'Sigo con ello. Una rutina entera tarda un poco más.'; }, 9000);
+    el.__t = setTimeout(function () { var t = el.querySelector('.kn-think-t'); if (t) t.textContent = 'Sigo con ello.'; }, 9000);
     return el;
   }
 

@@ -65,9 +65,37 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
-    #auth-morph-stage {
-      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      overflow: hidden;
+    /* Tarjeta de acceso (fila 37, E): la tarjeta nunca pasa de la pantalla; si el formulario no cabe se desplaza solo la parte central.
+       «Entrar como Invitado» y los enlaces van fijos abajo, siempre a la vista. La altura que se anima es la de la TARJETA: antes se animaba
+       la del formulario, la tarjeta llegaba a su tope en los primeros fotogramas y parecía crecer de golpe. */
+    #auth-card { max-height: 94vh; max-height: 94dvh; }
+    #auth-panel { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; box-sizing: border-box; padding: 26px 32px 18px; }
+    #auth-scroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px 2px; }
+    #auth-scroll.hay-mas { -webkit-mask: linear-gradient(#000 calc(100% - 34px), transparent); mask: linear-gradient(#000 calc(100% - 34px), transparent); }
+    #auth-foot { flex: 0 0 auto; padding-top: 10px; }
+    #auth-card.morph { overflow: hidden; transition: height .42s cubic-bezier(.2, .7, .25, 1); will-change: height; }
+    .auth-entra { animation: authEntra .36s ease-out both; }
+    @keyframes authEntra { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { #auth-card.morph { transition: none; } .auth-entra { animation: none; } }
+    @media (max-width: 767px) {
+      #auth-brand { flex: 0 0 auto; padding: 16px 20px !important; }
+      #auth-brand .auth-nota { display: none; }
+      #auth-brand > div:first-child { display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
+      #auth-brand > div:first-child > * { margin-top: 0 !important; }
+      #auth-panel { padding: 16px 20px 12px; }
+    }
+    /* portátiles: Crear cuenta entra entera en 768 px de alto */
+    @media (min-width: 768px) and (max-height: 880px) {
+      #auth-panel { padding: 20px 32px 12px; }
+      #auth-scroll > * + * { margin-top: 9px !important; }
+      #container-register form > * + * { margin-top: 7px !important; }
+      #container-register .grid { row-gap: 7px !important; }
+      #container-register label.block { margin-bottom: 2px !important; }
+      #container-register input.w-full { padding-top: 5px !important; padding-bottom: 5px !important; }
+      #reg-consents { padding: 8px 11px !important; }
+      #reg-consents > * + * { margin-top: 4px !important; }
+      #reg-consents label { font-size: 10.5px; line-height: 1.3; }
+      #auth-foot { padding-top: 8px; } #auth-foot > * + * { margin-top: 5px; }
     }
     .pass-eye-btn {
       position: absolute;
@@ -95,10 +123,10 @@
 </head>
 <body class="bg-cyber-pattern text-slate-100 font-sans min-h-screen flex items-center justify-center p-3 md:p-6">
 
-  <div class="relative w-full md:max-w-4xl max-h-[94vh] card-liquid-transition bg-[#0A0C0E] rounded-[28px] border border-kinet-titanium-border shadow-[0_0_60px_rgba(0,0,0,0.9)] flex flex-col md:flex-row overflow-hidden">
+  <div id="auth-card" class="relative w-full md:max-w-4xl card-liquid-transition bg-[#0A0C0E] rounded-[28px] border border-kinet-titanium-border shadow-[0_0_60px_rgba(0,0,0,0.9)] flex flex-col md:flex-row overflow-hidden">
     
     <!-- PANEL IZQUIERDO: BRANDING & SECURITY INFO -->
-    <div class="w-full md:w-5/12 bg-gradient-to-b from-[#11151B] to-[#0A0C0E] p-6 md:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-800/80">
+    <div id="auth-brand" class="w-full md:w-5/12 bg-gradient-to-b from-[#11151B] to-[#0A0C0E] p-6 md:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-800/80">
       
       <div class="space-y-6">
         <div>
@@ -126,7 +154,7 @@
         </div>
       </div>
 
-      <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center space-x-3 mt-6">
+      <div class="auth-nota p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center space-x-3 mt-6">
         <i data-lucide="shield-check" class="w-4 h-4 text-kinet-neon shrink-0"></i>
         <div>
           <p class="text-[10px] font-bold text-slate-200">Acceso con Google, contraseña o código por email</p>
@@ -137,9 +165,9 @@
     </div>
 
     <!-- PANEL DERECHO: INTERFAZ DINÁMICA DE AUTENTICACIÓN -->
-    <div class="w-full md:w-7/12 p-6 md:p-8 flex flex-col justify-between overflow-y-auto max-h-[88vh]">
+    <div id="auth-panel" class="w-full md:w-7/12">
       
-      <div class="space-y-3.5">
+      <div id="auth-scroll" class="space-y-3.5">
 
         <!-- AVISO OPCIONAL SI YA HAY UNA SESIÓN ABIERTA EN ESTE NAVEGADOR -->
         <div id="existing-session-banner" class="hidden bg-emerald-950/40 border border-kinet-neon/50 rounded-xl p-2.5 flex items-center justify-between gap-2">
@@ -325,18 +353,17 @@
 
         </div>
 
+      </div>
+
+      <div id="auth-foot">
         <!-- MODO INVITADO CON TEXTO LIMPIO SIN PARÉNTESIS -->
-        <div class="pt-1">
+        <div>
           <button type="button" onclick="goToGuest()" class="w-full glass-card p-2 rounded-xl border-slate-800 hover:border-slate-600 transition text-center flex items-center justify-center space-x-2">
             <i data-lucide="ghost" class="w-3.5 h-3.5 text-amber-400"></i>
             <span class="text-xs font-bold text-slate-300">Entrar como Invitado</span>
           </button>
         </div>
-
-      </div>
-
-      <div class="pt-2 text-center">
-        <p class="text-[9px] text-slate-500 font-mono">KINET OS · <a href="privacidad.html" class="underline">Privacidad</a> · <a href="condiciones.html" class="underline">Condiciones</a></p>
+        <p class="pt-2 text-center text-[9px] text-slate-500 font-mono">KINET OS · <a href="privacidad.html" class="underline">Privacidad</a> · <a href="condiciones.html" class="underline">Condiciones</a></p>
       </div>
 
     </div>
@@ -430,32 +457,29 @@
       try { if (window.lucide) lucide.createIcons(); } catch (e) {}
     }
 
+    // Cambia el contenido y anima la altura de la tarjeta en los dos sentidos (crece y se encoge); lo nuevo entra con un fundido
     function animateAuthStageHeight(callback) {
-      const stage = document.getElementById('auth-morph-stage');
+      const card = document.getElementById('auth-card'), scroll = document.getElementById('auth-scroll'), stage = document.getElementById('auth-morph-stage');
       const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!stage || reduce) {
-        if (stage) { clearTimeout(stage._t); stage.style.height = ''; }
-        callback();
-        return;
-      }
-      // Altura real de partida (también a mitad de otra animación)
-      const startH = stage.getBoundingClientRect().height;
+      const startH = card.getBoundingClientRect().height;   // también a mitad de otra animación
+      clearTimeout(card._t);
+      card.classList.remove('morph'); card.style.height = '';
       callback();
-      // Medir la altura final con el contenido nuevo (sirve al crecer y al encoger)
-      clearTimeout(stage._t);
-      if (stage._end) stage.removeEventListener('transitionend', stage._end);
-      stage.style.height = 'auto';
-      const targetH = stage.getBoundingClientRect().height;
-      stage.style.height = `${startH}px`;
-      void stage.offsetHeight;
-      if (Math.abs(targetH - startH) < 1) { stage.style.height = ''; return; }
-      stage.style.height = `${targetH}px`;
-      const done = () => { stage.style.height = ''; stage.removeEventListener('transitionend', onEnd); };
-      const onEnd = (e) => { if (e.target === stage && e.propertyName === 'height') { clearTimeout(stage._t); done(); } };
-      stage._end = onEnd;
-      stage.addEventListener('transitionend', onEnd);
-      stage._t = setTimeout(done, 650);
+      scroll.scrollTop = 0; authHayMas();
+      if (reduce) return;
+      const targetH = card.getBoundingClientRect().height;   // ya con el tope de la pantalla
+      stage.classList.remove('auth-entra'); void stage.offsetWidth; stage.classList.add('auth-entra');
+      if (Math.abs(targetH - startH) < 1) return;
+      card.style.height = startH + 'px';
+      void card.offsetHeight;
+      card.classList.add('morph');
+      card.style.height = targetH + 'px';
+      card._t = setTimeout(() => { card.classList.remove('morph'); card.style.height = ''; authHayMas(); }, 450);
     }
+    // Si queda formulario por debajo, el borde inferior se difumina: así se ve que se puede desplazar
+    function authHayMas() { const s = document.getElementById('auth-scroll'); s.classList.toggle('hay-mas', s.scrollHeight - s.clientHeight - s.scrollTop > 6); }
+    document.getElementById('auth-scroll').addEventListener('scroll', authHayMas, { passive: true });
+    window.addEventListener('resize', authHayMas); window.addEventListener('load', authHayMas);
 
     function switchMainTab(tab) {
       animateAuthStageHeight(() => {

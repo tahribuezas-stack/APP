@@ -1176,8 +1176,8 @@
 /* con una imagen adjunta, el cuadro no pisa su vista previa */
 .chat-image-preview-bar.visible + .chat-input-bar { margin-top: 0 !important; padding-top: 8px !important; }
 </style>
-<link rel="stylesheet" href="kinet-chat-ia.css?v=2">
-<script src="kinet-chat-ia.js?v=3"></script>
+<link rel="stylesheet" href="kinet-chat-ia.css?v=3">
+<script src="kinet-chat-ia.js?v=4"></script>
 <style id="kx-chat-ia">
 /* Chat de los especialistas y Sala de Juntas · 16 dic 2026 (D4, D5, D6 y arreglos) */
 /* D5 · la caja de mensajes solo se mueve en vertical. Con «overflow-y: auto», el navegador le ponía también scroll lateral, y cada
@@ -1228,7 +1228,7 @@
   .chat-input-bar .kx-composer .send-btn::before, .chat-input-bar .kx-composer .upload-img-btn.kx-plus::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
 }
 </style>
-<script defer src="kinet-mobile.js?v=51"></script>
+<script defer src="kinet-mobile.js?v=52"></script>
     <script defer src="kinet-housekeeping.js?v=44"></script>
 <link rel="stylesheet" href="/kinet-pulido-app.css?v=7">
 <link rel="stylesheet" href="/kinet-isla.css?v=4">
@@ -1403,13 +1403,15 @@
                                     <span id="active-chat-status" style="font-family:'JetBrains Mono',monospace; font-size:0.6rem; color:var(--role-color);">Sincronizado con tu deporte y perfil real</span>
                                 </div>
                             </div>
+                            <button type="button" class="kx-prim" id="kx-prim" onclick="openRoutineTemplateModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M12 11v6M9 14h6"/></svg><span>Generar rutina</span></button>
                             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                <button type="button" class="btn-pdf-chat" id="btn-open-ai-key-modal" onclick="openAiEngineConfigModal()" title="Conectar API Key de Gemini / Groq / OpenAI">
-                                    🔑 Motor IA
+                                <button type="button" class="btn-pdf-chat kx-i-llave" id="btn-open-ai-key-modal" onclick="openAiEngineConfigModal()" title="Conectar API Key de Gemini / Groq / OpenAI">
+                                    Claves de IA (equipo)
                                 </button>
-                                <a href="ojeador-live.html" id="header-lab-shortcut" class="btn-pdf-chat kx-i-clip" style="text-decoration:none;display:none;">🎬 Subir Clip Vision Lab</a>
-                                <button type="button" class="btn-pdf-chat kx-i-plan" onclick="openRoutineTemplateModal()">📋 Generar Rutina / Plantilla</button>
-                                <button type="button" class="btn-pdf-chat kx-i-pdf" onclick="downloadChatReportPDF()">📄 Exportar Informe PDF</button>
+                                <a href="ojeador-live.html" id="header-lab-shortcut" class="btn-pdf-chat kx-i-clip" style="text-decoration:none;display:none;">Analizar un vídeo</a>
+                                <button type="button" class="btn-pdf-chat kx-i-plan" id="kx-prim-menu" onclick="openRoutineTemplateModal()">Generar rutina o plantilla</button>
+                                <button type="button" class="btn-pdf-chat kx-i-idea" id="kx-ideas" onclick="kxIdeas()">Ver ideas para preguntar</button>
+                                <button type="button" class="btn-pdf-chat kx-i-pdf" onclick="downloadChatReportPDF()">Exportar informe PDF</button>
                                 <button type="button" class="btn-pdf-chat kx-reset-btn" id="kx-reset-btn" onclick="kxPedirReinicio()" title="Vaciar este chat"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Reiniciar chat</button>
                             </div>
                         </div>
@@ -1673,7 +1675,7 @@
                 pill.textContent = hasKey ? '● LLM LIVE ON' : '● IA ENTRENADA';
             }
             if (btn) {
-                btn.innerHTML = hasKey ? '🟢 IA Live: ON' : '🔑 Motor IA';
+                btn.textContent = 'Claves de IA (equipo)';
                 // La clave la gestiona el equipo: solo la ve y la usa la cuenta de jefe
                 const jefe = !!(window.KinetAPIs && KinetAPIs.jefeEnEsteNavegador && KinetAPIs.jefeEnEsteNavegador());
                 btn.style.display = jefe ? '' : 'none';
@@ -2525,6 +2527,26 @@
             document.getElementById('chat-wrapper').classList.remove('mobile-chat-active');
         }
 
+        // Cabecera del chat: una frase corta, la acción principal a la vista y el resto en «···»
+        function kxSubtitulo(chat) {
+            if (currentChatKey === 'group') return (window.innerWidth <= 850 ? activeRoleKey === 'scout' ? 'IA para dudas rápidas, no informes' : activeRoleKey === 'staff' ? 'IA para dudas rápidas, no planes' : 'IA para dudas rápidas, no rutinas' : '') || 'IA para dudas rápidas. ' + (activeRoleKey === 'scout' ? 'Los informes, con cada especialista.' : activeRoleKey === 'staff' ? 'Los planes, con cada especialista.' : 'Las rutinas, con cada especialista.');
+            if (activeRoleKey !== 'athlete') return 'IA · ' + String(chat.status || '').replace(/&/g, 'y');
+            return { fisico_nutri: 'IA de fuerza, molestias y comida', psicologia: 'IA de concentración y confianza', tecnico_video: 'IA de técnica, táctica y vídeo', agente_marketing: 'IA de ojeo, marcas y patrocinios' }[currentChatKey] || chat.status;
+        }
+        let kxIdeasAbiertas = false;
+        function kxCabecera(chat) {
+            const msgs = chat.messages || [], hay = msgs.some(m => m.incoming && isPlanLikeText(m.text)), habla = msgs.some(m => !m.incoming);
+            const plan = currentChatKey === 'psicologia' || currentChatKey === 'agente_marketing' ? 'plan' : 'rutina';
+            const b = document.getElementById('kx-prim'), t = hay ? 'Abrir plantilla' : 'Generar ' + plan;
+            b.querySelector('span').textContent = t; b.setAttribute('aria-label', t); b.hidden = currentChatKey === 'group';
+            document.getElementById('kx-prim-menu').textContent = hay ? 'Abrir la plantilla en PDF' : 'Generar ' + plan;
+            document.getElementById('kx-ideas').style.display = habla ? '' : 'none';
+            if (!habla) kxIdeasAbiertas = false;
+            document.getElementById('quick-prompts-container').classList.toggle('plegada', habla && !kxIdeasAbiertas);
+            document.getElementById('kx-ideas').textContent = kxIdeasAbiertas ? 'Ocultar las ideas' : 'Ver ideas para preguntar';
+        }
+        function kxIdeas() { kxIdeasAbiertas = !kxIdeasAbiertas; kxCabecera(activeChatsState[currentChatKey]); }
+
         function renderQuickPrompts() {
             const bar = document.getElementById('quick-prompts-container');
             if (!bar || !currentProfileCfg || !currentProfileCfg.prompts) return;
@@ -2782,8 +2804,9 @@
 
         function renderCurrentChat() {
             const chat = activeChatsState[currentChatKey];
-            document.getElementById('active-chat-title').textContent = chat.title;
-            document.getElementById('active-chat-status').textContent = chat.status;
+            document.getElementById('active-chat-title').textContent = window.innerWidth <= 850 ? (activeRoleKey === 'athlete' && { tecnico_video: 'Técnica y Vídeo', agente_marketing: 'Carrera y Marketing' }[currentChatKey] || kxNombreCorto(chat.title)) : String(chat.title || '').replace(/\s*\([^)]*\)\s*$/, '');
+            document.getElementById('active-chat-status').textContent = kxSubtitulo(chat);
+            kxCabecera(chat);
             document.getElementById('active-chat-icon').textContent = chat.icon;
 
             const labShortcut = document.getElementById('header-lab-shortcut');
@@ -2887,7 +2910,7 @@
         function kxPintarPauta() {
             const el = document.getElementById('kx-pauta'); if (!el) return;
             const grupo = currentChatKey === 'group';
-            el.hidden = !grupo;
+            el.hidden = true;   // la pauta va ahora en el subtítulo de la cabecera
             if (grupo) el.innerHTML = '<strong>Aquí, dudas rápidas.</strong> ' + (activeRoleKey === 'scout' ? 'Los informes completos, con cada especialista.' : activeRoleKey === 'staff' ? 'Las sesiones y los planes, con cada especialista.' : 'Las rutinas, con cada especialista.');
         }
 

@@ -107,7 +107,7 @@
       more = document.createElement('button'); more.type = 'button'; more.className = 'kx-chat-more'; more.setAttribute('aria-label', 'Más acciones'); more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false'); more.innerHTML = '<span aria-hidden="true"><i></i><i></i><i></i></span>';
       more.addEventListener('click', function () { acciones(!header.classList.contains('kx-actions-open')); });
       header.insertBefore(more, acc); acc.classList.add('kx-acc');
-      var mqChat = window.matchMedia('(max-width: 850px)'), modo = function () { acciones(false); acc.classList.toggle('kx-m', mqChat.matches); };
+      var mqChat = window.matchMedia('(max-width: 850px)'), modo = function () { acciones(false); acc.classList.add('kx-m'); };
       modo(); if (mqChat.addEventListener) mqChat.addEventListener('change', modo); else mqChat.addListener(modo);
       document.addEventListener('click', function (e) { if (!more.contains(e.target) && (e.target.closest('.btn-pdf-chat') || !acc.contains(e.target))) acciones(false); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && header.classList.contains('kx-actions-open')) acciones(false, true); });
