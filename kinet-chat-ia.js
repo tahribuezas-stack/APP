@@ -192,7 +192,7 @@
     function abre() {
       var m = act(), g = o.gratis(); pop = document.createElement('div'); pop.className = 'kx-m km-pop'; pop.setAttribute('role', 'radiogroup'); pop.setAttribute('aria-label', 'Motor de la IA');
       pop.innerHTML = '<div class="km-ops">' + Object.keys(MOT).map(function (k) { var l = k === 'potente' && g; return '<button type="button" class="km-op' + (l ? ' lock' : '') + '" role="radio" aria-checked="' + (k === m) + '" data-m="' + k + '"><span>' + MOT[k][0] + '<small>' + MOT[k][2] + '</small></span>' + (l ? '<em>' + I.candado + 'Pro</em>' : I.si) + '</button>'; }).join('') + '</div>' +
-        '<p class="km-foot">' + (g ? 'En el plan gratis contesta siempre el rápido.' : 'Si cuentas un dolor fuerte, contesta siempre el potente.') + '</p>';
+        '<p class="km-foot">' + (g ? 'En el plan gratis contesta el rápido. Con dolor o una lesión, los ejercicios los prepara el potente.' : 'Con dolor o una lesión contesta siempre el potente.') + '</p>';
       pop.addEventListener('click', function (e) { var x = e.target.closest('.km-op'); if (!x) return; var k = x.getAttribute('data-m'); if (k === 'potente' && o.gratis()) { cierra(); o.verPlanes(); return; } o.set(k); pinta();
         pop.querySelectorAll('.km-op').forEach(function (y) { y.setAttribute('aria-checked', String(y === x)); }); cierra(!/^(TEXTAREA|INPUT)$/.test((document.activeElement || {}).tagName)); });   // si se está escribiendo, el teclado no se cierra
       barra.appendChild(pop); bt.setAttribute('aria-expanded', 'true');

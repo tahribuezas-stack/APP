@@ -30,6 +30,9 @@ const PLANS: Record<string, Plan> = {
   pro:  { price: 11.99, daily: 12, lite: 28, community: 10, support: 15, tactical: 10, maxTokens: 2600, model: STRONG_MODEL, fallback: "gemini-3.5-flash-lite", cost: 0.0040 },
   club: { price: 39.99, daily: 35, lite: 65, community: 20, support: 30, tactical: 25, maxTokens: 3400, model: STRONG_MODEL, fallback: "gemini-3.5-flash-lite", cost: 0.0040 },
 };
+// Dolor o lesión: los ejercicios los hace siempre el motor potente. Gratis tiene 2 al día SOLO para eso, dentro de su mismo presupuesto mensual.
+// cost = estimación alta a propósito (una rutina entera con el precio de 2027): solo se concede si cabe en lo que queda de mes.
+const FREE_DOLOR = { daily: 2, cost: 0.016 };
 const LITE = { model: Deno.env.get("GEMINI_MODEL_LITE") ?? "gemini-3.1-flash-lite", fallback: "gemini-3.5-flash-lite", maxTokens: 1100, cost: 0.0012 };
 // Precios OFICIALES de Google (USD por millón de tokens; ai.google.dev/gemini-api/docs/pricing, mirados en nov-2026). [entrada, salida]
 // Si cambian, solo hay que editar esta tabla, o poner un secreto PRICE_<MODELO>_IN_USD / PRICE_<MODELO>_OUT_USD (guiones y puntos → _).
@@ -114,15 +117,22 @@ Deno.serve(async (req) => {
     // 4) Reserva atómica de consulta (límite diario + presupuesto mensual)
     //    Preguntas sencillas (la app manda motor "lite") y Sala de Juntas: motor BÁSICO. Si ya no le quedan consultas básicas, se usa una del potente.
     const wantsLite = kind === "chat" && (body.motor === "lite" || (agentId === "group" && body.motor !== "strong"));
+    const exige = kind === "chat" && !wantsJson && body.exigePotente === true;
+    const strong: Plan = exige && tier === "free" ? { ...PLANS.pro, daily: FREE_DOLOR.daily, cost: FREE_DOLOR.cost } : plan;
     const reserve = (daily: number) => db.rpc("kinet_ai_reserve", {
       p_user: uid, p_kind: kind === "chat" ? "chat" : kind,
       p_daily: daily, p_lite: plan.lite,
       p_aux: kind === "community" ? plan.community : kind === "support" ? plan.support : plan.tactical,
-      p_budget: budget, p_cost_strong: plan.cost * (imgPart ? 1.8 : 1), p_cost_lite: LITE.cost, p_bypass: bypass,
+      p_budget: budget, p_cost_strong: strong.cost * (imgPart ? 1.8 : 1), p_cost_lite: LITE.cost, p_bypass: bypass,
     });
-    let { data: rsv, error: rerr } = await reserve(wantsLite ? 0 : plan.daily);
+    let { data: rsv, error: rerr } = await reserve(wantsLite && !exige ? 0 : strong.daily);
     if (!rerr && wantsLite && rsv.engine === "denied" && plan.daily > 0) ({ data: rsv, error: rerr } = await reserve(plan.daily));
     if (rerr) return json({ error: "sin-tablas", detail: "Ejecuta supabase/05_ia_limites.sql" }, 500);
+    if (exige && rsv.engine !== "strong") {   // no queda potente: no se baja al rápido. Se devuelve la consulta y la app orienta sin ejercicios
+      if (rsv.engine === "lite") await db.rpc("kinet_ai_refund", { p_user: uid, p_kind: kind, p_engine: "lite", p_cost: rsv.cost });
+      const sinDia = Number(rsv.strong_used) >= strong.daily;
+      if (rsv.engine === "lite") return json({ sinPotente: sinDia ? "dia" : "mes" });
+    }
     if (rsv.engine === "denied") {
       const exhausted = rsv.budget_exhausted && tier !== "free";
       return json({
@@ -140,8 +150,8 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("GEMINI_API_KEY");
     const claudeKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!key && !claudeKey) throw new Error("falta clave de IA");
-    const lite = rsv.engine === "lite" || (wantsLite && bypass);   // al equipo (sin tope) también le responde el básico cuando toca
-    const cfg = lite ? LITE : plan;
+    const lite = rsv.engine === "lite" || (wantsLite && bypass && !exige);   // al equipo (sin tope) también le responde el básico cuando toca
+    const cfg = lite ? LITE : strong;
     // Un plan completo necesita ~3.000 tokens. Antes el básico lo cortaba en 1.650 y se volvía a pedir entero: se pagaba dos veces.
     const isPlan = kind === "chat" && !wantsJson && ["entrega", "ajuste"].includes(String(body.modo ?? ""));
     const maxTokens = Math.min(Number(body.maxTokens) || cfg.maxTokens, Math.max(Math.round(cfg.maxTokens * 1.5), isPlan ? 4000 : 0));
@@ -221,7 +231,7 @@ Deno.serve(async (req) => {
 
     let reply = "";
     // Cadena de modelos: el del plan, su respaldo y, como último recurso, otros modelos vigentes, para que un secreto con un nombre de modelo mal puesto no deje sin IA a nadie
-    for (const model of [...new Set([cfg.model, cfg.fallback, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"])]) {
+    for (const model of (exige ? [...new Set([cfg.model, GEM_STRONG])] : [...new Set([cfg.model, cfg.fallback, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"])])) {
       let out = await call(model, maxTokens);
       if (out.ok && out.truncated) { const again = await call(model, maxTokens * 2); if (again.ok && again.text) out = again; }  // si se corta, reintenta con más margen
       if (out.ok && out.text) { reply = out.truncated && !wantsJson ? trim(out.text) : out.text; break; }
@@ -232,6 +242,8 @@ Deno.serve(async (req) => {
       const real = usage.eur;
       try { await db.rpc("kinet_ai_settle", { p_user: uid, p_estimated: rsv.cost, p_actual: +real.toFixed(6), p_in: usage.inp, p_out: usage.out }); } catch (_) { /* nada */ }
     }
+    // Segunda petición de la app para corregir ejercicios: se apunta lo que ha costado, pero no gasta consulta
+    if (exige && body.correccion === true) { try { await db.rpc("kinet_ai_refund", { p_user: uid, p_kind: kind, p_engine: rsv.engine, p_cost: 0 }); } catch (_) { /* nada */ } }
     reserved = null;
     return json({
       reply, engine: lite ? "lite" : rsv.engine, remaining: { strong: Math.max(0, plan.daily - rsv.strong_used), total: Math.max(0, plan.daily + plan.lite - rsv.strong_used - rsv.lite_used), budgetExhausted: rsv.budget_exhausted },

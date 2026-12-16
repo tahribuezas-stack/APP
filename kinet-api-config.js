@@ -1640,7 +1640,8 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       if (t.local) return { ok: true, local: true, modo: t.modo, reply: t.local.text, handoff: t.local.handoff, remainingAfter: quota.chatRemaining, engine: 'app' };
 
       // Con señal de alarma siempre responde el potente, elija lo que elija el usuario
-      const pref = getMotor(), motor = t.modo === 'alerta' ? 'strong' : pref === 'rapido' ? 'lite' : pref === 'potente' ? 'strong' : t.motor;
+      // Con una zona dolorida, los ejercicios los hace siempre el potente: el servidor no puede bajar al rápido (exigePotente)
+      const pref = getMotor(), motor = t.modo === 'alerta' || t.dolor ? 'strong' : pref === 'rapido' ? 'lite' : pref === 'potente' ? 'strong' : t.motor;
       let slot = motor;
       if (consumeQuota) {
         slot = peekChatSlot(motor);
@@ -1651,7 +1652,19 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       const remainingAfter = Math.max(0, quota.chatRemaining - (consumeQuota ? 1 : 0));
       const bien = (texto, engine) => { const p = t.post(cleanAIReply(texto)); return { ok: true, modo: t.modo, faltan: t.faltan, reply: p.text, handoff: p.handoff || t.handoff || null, engine, motorPedido: motor, remainingAfter }; };
 
-      const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', { agentId, modo: t.modo, motor, systemPrompt: t.system, userMessage: t.user, imageDataUrl, chatHistory: t.history, maxTokens: t.maxTokens });
+      const pedir = (extra) => invokeSupabaseEdgeFunction('kinet-ai-chat', Object.assign({ agentId, modo: t.modo, motor, exigePotente: !!t.exigePotente, systemPrompt: t.system, userMessage: t.user, imageDataUrl, chatHistory: t.history, maxTokens: t.maxTokens }, extra || {}));
+      let edgeRes = await pedir();
+      if (edgeRes && edgeRes.sinPotente) {   // no queda motor potente: se orienta con el rápido, sin ejercicios, y se dice cuándo podrá tener la sesión
+        const cuando = edgeRes.sinPotente === 'mes' ? 'el día 1 del mes que viene' : 'a partir de las 00:00';
+        edgeRes = await pedir({ exigePotente: false, motor: 'lite', modo: 'consejo', systemPrompt: t.sinEjercicios, userMessage: String(userMessage || ''), maxTokens: 700 });
+        if (edgeRes && edgeRes.reply) edgeRes.reply = String(edgeRes.reply).split(/\*\*\s*PLAN\b/i)[0].trim() + `\n\nPara darte ejercicios con una zona dolorida uso el motor potente, y por ahora no te quedan consultas de ese motor. Pídemelo otra vez ${cuando} y te preparo la sesión.`;
+      } else if (edgeRes && edgeRes.reply && t.malos) {   // revisión de los ejercicios: si se ha colado más de uno, se pide otra vez (una sola, sin gastar consulta)
+        const m = t.malos(edgeRes.reply);
+        if (m.length > 1 || (m.length && t.modo !== 'entrega' && t.modo !== 'ajuste')) {
+          const otra = await pedir({ correccion: true, userMessage: t.user + '\n\n' + t.correccion(m) });
+          if (otra && otra.reply && t.malos(otra.reply).length < m.length) edgeRes = otra;
+        }
+      }
       if (edgeRes && edgeRes.edad) { if (consumeQuota) refundChatSlot(slot); return porEdad(edgeRes.edad); }
       if (edgeRes && edgeRes.limitReached) {
         if (consumeQuota) refundChatSlot(slot);
