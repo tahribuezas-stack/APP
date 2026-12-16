@@ -631,6 +631,48 @@
 - Recuérdale con naturalidad que consulte sus planes con su entrenador y su familia. No recopiles datos personales innecesarios (dirección, centro escolar, teléfono) ni propongas contactar con adultos desconocidos.`;
 
   // ==========================================================================
+  // 4b. IA SOLO PARA MAYORES DE 18 (condiciones de Google). Quien decide es el SERVIDOR (supabase/28_edad_ia.sql);
+  //     aquí se avisa antes de gastar tiempo, consultas o minutos, y se impide seguir por otra vía.
+  // ==========================================================================
+  const EDAD_TXT = {
+    menor: { titulo: 'Solo para mayores de 18 años', texto: 'Los especialistas, el análisis de vídeo y las imágenes usan inteligencia artificial y son solo para mayores de 18 años. El resto de KINET OS sigue disponible para ti.' },
+    'sin-fecha': { titulo: 'Falta tu fecha de nacimiento', texto: 'La inteligencia artificial de KINET OS es solo para mayores de 18 años. Para usarla necesitamos tu fecha de nacimiento.' }
+  };
+  function edadInfo(motivo) { const m = EDAD_TXT[motivo] ? motivo : 'sin-fecha'; return { motivo: m, titulo: EDAD_TXT[m].titulo, texto: EDAD_TXT[m].texto }; }
+  // Lo que ya se sabe en este dispositivo: null si no hay motivo para cortar (el servidor lo comprueba siempre)
+  function edadBloqueo() { return isMinorUser() ? edadInfo('menor') : null; }
+  function edadError(motivo) { const i = edadInfo(motivo), e = new Error(i.texto); e.edad = i.motivo; return e; }
+  let _edadAvisoAt = 0;
+  function avisarEdad(motivo) {
+    const i = edadInfo(motivo);
+    if (Date.now() - _edadAvisoAt < 4000) return; _edadAvisoAt = Date.now();
+    try {
+      const puerta = window.KinetMinors && KinetMinors.pedirFecha;
+      if (i.motivo === 'sin-fecha' && window.kinetPregunta) {
+        window.kinetPregunta(i.titulo, i.texto, { tag: 'IA · +18', tipo: 'info', ok: 'Poner mi fecha', cancelar: 'Ahora no' })
+          .then((si) => { if (si) { if (puerta) KinetMinors.pedirFecha(); else window.location.href = 'perfil.html'; } });
+      } else if (window.kinetAviso) window.kinetAviso(i.titulo, i.texto, { tag: 'IA · +18', tipo: 'info' });
+      else window.alert(i.texto);
+    } catch (e) {}
+  }
+  // Para las pantallas: si hay bloqueo, lo enseña y devuelve true
+  function frenarPorEdad() { const b = edadBloqueo(); if (b) avisarEdad(b.motivo); return !!b; }
+
+  // Clave propia en el navegador: SOLO la cuenta de jefe, con sesión.
+  function jefeEnEsteNavegador() {
+    try {
+      if ((localStorage.getItem('kinet_staff_admin_role') || '').toLowerCase().trim() !== 'superadmin') return false;
+      return !!(window.KinetBackend && KinetBackend.isGuest && !KinetBackend.isGuest());
+    } catch (e) { return false; }
+  }
+  async function exigirClavePropiaPermitida() {
+    const b = edadBloqueo(); if (b) throw edadError(b.motivo);
+    let ok = false;
+    if (jefeEnEsteNavegador()) { try { ok = (await KinetBackend.adminRpc('kinet_my_staff_role', {})) === 'superadmin'; } catch (e) {} }   // el rango lo confirma el servidor
+    if (!ok) throw new Error(serverAiErrorMessage());
+  }
+
+  // ==========================================================================
   // 5. GESTIÓN UNIFICADA DE CUOTAS, CONTADORES Y RENOVACIÓN MENSUAL
   // ==========================================================================
   function isStaffSandboxUser() {
@@ -1269,6 +1311,8 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       if (res.ok) return await res.json();
       // El servidor dice "límite alcanzado": se respeta (no se salta llamando directamente al proveedor)
       if (res.status === 429) { const j = await res.json().catch(() => ({})); return Object.assign({ limitReached: true }, j); }
+      // El servidor dice que no por la edad: se respeta siempre (nunca se sigue por otra vía)
+      if (res.status === 403) { const j = await res.clone().json().catch(() => ({})); if (j.error === 'edad') { avisarEdad(j.motivo); return { edad: edadInfo(j.motivo).motivo, texto: edadInfo(j.motivo).texto }; } }
       // Fallo del servidor (502 proveedor, 500 tablas…): se guarda el motivo para el equipo y se prueba el modo directo
       const ej = await res.json().catch(() => ({}));
       window.__kinetLastAiError = { status: res.status, code: ej.error || '', kind: ej.code || '', detail: ej.detail || '', fn: functionName, at: Date.now() };
@@ -1281,6 +1325,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
   }
 
   async function callDirectLLMProvider(opts) {
+    await exigirClavePropiaPermitida();
     const engine = _engineOverride || (getBudgetStatus().exhausted ? 'lite' : 'strong');
     _engineOverride = null;
     const out = await _callProviderRaw(opts, engine);
@@ -1570,6 +1615,9 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
     deductVideoMinutes,
     buildTrainingScienceBlock,
     isMinorUser,
+    frenarPorEdad,
+    edadBloqueo,
+    jefeEnEsteNavegador,
     gatherFullUserContextSnapshot,
 
     // ------------------------------------------------------------------------
@@ -1580,6 +1628,9 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
     async askSpecialistAI({ agentId = 'group', userMessage = '', imageDataUrl = null, chats = null, consumeQuota = true, forzarPlan = false, derivar = null }) {
       const quota = this.getQuotaStatus();
       const fallo = (codigo, texto, extra) => Object.assign({ ok: false, remainingAfter: quota.chatRemaining, error: { codigo, reintentar: codigo !== 'invitado', descontada: false }, reply: texto }, extra || {});
+      const _ed = edadBloqueo();
+      const porEdad = (motivo) => ({ ok: false, local: true, edad: motivo, remainingAfter: quota.chatRemaining, error: { codigo: 'edad', reintentar: false, descontada: false }, reply: edadInfo(motivo).texto });
+      if (_ed) { avisarEdad(_ed.motivo); return porEdad(_ed.motivo); }
       if (!window.KinetCerebro) return fallo('carga', 'Algo no salió bien: la página no ha terminado de cargar. Recárgala y vuelve a enviarlo; no se ha descontado ninguna consulta.');
       let menor = false; try { menor = isMinorUser(); } catch (e) {}
       const t = KinetCerebro.preparar({
@@ -1601,6 +1652,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       const bien = (texto, engine) => { const p = t.post(cleanAIReply(texto)); return { ok: true, modo: t.modo, faltan: t.faltan, reply: p.text, handoff: p.handoff || t.handoff || null, engine, motorPedido: motor, remainingAfter }; };
 
       const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', { agentId, modo: t.modo, motor, systemPrompt: t.system, userMessage: t.user, imageDataUrl, chatHistory: t.history, maxTokens: t.maxTokens });
+      if (edgeRes && edgeRes.edad) { if (consumeQuota) refundChatSlot(slot); return porEdad(edgeRes.edad); }
       if (edgeRes && edgeRes.limitReached) {
         if (consumeQuota) refundChatSlot(slot);
         return limitHit({ ok: false, limitReached: true, remainingAfter: 0, reply: edgeRes.reply || chatLimitMessage(quota) }, 'Consultas agotadas');
@@ -1626,12 +1678,14 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
     // Salida estructurada (JSON) para funciones de la app (p. ej. programar la semana). Gasta 1 consulta de chat.
     // ------------------------------------------------------------------------
     async askJSON({ systemPrompt = '', userPrompt = '', maxTokens = 1800, consumeQuota = true } = {}) {
+      const _ed = edadBloqueo(); if (_ed) { avisarEdad(_ed.motivo); return { ok: false, edad: _ed.motivo, error: _ed.texto }; }
       const quota = this.getQuotaStatus();
       let slot = 'strong';
       if (consumeQuota) { slot = peekChatSlot(); if (!slot) return { ok: false, limitReached: true, error: 'limit' }; }
       let txt = null;
       try {
         const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', { agentId: 'json', systemPrompt, userMessage: userPrompt, chatHistory: [], maxTokens });
+        if (edgeRes && edgeRes.edad) return { ok: false, edad: edgeRes.edad, error: edgeRes.texto };
         if (edgeRes && edgeRes.limitReached) return { ok: false, limitReached: true, error: 'limit' };
         if (edgeRes && edgeRes.reply) txt = edgeRes.reply;
       } catch (e) {}
@@ -1666,6 +1720,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
           reply: `Has usado tus **${limit} preguntas diarias** al asistente de la comunidad (${limits.tierName}). Se reinician a las 00:00h. Con **Pro** tienes ${PLAN_LIMITS.pro.dailyCommunityBotMessages} al día y con **Club & Scout** ${PLAN_LIMITS.club.dailyCommunityBotMessages}. Para tu caso personal, tu **Cuerpo Técnico IA** tiene su propio cupo.`
         }, 'Asistente de comunidad: cupo agotado');
       }
+      const _ed = edadBloqueo(); if (_ed) return { ok: false, edad: _ed.motivo, remaining: Math.max(0, limit - used), limit, reply: _ed.texto };
       const hist = (Array.isArray(history) ? history : []).slice(-6).map(m => ({
         role: m.role === 'user' ? 'user' : 'assistant',
         content: String(m.content || '').slice(0, 600)
@@ -1674,6 +1729,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       let reply = null;
       try {
         const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', { agentId: 'community', systemPrompt, userMessage: q, chatHistory: hist });
+        if (edgeRes && edgeRes.edad) return { ok: false, edad: edgeRes.edad, remaining: Math.max(0, limit - used), limit, reply: edgeRes.texto };
         if (edgeRes && edgeRes.limitReached) return { ok: false, limitReached: true, remaining: 0, reply: edgeRes.reply || 'Has alcanzado tu límite diario. Se reinicia a las 00:00 h.' };
         if (edgeRes && edgeRes.reply) reply = edgeRes.reply;
       } catch (e) { /* sin sesión o edge no disponible: se intenta la vía directa */ }
@@ -1695,6 +1751,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
     // ------------------------------------------------------------------------
     // Club & Scout: seguimiento de deportistas fuera de la app con información PÚBLICA y deportiva (búsqueda web de Gemini).
     async trackPublicAthlete({ name = '', sport = '', club = '', extra = '' } = {}) {
+      const _ed = edadBloqueo(); if (_ed) { avisarEdad(_ed.motivo); return { ok: false, edad: _ed.motivo, error: _ed.texto }; }
       const tier = getCurrentTier();
       if (tier !== 'club') return { ok: false, error: 'El seguimiento externo es una función del plan Club & Scout Pro.' };
       const n = String(name || '').trim().slice(0, 80);
@@ -1720,10 +1777,12 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
         return limitHit({ ok: false, limitReached: true, remaining: 0, limit, reply: `Has llegado al límite diario del asistente de soporte (${limit} mensajes). Se renueva a las 00:00 h, o escríbenos desde el formulario de **Contacto directo con Soporte**.` }, 'Soporte: cupo agotado');
       }
       const hist = (Array.isArray(history) ? history : []).slice(-6).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', content: String(m.content || '').slice(0, 500) }));
+      const _ed = edadBloqueo(); if (_ed) return { ok: false, edad: _ed.motivo, remaining: Math.max(0, limit - used), limit, error: _ed.texto, reply: '' };   // la página contesta con sus respuestas sin IA
       const systemPrompt = buildSupportBotPrompt();
       let reply = null;
       try {
         const edgeRes = await invokeSupabaseEdgeFunction('kinet-ai-chat', { agentId: 'support', systemPrompt, userMessage: q, chatHistory: hist });
+        if (edgeRes && edgeRes.edad) return { ok: false, edad: edgeRes.edad, remaining: Math.max(0, limit - used), limit, error: edgeRes.texto, reply: '' };
         if (edgeRes && edgeRes.limitReached) return { ok: false, limitReached: true, remaining: 0, reply: edgeRes.reply || 'Has alcanzado tu límite diario. Se reinicia a las 00:00 h.' };
         if (edgeRes && edgeRes.reply) reply = edgeRes.reply;
       } catch (e) { /* sin sesión / edge no disponible */ }
@@ -1745,7 +1804,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
       const limit = limits.dailyTacticalAI || 3;
       const used = getTacticalAIUsage();
       let hasKey = false;
-      try { hasKey = Boolean(hasAnyConfiguredApiKey() || String(DEFAULT_INSTALLED_API_KEY || '').trim()); } catch (e) {}
+      try { hasKey = Boolean(hasAnyConfiguredApiKey()); } catch (e) {}
       return { used, limit, remaining: Math.max(0, limit - used), hasKey };
     },
 
@@ -1753,6 +1812,7 @@ FORMATO: respuestas breves (máximo ~120 palabras salvo que pidan más), en text
     // IA TÁCTICA: genera jugadas / entrenamientos / planes de partido para la pizarra del Analizador 2
     // ------------------------------------------------------------------------
     async askTacticalAI(ctx = {}) {
+      const _ed = edadBloqueo(); if (_ed) { avisarEdad(_ed.motivo); return { ok: false, edad: _ed.motivo, error: _ed.texto }; }
       const limits = PLAN_LIMITS[getCurrentTier()] || PLAN_LIMITS.free;
       const limit = limits.dailyTacticalAI || 3;
       const used = getTacticalAIUsage();
@@ -1803,7 +1863,7 @@ PETICIÓN DEL USUARIO: ${String(c.request || '').slice(0, 500) || '(sin petició
     // ------------------------------------------------------------------------
     async extractOnboardingProfile({ role = 'athlete', sport = '', position = '', category = '', answers = [] } = {}) {
       try {
-        if (!hasAnyConfiguredApiKey() && !String(DEFAULT_INSTALLED_API_KEY || '').trim()) return null;
+        if (!hasAnyConfiguredApiKey()) return null;
         const today = getTodayLocalKey();
         if (localStorage.getItem('kinet_onb_llm_date') !== today) { localStorage.setItem('kinet_onb_llm_date', today); localStorage.setItem('kinet_onb_llm_n', '0'); }
         const n = parseInt(localStorage.getItem('kinet_onb_llm_n') || '0', 10) || 0;
@@ -1837,7 +1897,7 @@ Reglas: los días se codifican 0=domingo,1=lunes,2=martes,3=miércoles,4=jueves,
     // ------------------------------------------------------------------------
     async onboardingTurn({ role = 'athlete', sport = '', position = '', category = '', firstName = '', known = {}, history = [], lastUser = '', nextTopic = '', bankQuestion = '', closing = false } = {}) {
       try {
-        if (!hasAnyConfiguredApiKey() && !String(DEFAULT_INSTALLED_API_KEY || '').trim()) return null;
+        if (!hasAnyConfiguredApiKey()) return null;
         const today = getTodayLocalKey();
         if (localStorage.getItem('kinet_onb_turn_date') !== today) { localStorage.setItem('kinet_onb_turn_date', today); localStorage.setItem('kinet_onb_turn_n', '0'); }
         const n = parseInt(localStorage.getItem('kinet_onb_turn_n') || '0', 10) || 0;
@@ -1907,6 +1967,7 @@ Reglas: los días se codifican 0=domingo,1=lunes,2=martes,3=miércoles,4=jueves,
       const role = localStorage.getItem('kinet_active_role') || 'athlete';
       const schema = this.getSportSchema(sport);
 
+      const _ed = edadBloqueo(); if (_ed) { avisarEdad(_ed.motivo); return { ok: false, edad: _ed.motivo, error: _ed.texto }; }
       let extracted = { frames: [], durationSeconds: 0 };
       if (videoFileOrElement) {
         extracted = await extractVideoKeyframesBase64(videoFileOrElement, 6, 540, 0.68);
@@ -1943,6 +2004,7 @@ Devuelve ESTRICTAMENTE un JSON válido con esta estructura:
         framesBase64: extracted.frames
       });
 
+      if (edgeData && edgeData.edad) return { ok: false, edad: edgeData.edad, error: edgeData.texto };
       if (edgeData && edgeData.ok) {
         return { framesAnalyzed: extracted.frames.length, clipSeconds: extracted.durationSeconds, ...edgeData };
       }
@@ -2081,6 +2143,7 @@ Devuelve ESTRICTAMENTE JSON:
     // Imagen real con Gemini (modelos "Nano Banana"): genera desde texto o EDITA una foto del usuario.
     // Devuelve la imagen tal cual (sin textos ni rótulos encima). Cuenta 1 imagen del cupo diario y gasta presupuesto de IA.
     async studioImagine({ prompt = '', imageDataUrl = null, aspect = '1:1', style = '' } = {}) {
+      const _ed = edadBloqueo(); if (_ed) { avisarEdad(_ed.motivo); return { ok: false, edad: _ed.motivo, error: _ed.texto }; }
       const isEdit = !!imageDataUrl;
       const cost = isEdit ? AI_COST_EUR.imageEdit : AI_COST_EUR.image;
       const q = this.getQuotaStatus();
@@ -2089,6 +2152,7 @@ Devuelve ESTRICTAMENTE JSON:
       // 1) SERVIDOR (recomendado): la clave de Google vive en la Edge Function `kinet-image`, no en el navegador, y el servidor aplica el cupo y el presupuesto.
       try {
         const srv = await invokeSupabaseEdgeFunction('kinet-image', { prompt: String(prompt).trim().slice(0, 700), imageDataUrl: imageDataUrl || null, aspect, style });
+        if (srv && srv.edad) return { ok: false, edad: srv.edad, error: srv.texto };
         if (srv && srv.ok && srv.dataUrl) {
           incrementDailyImageUsage();
           addSpend(Math.max(cost, Number(srv.costEur) || 0));
@@ -2097,8 +2161,9 @@ Devuelve ESTRICTAMENTE JSON:
         if (srv && srv.limitReached) return limitHit({ ok: false, limitReached: true, error: srv.error || 'Has alcanzado tu límite de imágenes.' }, 'Imágenes de hoy agotadas');
         if (srv && srv.error && srv.error !== 'sin-sesion') window.__kinetLastAiError = { status: 502, code: srv.error, kind: srv.code || '', detail: srv.detail || '', fn: 'kinet-image', at: Date.now() };
       } catch (e) { /* si el servidor no responde, se prueba el modo directo (solo si hay clave) */ }
-      // 2) MODO DIRECTO (solo si hay una clave en este navegador: equipo o pruebas)
-      const key = (localStorage.getItem('kinet_gemini_api_key') || KINET_API_CONFIG.GEMINI_API_KEY || DEFAULT_INSTALLED_API_KEY || '').trim();
+      // 2) MODO DIRECTO (solo la cuenta de jefe con su clave en este navegador)
+      let directo = false; try { await exigirClavePropiaPermitida(); directo = true; } catch (e) {}
+      const key = !directo ? '' : (localStorage.getItem('kinet_gemini_api_key') || KINET_API_CONFIG.GEMINI_API_KEY || DEFAULT_INSTALLED_API_KEY || '').trim();
       if (!key) return { ok: false, error: isStaffSandboxUser() ? 'La función del servidor `kinet-image` no responde y no hay clave local. Despliégala (supabase functions deploy kinet-image) o pon una clave en el botón "API IA" del Cuerpo Técnico.' : 'La IA de imágenes no está disponible ahora mismo. Mientras tanto puedes usar los filtros gratis y las plantillas. Inténtalo más tarde.' };
 
       const clean = String(prompt).trim().slice(0, 700);
@@ -2157,6 +2222,7 @@ Devuelve ESTRICTAMENTE JSON:
 
     // La IA elige los mejores tramos de los clips del usuario según su petición (el montaje se hace en el navegador).
     async generateVideoEditPlan({ promptText = '', clips = [], targetSeconds = 30, sport = 'Fútbol', style = '', bpm = 0 }) {
+      const _ed = edadBloqueo(); if (_ed) throw edadError(_ed.motivo);
       if (!imageBudgetOk(AI_COST_EUR.videoPlan)) throw new Error('Has alcanzado el presupuesto de IA de este mes. Se renueva el día 1.');
       const imgs = [];
       const idx = [];
@@ -2187,6 +2253,7 @@ Devuelve ESTRICTAMENTE un JSON válido:
     // MOTOR 5: PASARELA STRIPE CHECKOUT (SUSCRIPCIONES Y BONOS PAY-AS-YOU-GO)
     // ------------------------------------------------------------------------
     async startStripeCheckout({ itemKey, currentTier }) {
+      if (isMinorUser()) { if (window.KinetMinors) KinetMinors.guardianPaymentGate(); return { ok: false, edad: 'menor', message: 'Las compras no están disponibles para menores de 18 años.' }; }
       const tier = currentTier || getCurrentTier();
       const userId = localStorage.getItem('kinet_user_id') || '';
       const userEmail = localStorage.getItem('kinet_user_email') || '';
@@ -2234,6 +2301,7 @@ Devuelve ESTRICTAMENTE un JSON válido:
     // Consume 1 mensaje del cupo diario de chat (igual que el resto de la IA).
     // ------------------------------------------------------------------------
     async generateLabPlan({ sport = 'Running', promptText = '', schemaHint = '', currentState = null }) {
+      const _ed = edadBloqueo(); if (_ed) { avisarEdad(_ed.motivo); return { ok: false, edad: _ed.motivo, error: _ed.texto }; }
       const quota = this.getQuotaStatus();
       const slot = peekChatSlot();
       if (!slot) {
@@ -2313,7 +2381,18 @@ Reglas: usa valores realistas para el deporte, no inventes datos personales del 
     }
   };
 
+  // Al entrar en una sección que funciona con IA, un menor lo sabe antes de escribir o subir nada (una vez por sesión y página)
+  function avisoEdadAlEntrar() {
+    const m = /(cuerpo-tecnico|media-studio|ojeador-live)/.exec(location.pathname);
+    if (!m || window.top !== window || !edadBloqueo()) return;
+    const k = 'kx_edad_' + m[1];
+    try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, '1'); } catch (e) {}
+    setTimeout(frenarPorEdad, 900);
+  }
+  if (document.readyState === 'complete') avisoEdadAlEntrar(); else window.addEventListener('load', avisoEdadAlEntrar);
+
   function hasAnyConfiguredApiKey() {
+    if (!jefeEnEsteNavegador() || isMinorUser()) return false;   // la clave propia solo vale para la cuenta de jefe
     const g = localStorage.getItem('kinet_gemini_api_key') || KINET_API_CONFIG.GEMINI_API_KEY || '';
     const q = localStorage.getItem('kinet_groq_api_key') || KINET_API_CONFIG.GROQ_API_KEY || '';
     const o = localStorage.getItem('kinet_ai_api_key') || KINET_API_CONFIG.OPENAI_API_KEY || '';
@@ -2322,6 +2401,7 @@ Reglas: usa valores realistas para el deporte, no inventes datos personales del 
 
   function injectQuickApiConfigWidget() {
     const chatHeader = document.querySelector('.chat-header-bar');
+    if (!jefeEnEsteNavegador()) return;
     if (!chatHeader || document.getElementById('kinet-api-key-quick-btn') || document.getElementById('btn-open-ai-key-modal')) return;
 
     const rightBtnsWrap = chatHeader.lastElementChild;

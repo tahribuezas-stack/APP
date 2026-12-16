@@ -141,6 +141,7 @@
 
   function friendlyError(res) {
     var e = String((res && res.error) || '');
+    if (res && res.edad) return e;   // IA solo +18
     if (/limit|límite|presupuesto|No hay clave/i.test(e) || (res && res.limitReached)) return e;
     if (/SAFETY|IMAGE_OTHER|PROHIBITED|blocked|bloque/i.test(e)) return 'La IA no ha podido crear esta imagen (puede incumplir sus normas de seguridad). Prueba con otra descripción.';
     if (/403|401|API key|clave|permission/i.test(e)) {
@@ -168,6 +169,7 @@
       var mod = KinetModeration.checkText(text);
       if (!mod.ok) { bubble('🚫 ' + esc(mod.message), true); return; }
     }
+    if (KinetAPIs.frenarPorEdad && KinetAPIs.frenarPorEdad()) { bubble(esc(KinetAPIs.edadBloqueo().texto), true); return; }
     var q = KinetAPIs.getQuotaStatus();
     if (q.imageRemaining <= 0) {
       bubble('Has usado tus <strong>' + q.imageLimit + ' imágenes</strong> de hoy en el ' + esc(q.tierName) + '. Se renuevan a las 00:00 h. Mientras tanto puedes aplicar los <strong>filtros gratuitos</strong> a cualquier imagen.', true);

@@ -17,8 +17,8 @@
        · cuenta privada, fuera de KINET Radar y sin ciudad ni club visibles;
        · sin uso de datos anonimizados ni publicidad personalizada;
        · sin mensajes directos de adultos (el servidor lo impide: supabase/04_menores.sql);
-       · pagos solo con autorización expresa del tutor;
-       · la IA no recomienda suplementos, cargas máximas ni control de peso.
+       · sin compras (provisional, pendiente de revisión legal);
+       · sin inteligencia artificial (la bloquea el servidor: supabase/28_edad_ia.sql).
      ------------------------------------------------------------------------------------------ */
   function g(k) { try { return ls.getItem(k) || ''; } catch (e) { return ''; } }
   function ageFrom(d) {
@@ -63,21 +63,17 @@
         (document.body || document.documentElement).appendChild(d);
       } catch (e) {}
     },
-    // Pago de un menor: solo con autorización expresa del tutor (Promise<boolean>)
+    // Compras de un menor: CERRADAS (decisión de Naim, 16-dic-2026). PROVISIONAL, pendiente de revisión legal: no es definitivo.
+    // Motivo: lo que se paga es sobre todo IA, y la IA es solo para mayores de 18.
     guardianPaymentGate: function () {
       return new Promise(function (resolve) {
         if (!Minors.isMinor()) return resolve(true);
-        var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;background:rgba(2,4,8,.78);padding:16px;font-family:Inter,system-ui,sans-serif';
-        d.innerHTML = '<div style="max-width:440px;width:100%;background:#0B0F16;border:1px solid #F59E0B;border-radius:16px;padding:18px;color:#E2E8F0">' +
-          '<div style="font:800 12px monospace;letter-spacing:.08em;color:#F59E0B;text-transform:uppercase;margin-bottom:8px">🛡️ Pago de un menor de edad</div>' +
-          '<p style="font-size:13px;line-height:1.5;margin:0 0 10px">Tienes menos de 18 años. Las suscripciones y bonos solo pueden contratarse con <strong>la autorización expresa de tu madre, padre o tutor legal y con su tarjeta</strong>.</p>' +
-          '<label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;line-height:1.4;cursor:pointer"><input type="checkbox" id="kg-ok" style="margin-top:2px"> <span>Soy el padre, madre o tutor legal y <strong>autorizo este pago</strong> con mi tarjeta.</span></label>' +
-          '<div style="display:flex;gap:8px;margin-top:14px"><button type="button" id="kg-no" style="flex:1;padding:10px;border-radius:10px;border:1px solid #334155;background:transparent;color:#E2E8F0;cursor:pointer">Cancelar</button><button type="button" id="kg-yes" style="flex:1;padding:10px;border-radius:10px;border:0;background:#F59E0B;color:#04060A;font-weight:800;cursor:pointer">Continuar</button></div></div>';
-        document.body.appendChild(d);
-        d.querySelector('#kg-no').onclick = function () { d.remove(); resolve(false); };
-        d.querySelector('#kg-yes').onclick = function () { if (!d.querySelector('#kg-ok').checked) return; d.remove(); resolve(true); };
+        Minors.notice('🛡️ Compras no disponibles', 'Por ahora, las suscripciones y los bonos son solo para mayores de 18 años, porque lo que incluyen usa sobre todo inteligencia artificial. El resto de KINET OS sigue disponible para ti.');
+        resolve(false);
       });
-    }
+    },
+    // Pantalla para poner la fecha de nacimiento (la pide la IA cuando la cuenta no la tiene)
+    pedirFecha: function () { openGate(); }
   };
   window.KinetMinors = Minors;
   try { Minors.enforce(); } catch (e) {}

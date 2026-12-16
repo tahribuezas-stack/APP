@@ -31,6 +31,11 @@ Deno.serve(async (req) => {
     if (!u?.user) return json({ error: "sin-sesion" }, 401);
     const uid = u.user.id;
 
+    // 1b) IA solo para mayores de 18 (condiciones de Google): se comprueba antes que el plan, el cupo y la IA, también para el equipo. SQL previo: supabase/28_edad_ia.sql
+    const { data: edad, error: eerr } = await db.rpc("kinet_ai_edad", { p_user: uid });
+    if (eerr || !edad) return json({ error: "edad-no-comprobada", code: "interno" }, 503);   // si no se puede saber la edad, no se pasa
+    if (edad !== "ok") return json({ error: "edad", motivo: edad === "menor" ? "menor" : "sin-fecha" }, 403);
+
     const { data: prof } = await db.from("profiles").select("account_tier, staff_role, bonus_video_mins").eq("id", uid).maybeSingle();
     const tier = (["free", "pro", "club"].includes(prof?.account_tier) ? prof!.account_tier : "free") as keyof typeof PLANS;
     const plan = PLANS[tier];
