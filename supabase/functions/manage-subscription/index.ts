@@ -1,7 +1,11 @@
-// KINET OS · Ver, cancelar o reanudar la suscripción.  POST { action: "status" | "cancel" | "resume" } con la sesión de la persona.
+// KINET OS · Ver, cancelar, reanudar o cambiar la suscripción.  POST { action: "status" | "cancel" | "resume" | "change" | "undo" } con la sesión de la persona.
 // «cancel» quita la RENOVACIÓN en Stripe: el plan sigue hasta el final del periodo pagado (legal.html, «Planes y pagos») y entonces el webhook
 // lo pasa a gratis. Si el último cobro falló, no hay periodo pagado y se cancela al momento. Nunca devuelve dinero ni toca los minutos de bono.
-// Devuelve { subs, renueva, hasta (segundos o null), tier }.  Secreto: STRIPE_SECRET_KEY.
+// «change» { plan: "pro"|"club", ciclo: "month"|"year" } NO cobra ni cambia nada: dice qué toca hacer en `paso` y, si hace falta, da la página de Stripe:
+//   comprar (no tiene plan: enlace de pago normal) · cambiar (url: confirmar el cambio sobre la MISMA suscripción) · pagar (url: hay un cobro pendiente) ·
+//   pendiente (ya hay un cambio programado) · igual (ya tiene ese plan).  «undo» anula el cambio programado.
+// Los precios se buscan por lookup_key kinet_<plan>_<ciclo> y el portal por metadata kinet=cambio-plan: al pasar a cobros reales hay que crearlos igual.
+// Devuelve { subs, renueva, hasta (segundos o null), tier, plan, ciclo, cambio: { plan, ciclo, desde } | null }.  Secreto: STRIPE_SECRET_KEY.
 import Stripe from "https://esm.sh/stripe@14?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -41,6 +45,37 @@ async function suscripciones(stripe: Stripe, uid: string, customerId: string | n
 
 const pagada = (s: Stripe.Subscription) => s.status === "active" || s.status === "trialing";
 
+const ids = (...names: string[]) => names.flatMap((n) => clean(Deno.env.get(n)).split(",").map((x) => x.trim()).filter(Boolean));
+function planDePrecio(p?: Stripe.Price | null): "pro" | "club" | null {
+  const m = p?.metadata?.kinet_plan;
+  if (m === "pro" || m === "club") return m;
+  if (p?.id && ids("PRICE_CLUB", "PRICE_CLUB_YEAR").includes(p.id)) return "club";
+  if (p?.id && ids("PRICE_PRO", "PRICE_PRO_YEAR").includes(p.id)) return "pro";
+  return null;
+}
+const precioDe = (s: Stripe.Subscription) => s.items.data.map((i) => i.price).find((p) => planDePrecio(p)) ?? null;
+// La suscripción de plan que manda: la que se renueva y, si hay varias, la que acaba más tarde
+const principal = (subs: Stripe.Subscription[]) => subs.filter((s) => pagada(s) && precioDe(s))
+  .sort((a, b) => Number(a.cancel_at_period_end) - Number(b.cancel_at_period_end) || b.current_period_end - a.current_period_end)[0] ?? null;
+
+const idCal = (s: Stripe.Subscription) => s.schedule ? (typeof s.schedule === "string" ? s.schedule : s.schedule.id) : null;
+// Cambio programado (una bajada de plan espera al final del periodo pagado) o null
+async function cambioPendiente(stripe: Stripe, s: Stripe.Subscription | null) {
+  const cal = s && idCal(s);
+  if (!cal) return null;
+  const c = await stripe.subscriptionSchedules.retrieve(cal, { expand: ["phases.items.price"] });
+  const fase = c.phases.find((f) => f.start_date >= (c.current_phase?.end_date ?? Infinity));
+  const precio = fase?.items[0]?.price as Stripe.Price | undefined;
+  const plan = planDePrecio(precio);
+  return fase && plan ? { plan, ciclo: precio?.recurring?.interval ?? "month", desde: fase.start_date } : null;
+}
+// Con un cambio programado Stripe no deja cancelar ni cambiar: se quita el cambio y la suscripción sigue como estaba
+async function soltar(stripe: Stripe, s: Stripe.Subscription) {
+  const cal = idCal(s);
+  if (cal) await stripe.subscriptionSchedules.release(cal);
+  return cal ? { ...s, schedule: null } as Stripe.Subscription : s;
+}
+
 Deno.serve(async (req) => {
   const C = cors(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: C });
@@ -50,8 +85,9 @@ Deno.serve(async (req) => {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
     const { data: u } = await sb.auth.getUser();
     if (!u?.user) return json({ error: "sin-sesion" }, 401);
-    const action = String((await req.json().catch(() => ({})))?.action ?? "");
-    if (!["status", "cancel", "resume"].includes(action)) return json({ error: "accion" }, 400);
+    const body = await req.json().catch(() => ({}));
+    const action = String(body?.action ?? "");
+    if (!["status", "cancel", "resume", "change", "undo"].includes(action)) return json({ error: "accion" }, 400);
     const uid = u.user.id;
 
     const { data: p, error } = await db.from("profiles").select("stripe_customer_id, account_tier").eq("id", uid).maybeSingle();
@@ -66,7 +102,11 @@ Deno.serve(async (req) => {
       const quedan: Stripe.Subscription[] = [];
       for (const s of subs) {
         if (!pagada(s)) await stripe.subscriptions.cancel(s.id, { prorate: false, invoice_now: false });
-        else quedan.push(s.cancel_at_period_end ? s : await stripe.subscriptions.update(s.id, { cancel_at_period_end: true, metadata: { kinet_uid: uid } }));
+        else if (s.cancel_at_period_end) quedan.push(s);
+        else {
+          await soltar(stripe, s);
+          quedan.push(await stripe.subscriptions.update(s.id, { cancel_at_period_end: true, metadata: { kinet_uid: uid } }));
+        }
       }
       subs = quedan;
       if (!subs.length) {
@@ -84,9 +124,46 @@ Deno.serve(async (req) => {
         subs = subs.map((x) => (x.id === n.id ? n : x));
       }
     }
+    if (action === "undo") subs = await Promise.all(subs.map((s) => soltar(stripe, s)));
+
+    const actual = principal(subs), precio = actual && precioDe(actual);
+    const cambio = await cambioPendiente(stripe, actual);
+    let extra: Record<string, unknown> = {};
+    if (action === "change") {
+      const plan = String(body?.plan ?? ""), ciclo = String(body?.ciclo ?? "");
+      if (!["pro", "club"].includes(plan) || !["month", "year"].includes(ciclo)) return json({ error: "accion" }, 400);
+      const volver = `${C["Access-Control-Allow-Origin"]}/despacho.html`;
+      const debe = subs.find((s) => (s.status === "past_due" || s.status === "unpaid") && precioDe(s));
+      const portal = async (datos: Partial<Stripe.BillingPortal.SessionCreateParams> & { customer: string }) => {
+        const conf = (await stripe.billingPortal.configurations.list({ active: true, limit: 100 })).data.find((c) => c.metadata?.kinet === "cambio-plan");
+        if (!conf) throw new Error("Falta en Stripe la configuración del portal con metadata kinet=cambio-plan");
+        return (await stripe.billingPortal.sessions.create({ configuration: conf.id, locale: "es", return_url: volver, ...datos })).url;
+      };
+      if (!actual) extra = debe ? { paso: "pagar", url: await portal({ customer: String(debe.customer) }) } : { paso: "comprar" };
+      else if (cambio) extra = { paso: "pendiente" };
+      else if (planDePrecio(precio) === plan && precio?.recurring?.interval === ciclo) extra = { paso: "igual" };
+      else {
+        if (actual.items.data.length !== 1) throw new Error(`La suscripción ${actual.id} tiene varios productos: cambiar a mano en Stripe`);
+        const nuevo = (await stripe.prices.list({ lookup_keys: [`kinet_${plan}_${ciclo}`], active: true, limit: 1 })).data[0];
+        if (!nuevo) throw new Error(`Falta en Stripe el precio con lookup_key kinet_${plan}_${ciclo}`);
+        // El webhook encuentra la cuenta por esta etiqueta cuando Stripe avisa del cambio
+        if (actual.metadata?.kinet_uid !== uid) await stripe.subscriptions.update(actual.id, { metadata: { kinet_uid: uid } });
+        extra = {
+          paso: "cambiar",
+          url: await portal({
+            customer: String(actual.customer),
+            flow_data: {
+              type: "subscription_update_confirm",
+              after_completion: { type: "redirect", redirect: { return_url: `${volver}?cambio=${plan}` } },
+              subscription_update_confirm: { subscription: actual.id, items: [{ id: actual.items.data[0].id, price: nuevo.id, quantity: 1 }] },
+            },
+          }),
+        };
+      }
+    }
     const vivas = subs.filter(pagada);
     return json({
-      ok: true, tier, subs: subs.length,
+      ok: true, tier, subs: subs.length, plan: planDePrecio(precio), ciclo: precio?.recurring?.interval ?? null, cambio, ...extra,
       renueva: subs.some((s) => !s.cancel_at_period_end),
       hasta: vivas.length ? Math.max(...vivas.map((s) => s.current_period_end)) : null,
     });

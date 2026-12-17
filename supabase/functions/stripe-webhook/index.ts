@@ -3,7 +3,8 @@
 // Secretos: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, PRICE_PRO, PRICE_CLUB, PRICE_PRO_YEAR, PRICE_CLUB_YEAR
 //           (cada uno admite varios price_ separados por comas, p. ej. los precios antiguos de quien ya estaba suscrito),
 // Bonos: pago ÚNICO; los minutos van en el propio precio de Stripe (metadata kinet_min). BONUS_PRICES='{"price_xxx":15}' solo para los precios antiguos.
-// Eventos del destino en Stripe: checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.deleted.
+// Planes: cada precio de suscripción lleva metadata kinet_plan = pro | club; los PRICE_* de arriba solo hacen falta para un precio sin esa etiqueta.
+// Eventos del destino en Stripe: checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.updated, customer.subscription.deleted.
 import Stripe from "https://esm.sh/stripe@14?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -11,6 +12,40 @@ const clean = (v?: string | null) => (v ?? "").trim().replace(/^["']|["']$/g, ""
 const stripe = new Stripe(clean(Deno.env.get("STRIPE_SECRET_KEY")), { apiVersion: "2023-10-16" });
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+const ids = (...names: string[]) => names.flatMap((n) => clean(Deno.env.get(n)).split(",").map((x) => x.trim()).filter(Boolean));
+// Plan que da un precio. Un bono o cualquier otro producto no da ninguno
+function planDePrecio(p?: Stripe.Price | null): "pro" | "club" | null {
+  const m = p?.metadata?.kinet_plan;
+  if (m === "pro" || m === "club") return m;
+  if (p?.id && ids("PRICE_CLUB", "PRICE_CLUB_YEAR").includes(p.id)) return "club";
+  if (p?.id && ids("PRICE_PRO", "PRICE_PRO_YEAR").includes(p.id)) return "pro";
+  return null;
+}
+const planDe = (s: Stripe.Subscription) => {
+  const planes = s.items.data.map((i) => planDePrecio(i.price));
+  return planes.includes("club") ? "club" : planes.includes("pro") ? "pro" : null;
+};
+const mejorPlan = (subs: Stripe.Subscription[]) => subs.some((s) => planDe(s) === "club") ? "club" : subs.length ? "pro" : "free";
+
+// Suscripciones de plan EN VIGOR de una cuenta, leídas de Stripe ahora mismo: los avisos pueden llegar desordenados y con otro formato.
+// Se miran los clientes conocidos y la etiqueta; lo que lleve la etiqueta de otra cuenta no cuenta. Si Stripe no contesta, lanza el error.
+async function planesEnVigor(uid: string | null, customers: (string | null | undefined)[]) {
+  const subs = new Map<string, Stripe.Subscription>();
+  for (const c of new Set(customers.filter(Boolean) as string[])) {
+    try { for (const s of (await stripe.subscriptions.list({ customer: c, limit: 100 })).data) subs.set(s.id, s); }
+    catch (e) { if ((e as { code?: string }).code !== "resource_missing") throw e; }
+  }
+  if (uid) for (const s of (await stripe.subscriptions.search({ query: `metadata['kinet_uid']:'${uid}'`, limit: 100 })).data) if (!subs.has(s.id)) subs.set(s.id, s);
+  return [...subs.values()].filter((s) => (s.status === "active" || s.status === "trialing") && planDe(s) &&
+    (!uid || !s.metadata?.kinet_uid || s.metadata.kinet_uid === uid));
+}
+// Para que Stripe repita el aviso más tarde
+async function reintentar(eventId: string, que: string, e: unknown) {
+  console.error(`${que}:`, (e as Error)?.message ?? e);
+  await db.from("stripe_events").delete().eq("id", eventId);
+  return new Response("reintentar", { status: 500 });
+}
 
 Deno.serve(async (req) => {
   const sig = req.headers.get("stripe-signature");
@@ -62,15 +97,28 @@ Deno.serve(async (req) => {
     if (subId) { try { await stripe.subscriptions.update(subId, { metadata: { kinet_uid: uid } }); } catch (e) { console.error("Etiqueta de suscripción:", (e as Error).message); } }
 
     const items = await stripe.checkout.sessions.listLineItems(s.id);
-    const priceIds = items.data.map((i) => i.price?.id).filter(Boolean) as string[];
     const bonusMap = JSON.parse(Deno.env.get("BONUS_PRICES") || "{}");
     const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (s.customer) patch.stripe_customer_id = String(s.customer);
 
-    const ids = (...names: string[]) => names.flatMap((n) => (Deno.env.get(n) || "").split(",").map((x) => x.trim()).filter(Boolean));
-    const clubIds = ids("PRICE_CLUB", "PRICE_CLUB_YEAR"), proIds = ids("PRICE_PRO", "PRICE_PRO_YEAR");
-    if (priceIds.some((p) => clubIds.includes(p))) patch.account_tier = "club";
-    else if (priceIds.some((p) => proIds.includes(p))) patch.account_tier = "pro";
+    const comprados = items.data.map((i) => planDePrecio(i.price));
+    if (comprados.includes("club")) patch.account_tier = "club";
+    else if (comprados.includes("pro")) patch.account_tier = "pro";
+
+    // Red de seguridad: la app cambia de plan sobre la MISMA suscripción, pero con dos pestañas o un enlace viejo se puede pagar otra.
+    // A la anterior se le quita la renovación (no se vuelve a cobrar) y sigue hasta donde ya está pagada. Devolver dinero lo decide el jefe.
+    if (patch.account_tier && subId) {
+      try {
+        const previo = await db.from("profiles").select("stripe_customer_id").eq("id", uid).maybeSingle();
+        const otras = (await planesEnVigor(uid, [s.customer ? String(s.customer) : null, previo.data?.stripe_customer_id])).filter((x) => x.id !== subId);
+        for (const x of otras.filter((x) => !x.cancel_at_period_end)) {
+          if (x.schedule) await stripe.subscriptionSchedules.release(typeof x.schedule === "string" ? x.schedule : x.schedule.id);
+          await stripe.subscriptions.update(x.id, { cancel_at_period_end: true, metadata: { kinet_uid: uid } });
+          console.error(`DOBLE PLAN: la cuenta pagó ${subId} teniendo ${x.id}. A ${x.id} se le ha quitado la renovación. Revisar en Stripe si hay que devolver algo.`);
+        }
+        if (otras.some((x) => planDe(x) === "club")) patch.account_tier = "club";   // lo ya pagado se respeta hasta que acabe
+      } catch (e) { return await reintentar(event.id, "Suscripciones anteriores", e); }
+    }
 
     // Promo de bienvenida (SQL 27): la primera suscripción pagada de la cuenta duplica sus minutos de bono. La base impide repetirla.
     if (patch.account_tier && s.payment_status === "paid") {
@@ -90,26 +138,29 @@ Deno.serve(async (req) => {
     await db.from("profiles").update(patch).eq("id", uid);
   }
 
-  if (event.type === "customer.subscription.deleted") {
+  // Cambio de plan (al momento, o una bajada que llega a su fecha) y fin de una suscripción
+  if (event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const sub = event.data.object as Stripe.Subscription;
-    const uid = sub.metadata?.kinet_uid;
-    // Si le queda otra suscripción en vigor (p. ej. subió de Pro a Club), no se le quita el plan
-    let otra = false;
-    try {
-      const viva = (s: Stripe.Subscription) => s.id !== sub.id && (s.status === "active" || s.status === "trialing");
-      otra = (await stripe.subscriptions.list({ customer: String(sub.customer), limit: 100 })).data.some(viva) ||
-        (!!uid && (await stripe.subscriptions.search({ query: `metadata['kinet_uid']:'${uid}'`, limit: 100 })).data.some(viva));
-    } catch (e) { console.error("Otras suscripciones:", (e as Error).message); }
-    if (!otra) {
-      // Por cuenta si la suscripción lleva la etiqueta (el cliente guardado puede ser el de una compra posterior); si no, por cliente
-      const q = db.from("profiles").update({ account_tier: "free", updated_at: new Date().toISOString() });
-      const r = await (uid ? q.eq("id", uid) : q.eq("stripe_customer_id", String(sub.customer)));
-      if (r.error) {
-        console.error("No se pudo pasar a gratis:", r.error.message);
-        await db.from("stripe_events").delete().eq("id", event.id);   // para que Stripe lo reintente
-        return new Response("reintentar", { status: 500 });
-      }
+    const fin = event.type === "customer.subscription.deleted";
+    if (!fin) {
+      // Renovaciones, etiquetas, cancelaciones programadas…: solo interesa si cambia el precio (no pisa un plan puesto a mano en Gestión)
+      const precios = (x?: { data?: Stripe.SubscriptionItem[] }) => (x?.data ?? []).map((i) => i.price?.id).sort().join();
+      const antes = (event.data.previous_attributes as Partial<Stripe.Subscription> | undefined)?.items;
+      if (!antes || precios(antes) === precios(sub.items)) return new Response("sin cambio de plan", { status: 200 });
     }
+    const uid = sub.metadata?.kinet_uid || null, cliente = String(sub.customer);
+    try {
+      // También el cliente guardado en la cuenta: el buscador por etiqueta de Stripe puede ir con un minuto de retraso
+      const cuenta = uid ? await db.from("profiles").select("stripe_customer_id").eq("id", uid).maybeSingle() : null;
+      const enVigor = (await planesEnVigor(uid, [cliente, cuenta?.data?.stripe_customer_id])).filter((x) => !fin || x.id !== sub.id);
+      // Si al cambiar de precio no queda ninguna en vigor (un cobro fallido), no se toca el plan: lo decide el aviso de fin de suscripción
+      if (fin || enVigor.length) {
+        // Por cuenta si la suscripción lleva la etiqueta (el cliente guardado puede ser el de una compra posterior); si no, por cliente
+        const q = db.from("profiles").update({ account_tier: mejorPlan(enVigor), updated_at: new Date().toISOString() });
+        const r = await (uid ? q.eq("id", uid) : q.eq("stripe_customer_id", cliente));
+        if (r.error) throw r.error;
+      }
+    } catch (e) { return await reintentar(event.id, "Plan de la cuenta", e); }
   }
   return new Response("ok", { status: 200 });
 });
