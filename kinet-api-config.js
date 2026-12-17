@@ -90,17 +90,18 @@
     },
 
     // Enlaces Oficiales de Stripe Payment Links (rellena tus URLs de buy.stripe.com)
+    // Los bonos son de PAGO ÚNICO; los minutos que da cada uno están en su precio de Stripe (metadata kinet_min), de donde los lee stripe-webhook.
     stripeLinks: {
       plan_pro: 'https://buy.stripe.com/test_28E7sM7OSayuc1k1wD6Zy0a',          // Suscripción Pro Player MENSUAL (11,99€/mes)
       plan_club: 'https://buy.stripe.com/test_14A6oI5GKdKG0iC5MT6Zy08',         // Suscripción Club & Scout MENSUAL (39,99€/mes)
       plan_pro_year: 'https://buy.stripe.com/test_28E8wQc58dKG5CW6QX6Zy0c',     // Pro Player ANUAL (129€/año)
       plan_club_year: 'https://buy.stripe.com/test_28E14ofhk4a68P8ejp6Zy09',    // Club & Scout ANUAL (399€/año)
-      pack_45_free: 'https://buy.stripe.com/test_6oUeVe6KOeOK6H07V16Zy04',      // Bono +45 min Tarifa Estándar Free (3,98€)
-      pack_45_pro: 'https://buy.stripe.com/test_00wdRa6KOdKGe9s7V16Zy02',       // Bono +45 min Tarifa Miembro PRO -50% (1,99€)
-      pack_150_free: 'https://buy.stripe.com/test_14A7sM7OS21Y5CWfnt6Zy05',     // Bono +150 min Tarifa Estándar Free (7,98€)
-      pack_150_pro: 'https://buy.stripe.com/test_14AcN6fhkgWSghA8Z56Zy01',      // Bono +150 min Tarifa Miembro PRO -50% (3,99€)
-      pack_400_free: 'https://buy.stripe.com/test_9B600kgloayughA8Z56Zy03',     // Bono +400 min Tarifa Estándar Free (15,98€)
-      pack_400_pro: 'https://buy.stripe.com/test_cNifZic588qmd5o3EL6Zy00'       // Bono +400 min Tarifa Miembro PRO/Club -50% (7,99€)
+      pack_45_free: 'https://buy.stripe.com/test_14AaEYgloayuaXgdfl6Zy0d',      // Bono +45 min Tarifa Estándar Free (3,98€)
+      pack_45_pro: 'https://buy.stripe.com/test_aFa3cw7OSfSO8P88Z56Zy0g',       // Bono +45 min Tarifa Miembro PRO -50% (1,99€)
+      pack_150_free: 'https://buy.stripe.com/test_eVq8wQ5GKdKG3uO5MT6Zy0e',     // Bono +150 min Tarifa Estándar Free (7,98€)
+      pack_150_pro: 'https://buy.stripe.com/test_4gMcN6b14cGCghA5MT6Zy0h',      // Bono +150 min Tarifa Miembro PRO -50% (3,99€)
+      pack_400_free: 'https://buy.stripe.com/test_7sYcN6d9cayu0iC7V16Zy0f',     // Bono +400 min Tarifa Estándar Free (15,98€)
+      pack_400_pro: 'https://buy.stripe.com/test_28EcN65GKgWS3uOa396Zy0i'       // Bono +400 min Tarifa Miembro PRO/Club -50% (7,99€)
     }
   };
 
