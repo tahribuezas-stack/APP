@@ -1972,8 +1972,9 @@
       dmPollingInterval = setInterval(pollFn, intervalMs);
     },
 
-    // Suscripción en Stripe: accion = 'status' | 'cancel' | 'resume'. Devuelve { ok, subs, renueva, hasta, tier } o { ok:false, error }.
-    async subscription(accion) {
+    // Suscripción en Stripe: accion = 'status' | 'cancel' | 'resume' | 'undo' (anula el cambio de plan programado) | 'change' (datos: { plan, ciclo }).
+    // Devuelve { ok, subs, renueva, hasta, tier, plan, ciclo, cambio } (con 'change', además paso y url) o { ok:false, error }.
+    async subscription(accion, datos) {
       const st = await sessionState(8000);
       if (st.state !== 'ok') return { ok: false, error: st.state === 'ended' ? 'sin-sesion' : 'red' };
       const ctl = new AbortController(), reloj = setTimeout(() => ctl.abort(), 45000);
@@ -1982,7 +1983,7 @@
         const res = await fetch(SUPABASE_URL + '/functions/v1/manage-subscription', {
           method: 'POST', signal: ctl.signal,
           headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: accion })
+          body: JSON.stringify({ ...datos, action: accion })
         });
         const d = await res.json().catch(() => null);
         return d && d.ok ? d : { ok: false, error: (d && d.error) || 'fallo' };
