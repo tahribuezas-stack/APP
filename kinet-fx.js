@@ -270,7 +270,7 @@
   function setupTabs() {
     document.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest(TAB_SEL); if (!t) return;
-      if (t.closest('#kx-melt, .kg-switch')) return;
+      if (t.closest('#kx-melt, .kg-switch, #chat-wrapper')) return;   // en el chat de los especialistas solo cambia lo que cambia: elegir chat, opción o día no vuelve a montar la sección
       setTimeout(function () { rebuild(null, { quick: true, force: false }); }, 30);
     });
   }
@@ -546,7 +546,7 @@
   function setupLed() { try { applyLed(); } catch (e) {} window.addEventListener('storage', function (e) { if (e.key && e.key.indexOf('kinet_led_') === 0) applyLed(); }); }
 
 
-  /* ───────── mensajes de chat: entrada fluida (solo los nuevos; al cambiar de chat, en cascada) ───────── */
+  /* ───────── mensajes de chat: entrada fluida (solo los nuevos; en cascada al abrir la página). Al cambiar de especialista no entran uno a uno: lo funde la página ───────── */
   function setupChatMotion() {
     if (reduce || !window.MutationObserver) return;
     var SEL = '.msg-bubble, .studio-chat-msg', EASE = 'cubic-bezier(.22,1,.36,1)';
@@ -554,6 +554,7 @@
       var inc = el.classList.contains('incoming');
       el.style.animation = 'none';
       if (!el.animate) return;
+      if (sysReduce && el.closest('#chat-messages-box')) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 170, easing: 'ease-out' }); return; }   // «reducir movimiento»: fundido, sin desplazar
       var x = inc ? -20 : 20;
       el.animate([{ opacity: 0, translate: x + 'px 14px', scale: '.94', filter: 'blur(5px) brightness(1.5)' }, { opacity: 1, translate: '0 0', scale: '1', filter: 'blur(0) brightness(1)' }],
         { duration: 620, delay: delay, easing: EASE, fill: 'backwards' });
@@ -567,11 +568,12 @@
       var st = box.__kxc = { n: 0, key: null };
       function run() {
         var list = [].slice.call(box.querySelectorAll(SEL)), n = list.length, key = String(box.getAttribute('data-kx-key') || (box.dataset && box.dataset.kxKey) || '');
+        var otro = !!st.key && key !== st.key;   // otro chat
         var cascade = key !== st.key || n < st.n || st.n === 0;
         var from = cascade ? Math.max(0, n - 8) : st.n;
         list.forEach(function (el, i) {
           if (el.__kxDone) return; el.__kxDone = 1;
-          if (i >= from) pop(el, cascade ? (i - from) * 85 : (i - from) * 110); else el.style.animation = 'none';
+          if (i >= from && !otro) pop(el, cascade ? (i - from) * 85 : (i - from) * 110); else el.style.animation = 'none';
         });
         st.n = n; st.key = key;
       }

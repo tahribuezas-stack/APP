@@ -697,6 +697,7 @@
             100% { opacity: 1; transform: translateX(0) scale(1); }
         }
 
+        html.kx-reduce #chat-messages-box .msg-bubble { animation: none; }
         .msg-bubble {
             max-width: 82%;
             padding: 12px 16px;
@@ -1072,7 +1073,7 @@
 </style>
     <link rel="stylesheet" href="kinet-mobile-fix.css?v=38">
 <link rel="stylesheet" href="kinet-fx.css?v=65">
-<script src="kinet-fx.js?v=57"></script>
+<script src="kinet-fx.js?v=58"></script>
 <script src="kinet-usage.js?v=50"></script>
     <script src="kinet-ads.js?v=39"></script>
 <link rel="stylesheet" href="kinet-mobile.css?v=49">
@@ -2509,13 +2510,23 @@
 
         window.addEventListener('kinet:cloud-synced', updateQuotaHeaderUI);
 
+        // Cambio de especialista: solo se funde lo que cambia (nombre, ideas y mensajes), sin mover nada. La lista de especialistas no se toca
+        function kxFundido() {
+            if (document.documentElement.classList.contains('kx-reduce')) return;
+            [document.getElementById('active-chat-icon'), document.getElementById('active-chat-title').parentNode, document.getElementById('quick-prompts-container'), document.getElementById('chat-messages-box')]
+                .forEach(el => { if (el && el.animate) el.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 170, easing: 'ease-out' }); });
+        }
+
         function switchChat(chatKey, element) {
+            // En el móvil, al venir de la lista, el chat ya entra con su propia animación (kxChatIn)
+            const fundir = chatKey !== currentChatKey && (window.innerWidth > 850 || document.getElementById('chat-wrapper').classList.contains('mobile-chat-active'));
             currentChatKey = chatKey;
             document.querySelectorAll('.contact-item').forEach(el => {
                 el.classList.toggle('active', el.getAttribute('data-agent') === chatKey);
             });
             if (element) element.classList.add('active');
             renderCurrentChat();
+            if (fundir) kxFundido();
             try { const oc = document.getElementById('kinet-resume-card'); if (oc) oc.remove(); const po = readInflight(); if (po && po.agent === chatKey) showResumePrompt(po); } catch (e) {}
 
             if (window.innerWidth <= 850) {
@@ -2551,10 +2562,11 @@
             const bar = document.getElementById('quick-prompts-container');
             if (!bar || !currentProfileCfg || !currentProfileCfg.prompts) return;
             const list = currentProfileCfg.prompts[currentChatKey] || currentProfileCfg.prompts.group || [];
-            bar.innerHTML = list.map(p => {
+            const html = list.map(p => {
                 const safeP = p.replace(/'/g, "\\'");
                 return `<button type="button" class="quick-prompt-chip" onclick="sendQuickPromptText('${safeP}')">${p}</button>`;
             }).join('');
+            if (bar.__kxHtml !== html) { bar.innerHTML = html; bar.__kxHtml = html; }
         }
 
         function sendQuickPromptText(txt) {
@@ -2700,6 +2712,8 @@
             const was = btn.classList.contains('on');
             wrap.querySelectorAll('.kq-chip').forEach(c => c.classList.remove('on'));
             if (!was) btn.classList.add('on');
+            // El cuadro de escribir crece con las respuestas: las opciones no se mueven de donde se están tocando
+            const st = document.getElementById('chat-messages-box').__kxStick; if (st) { st.near = false; st.until = 0; }
             kinetComposeAnswers(btn.closest('.kq-wrap'));
         }
         function kinetPickFree(btn) {
@@ -2802,6 +2816,28 @@
             btn.onclick = null;
         }
 
+        // Pinta los mensajes tocando solo los que cambian: los que siguen igual conservan su elemento (ni se repintan ni repiten la entrada)
+        function kxPintarMensajes(box, htmls) {
+            const clave = String(currentChatKey || ''), mismo = !!box.__kxMsgs && box.dataset.kxKey === clave;
+            const antes = box.__kxMsgs || [], abajo = box.scrollHeight - box.clientHeight - box.scrollTop <= 160;
+            box.dataset.kxKey = clave;
+            if (!(mismo && kxEnviando && kxChatEspera === currentChatKey)) removeThinkingEtaIndicator();
+            const molde = document.createElement('template');
+            const ahora = htmls.map((html, i) => {
+                const v = mismo && antes[i];
+                if (v && v.html === html && v.el.parentNode === box) return v;
+                molde.innerHTML = html.trim();
+                return { html, el: molde.content.firstElementChild };
+            });
+            antes.forEach(v => { if (!ahora.includes(v)) v.el.remove(); });
+            let sitio = box.firstElementChild;   // detrás de los mensajes pueden ir el indicador de «pensando» y la promoción
+            ahora.forEach(v => { if (v.el === sitio) sitio = sitio.nextElementSibling; else box.insertBefore(v.el, sitio); });
+            box.__kxMsgs = ahora;
+            // Se baja al final al cambiar de chat, al enviar o si ya se estaba abajo; si se está leyendo más arriba, no se mueve
+            const n = ahora.length, ms = activeChatsState[currentChatKey].messages;
+            if (!mismo || abajo || (n > antes.length && !ms[n - 1].incoming)) box.scrollTop = box.scrollHeight;
+        }
+
         function renderCurrentChat() {
             const chat = activeChatsState[currentChatKey];
             document.getElementById('active-chat-title').textContent = window.innerWidth <= 850 ? (activeRoleKey === 'athlete' && { tecnico_video: 'Técnica y Vídeo', agente_marketing: 'Carrera y Marketing' }[currentChatKey] || kxNombreCorto(chat.title)) : String(chat.title || '').replace(/\s*\([^)]*\)\s*$/, '');
@@ -2817,8 +2853,7 @@
             renderQuickPrompts();
 
             const box = document.getElementById('chat-messages-box');
-            box.dataset.kxKey = String(currentChatKey || '');
-            box.innerHTML = chat.messages.map((m, idx) => {
+            kxPintarMensajes(box, chat.messages.map((m, idx) => {
                 const imgAttachmentHtml = m.imageUrl
                     ? `<div style="margin-bottom:8px;border-radius:12px;overflow:hidden;border:1px solid rgba(var(--role-rgb),0.45);max-width:260px;"><img src="${m.imageUrl}" alt="Adjunto" style="width:100%;display:block;"></div>`
                     : '';
@@ -2887,12 +2922,11 @@
                             : `<span class="msg-time">${m.time}</span>`}
                     </div>
                 `;
-            }).join('');
-            box.scrollTop = box.scrollHeight;
+            }));
             bindSpotlightMouseEffect();
             kxPintarPauta();
             kxPintarEnvio();
-            if (kxEnviando && kxChatEspera === currentChatKey) showThinkingEtaIndicator();
+            if (kxEnviando && kxChatEspera === currentChatKey && !document.getElementById('kinet-ai-eta-indicator')) showThinkingEtaIndicator();
         }
 
         // «Físico, Fisio & Nutrición IA» → «Físico, Fisio y Nutrición»
