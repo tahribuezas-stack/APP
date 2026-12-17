@@ -32,9 +32,7 @@
   /* ================= D3 · la IA está pensando ================= */
   function pensando() {
     var el = document.createElement('div'); el.id = 'kinet-ai-eta-indicator'; el.className = 'kn-think'; el.setAttribute('role', 'status');
-    var fijo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.innerHTML = '<span class="kn-des" aria-hidden="true">KINET</span>' + '<span class="kn-think-t">' + (fijo ? 'Pensando…' : '') + '</span>';
-    el.setAttribute('aria-label', 'La IA está pensando');
+    el.innerHTML = '<span class="kn-des" aria-hidden="true">KINET</span>' + '<span class="kn-think-t">La IA está pensando</span>';   // texto oculto a la vista (lectores de pantalla)
     el.__t = setTimeout(function () { var t = el.querySelector('.kn-think-t'); if (t) t.textContent = 'Sigo con ello.'; }, 9000);
     return el;
   }
