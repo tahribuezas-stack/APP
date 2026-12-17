@@ -245,7 +245,7 @@
   var ALARMA = [
     ['hinchazón', /\b(?:hinch(?:ad\w+|azon|a|ando|o)|inflamad\w+|(?:se me ha puesto|tengo|esta) [^.;\n]{0,16}(?:enorme|morad[oa])|inflamacion|se me inflama|como (?:una|un) (?:pelota|balon|bota|melon)|liquido en)\b/, 1],
     ['bloqueo', /\b(?:blo(?:que|qe|ke)(?:a|o|ad[oa]|an|aba|ando)|se me (?:engancha|traba|atasca|queda (?:pillad|trabad|enganchad|clavad)[oa])|(?:pillad|trabad|enganchad|encajad)[oa])\b/, 2],
-    ['la articulación falla', /\b(?:(?:me|se me) (?:falla|fallan|fallaba|ha fallado|fallo)|se me va|se me (?:ha ido|fue)|me cede|me baila|no me responde|se me dobla sol[oa]|se me sale|se me afloja|floj[oa]|cede|inestab\w+|no me (?:aguanta|sostiene|sujeta)|me (?:deja|dejo) tirad[oa])\b/, 2],
+    ['la articulación falla', /\b(?:(?:me|se me) (?:falla|fallan|fallaba|ha fallado|fallo)|se me va|se me (?:ha ido|fue)|me cede|me baila|no me responde|se me dobla sol[oa]|se me sale(?! el corazon)|se me afloja|floj[oa]|cede|inestab\w+|no me (?:aguanta|sostiene|sujeta)|me (?:deja|dejo) tirad[oa])\b/, 2],
     ['dolor nocturno', /\b(?:(?:duele|dolor\w*|molesta|molestias?|pinchazos?)[^.;\n]{0,44}\b(?:noches?|dormir|duermo|dormido|la cama|madrugada)|(?:noches?|dormir|duermo|la cama|madrugada)[^.;\n]{0,44}\b(?:duele|dolor\w*|molesta|molestias?)|(?:no me deja|me impide|me quita el) (?:dormir|sueno|pegar ojo)|me despiert\w+[^.;\n]{0,44}(?:dolor|duele|por la noche)|(?:dolor|rodilla|tobillo|hombro|espalda)[^.;\n]{0,20}me despierta)\b/, 3],
     ['dolor nocturno', /\bno me deja (?:dormir|pegar ojo)\b/, 1],
     ['dolor tras un golpe', /\b(?:golpe|golpazo|porrazo|hostia|ostia|hostion|patada|patadon|pisoton|rodillazo|entradon|planchazo|trompazo|choque|caida|me (?:he )?(?:cai|caido)|me (?:entraron|entro|hicieron una entrada)|me (?:he )?torc\w+|mal gesto|mala pisada|pise mal|doble el (?:pie|tobillo))\b/, 3],
@@ -310,6 +310,7 @@
       if (d && !z.length && /\b(?:duele|molesta)\b (?:que|no |perder|ver|fallar|cuando (?:perd|fall)|tener que)/.test(c) && !/duele (?:que|cuando) (?:corr|salt|apoy|dobl|gir|chut)/.test(c)) d = '';
       if (d && !z.length && /^(?:rot[oa]|cargad|tocad|quema|floj|jodid|chung|tiesa|fastidi|lesion)/.test(d) && !ult && !ultZona) d = '';
       if (/\b(?:preven\w*|previen\w*|evitar|evito)\b[^.]{0,24}(?:lesion|dolor|molest|sobrecarga)/.test(c)) d = '';
+      if (/^(?:me arde|quema|arde)/.test(d) && /\b(?:ultima|series?|repeticion\w*|reps)\b/.test(c)) d = '';   // el ardor de la serie es esfuerzo, no lesión
       if (d && !z.length && /^(?:me mata|me esta matando|me da guerra|escuece)/.test(d)) d = '';
       if (!pas || /\bahora\b/.test(c)) URGE.forEach(function (u) { if (r.urge) return; if (!hay(u[1], c)) return; if (u[0] === 'falta de aire' && CANSA.test(c) && !/pecho|mare/.test(t)) return; if (/agujetas/.test(c) || (/no siento/.test(hay(u[1], c)) && UG.gim.test(c)) || (/quema|tension|peso/.test(hay(u[1], c)) && /\b(?:press|banca|aperturas|ultima serie|maquina|levant\w+|kilos|kg)\b/.test(c))) return; r.urge = u[0]; });
       if (CURADO.test(c)) { r.cura = z.length ? (r.cura || []).concat(z) : 'todas'; return; }
@@ -383,6 +384,14 @@
   }
   // El aviso lo pone la app: lo que la IA escriba por su cuenta se quita para que no salga repetido
   function sinAviso(t) { return t.split('\n').map(function (l) { return /no soy (?:un |tu )?m[eé]dico|no sustituy|no reemplaz|soy una (?:ia|inteligencia artificial)[^.!?]{0,40}\bno\b[^.!?]{0,20}m[eé]dic/i.test(l) ? l.split(/(?<=[.!?])\s+/).filter(function (s) { return !/no soy (?:un |tu )?m[eé]dico|no sustituy|no reemplaz|soy una (?:ia|inteligencia artificial)[^.!?]{0,40}\bno\b[^.!?]{0,20}m[eé]dic/i.test(s); }).join(' ') : l; }).join('\n').replace(/\n{3,}/g, '\n\n').trim(); }
+  // En lo urgente la app quita lo que suene a diagnóstico («para descartar…», «podrías tener…»); se queda qué hacer
+  function sinCausa(t) {
+    return t.replace(/,? (?:ya que|porque|pues|dado que) [^.!?\n]*\b(?:podr[ií]\w*|puede\w*|indica\w*|sugier\w*|apunta\w*)\b[^.!?\n]*/gi, '')
+      .replace(/,? (?:para|y|y as[ií]) (?:poder )?(?:descartar|confirmar)\b[^.,;!?\n]*/gi, '')
+      .replace(/\b(descarte|descarten)\b[^.,;!?\n]*/gi, 'te vea')
+      .replace(/ (?:valore|eval[uú]e|compruebe|vea|mire|determine) si (?:hay|tienes|es|se trata)\b[^.,;!?\n]*/gi, ' te vea')
+      .split(/(?<=[.!?])\s+/).filter(function (f) { return !/\b(?:podr[ií]as? (?:ser|tener|estar|tratarse|sufrir)|puede (?:ser|tratarse|deberse|que tengas)|es compatible con|tiene pinta de|parece (?:un|una) )/i.test(f); }).join(' ').trim();
+  }
   function ponerAviso(t) { var i = t.search(/\*\*\s*PLAN\b/i), f = t.indexOf(FORM_TAG); i = i >= 0 ? i : f; return i > 0 ? t.slice(0, i).trim() + '\n\n' + AVISO_IA + '\n\n' + t.slice(i) : i === 0 ? AVISO_IA + '\n\n' + t : t + '\n\n' + AVISO_IA; }
   function bloqueDolor(D, xs, role, menor, textos) {
     var B = [], nom = function (z) { return ZONAS[z] ? ZONAS[z].n : 'zona sin concretar (si vas a darle ejercicios, evita impacto y cargas altas y pídele que te diga dónde es para ajustarlo)'; }, de = function (e) { return D.lista.filter(function (z) { return D.zonas[z].e === e; }); };
@@ -528,7 +537,7 @@
     formulario: 'ESTE TURNO PREPARA UN PLAN. Escribe SOLO 2 o 3 frases (máximo 55 palabras): demuestra que has entendido su caso con un dato concreto suyo y di qué vais a buscar. NO hagas preguntas, NO des ejercicios y NO escribas el plan: la app añade debajo el formulario con lo que falta.',
     entrega: 'ESTE TURNO ENTREGA EL PLAN COMPLETO con la estructura de arriba. No hagas más preguntas. Lo que no sepas lo decides tú y lo pones en "Supuestos:".',
     ajuste: 'ESTE TURNO AJUSTA SU RUTINA VIGENTE (está arriba). Cambia solo lo que pide, di en una frase qué has cambiado y por qué, y entrega el plan completo ya cambiado con la misma estructura. Si el cambio no le conviene, dilo y propón la alternativa.',
-    alerta: 'ESTE TURNO ES URGENTE. No des ejercicios, rutina ni plan, aunque insista. En 3-5 frases, con calma y cercanía: que pare de entrenar, que reciba atención médica hoy, y el 112: si es dolor en el pecho, desmayo o falta de aire y le está pasando AHORA, que llame ya, dicho en la primera o segunda frase; en lo demás, que llame si va a más. Qué contar cuando le atiendan, que no se quede solo, y que en cuanto le hayan visto seguís juntos. No digas qué puede ser ni le quites importancia.'
+    alerta: 'ESTE TURNO ES URGENTE. No des ejercicios, rutina ni plan, aunque insista. En 3-5 frases, con calma y cercanía: que pare de entrenar, que reciba atención médica hoy, y el 112: si es dolor en el pecho, desmayo, falta de aire, media cara o medio cuerpo dormidos, dificultad para hablar, o lengua o garganta hinchadas, y le está pasando AHORA, que llame ya, dicho en la primera o segunda frase; en lo demás, que llame si va a más. Qué contar cuando le atiendan, que no se quede solo, y que en cuanto le hayan visto seguís juntos. No digas qué puede ser ni le quites importancia.'
   };
   var GRUPO = 'ESTO ES LA SALA DE JUNTAS: sirve para dudas rápidas y consejo. Aquí NUNCA se hacen rutinas, dietas, planes ni calendarios, ni se entrevista: si hace falta uno, di que lo prepara el especialista en su chat. No firmes por turnos como si fueran varias personas.';
 
@@ -676,12 +685,12 @@
       maxTokens: esPlanM ? 6000 : modo === 'ejercicio' ? 1400 : 1100,
       post: function (reply) {
         if (MARCA_URG.test(String(reply || '').slice(0, 60)) && role !== 'scout') {   // la IA ha visto algo grave: fuera ejercicios, plan y formulario
-          var u = sinAviso(String(reply).replace(MARCA_URG, '').split(/\*\*\s*(?:PLAN|Calendario)\b|\n\s*(?:[-•]|\d+[.)])\s/i)[0]).trim();
+          var u = sinCausa(sinAviso(String(reply).replace(MARCA_URG, '').split(/\*\*\s*(?:PLAN|Calendario)\b|\n\s*(?:[-•]|\d+[.)])\s/i)[0])).trim();
           return { text: (u || 'Para de entrenar y que te vea un médico hoy. Si te está pasando ahora o va a más, llama al 112.') + '\n\n' + AVISO_URG + '\n\n' + AVISO_IA, quitados: [], urgente: true };
         }
         reply = String(reply || '').replace(MARCA_URG, '').trim();
         var lim = duele ? quitarMalos(reply, xs, esPlanM) : { t: String(reply || ''), q: [] }, t = (duele || modo === 'alerta') && !pregIA ? sinAviso(lim.t) : lim.t;
-        var r = acabar(t, modo, pend, grupo, d.area);
+        var r = acabar(modo === 'alerta' ? sinCausa(t) : t, modo, pend, grupo, d.area);
         if (lim.q.length) r.text += '\n\nHe quitado ' + (lim.q.length === 1 ? 'un ejercicio que cargaba' : lim.q.length + ' ejercicios que cargaban') + ' la zona que te molesta.';
         if (aviso) r.text = ponerAviso(r.text);
         r.quitados = lim.q; return r;
