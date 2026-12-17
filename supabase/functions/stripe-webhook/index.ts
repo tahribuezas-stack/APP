@@ -2,7 +2,8 @@
 // Despliegue: supabase functions deploy stripe-webhook --no-verify-jwt
 // Secretos: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, PRICE_PRO, PRICE_CLUB, PRICE_PRO_YEAR, PRICE_CLUB_YEAR
 //           (cada uno admite varios price_ separados por comas, p. ej. los precios antiguos de quien ya estaba suscrito),
-//           BONUS_PRICES='{"price_xxx":15,"price_yyy":60}'  (price id -> minutos)
+// Bonos: pago ÚNICO; los minutos van en el propio precio de Stripe (metadata kinet_min). BONUS_PRICES='{"price_xxx":15}' solo para los precios antiguos.
+// Eventos del destino en Stripe: checkout.session.completed, checkout.session.async_payment_succeeded, customer.subscription.deleted.
 import Stripe from "https://esm.sh/stripe@14?target=denonext";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -38,7 +39,8 @@ Deno.serve(async (req) => {
     return new Response("ya procesado", { status: 200 });
   }
 
-  if (event.type === "checkout.session.completed") {
+  // async_payment_succeeded: métodos que se confirman horas o días después (el «completed» llegó como «unpaid» y no dio nada)
+  if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const s = event.data.object as Stripe.Checkout.Session;
     const uid = s.client_reference_id;
     if (!uid || s.payment_status === "unpaid") return new Response("sin usuario", { status: 200 });
@@ -80,7 +82,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const mins = priceIds.reduce((t, p) => t + (Number(bonusMap[p]) || 0), 0);
+    const mins = items.data.reduce((t, i) => t + (Number(i.price?.metadata?.kinet_min) || Number(bonusMap[i.price?.id ?? ""]) || 0) * (i.quantity || 1), 0);
     if (mins > 0) {
       const { data } = await db.from("profiles").select("bonus_video_mins").eq("id", uid).single();
       patch.bonus_video_mins = Math.min(595, (Number(data?.bonus_video_mins) || 0) + mins);
